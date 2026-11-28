@@ -284,7 +284,7 @@ A tree is read as a polynomial by `rd : Tree → MvPolynomial Tree ℚ`, clause 
 
 ### 5.6 R1–R3 and R6, flat rungs: results (2026-11-28)
 
-Branch `claude/lean-flat-rungs`, `Flat.lean`, Lean 4.36.0 and Mathlib v4.36.0. **Checked so far with a local build only:** STRIX's `lean_build` and `run_lean` were unreachable on 2026-11-28, so the module was built in the session's own workspace with the same pins (`lake exe cache get`, then `lake build`: status ok, no `sorry`), and `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound`. It becomes a recorded result after a `lean_build` on STRIX.
+Branch `claude/lean-flat-rungs`, `Flat.lean`, commit `b612842`, Lean 4.36.0 and Mathlib v4.36.0. `lean_build` status `ok` (log `20261128-153730-build-fricas-symbolic`); `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261128-153749-axioms-flat`). While STRIX was unreachable the proofs were developed with a local build in the session's workspace, with the same pins.
 
 **Set-up.** The rules are the spec's own: part 1's `Root` and decision 0013's `Ladder`, at any position (`GStep`). The atoms are the variables. A rung's terms are a fragment of `Term`, given by where its value `φ` is defined, and `FEquiv A G D` is equality by steps of the rung's rules between terms of the fragment. For each rung the groups are the minimal admissible set (decision 0009): `annihilation` and `involutions` are not included, because `annihilation` changes the free algebra of M4 and M5 ($`0\cdot x = 0`$).
 
@@ -423,7 +423,7 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
    - (b) keep $`=_A`$ over all terms and give the rules of `quotients` and `field` side conditions that make each instance defined on both sides, e.g. $`x^m x^n \to x^{m+n}`$ only for $`x \ne 0`$. Such side conditions are semantic, and the normaliser could not check them on a symbolic $`x`$;
    - (c) restrict Lemma 1 to the groups without division and negative powers, and state the others separately.
 
-   (a) matches how FriCAS works: a term with an undefined subterm is never built. It needs a decision record, and changes §2.3.
+   (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)` and `1/0` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (run `20261128-153759-quotients-zero-inverse`, `main` at `744b4fd`). It needs a decision record, and changes §2.3.
 
 ## 9. Done when
 
