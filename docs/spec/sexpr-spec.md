@@ -14,7 +14,8 @@
 | $`E = \mathrm{EXPR}(R)`$ | FriCAS `Expression(R)`, regarded as a (partial) $`\Sigma`$-algebra |
 | $`[\![\,\cdot\,]\!] : T \rightharpoonup E`$ | evaluation (§2.2) |
 | $`A`$ | a set of axioms, i.e. equations $`l \approx r`$ with $`l, r \in T`$ |
-| $`=_A`$ | the least $`\Sigma`$-congruence on $`T`$ containing all instances of $`A`$ |
+| $`T_{\mathrm{def}}`$ | the defined terms: $`\{\, t \in T : [\![t]\!] \text{ defined} \,\}`$ |
+| $`=_A`$ | equality by steps of $`A`$ between defined terms (§2.3, decision [0014](../decisions/0014-equality-on-defined-terms.md)); where every term is defined, the least $`\Sigma`$-congruence on $`T`$ containing all instances of $`A`$ |
 | $`\mathrm{nf}_A(t)`$ | the normal form of $`t`$ under the rules obtained by orienting $`A`$ |
 | $`\lvert t\rvert`$ | the size of $`t`$: number of nodes, a numeral counting as one node |
 
@@ -57,15 +58,25 @@ s \equiv t \iff [\![s]\!] = [\![t]\!].
 
 ### 2.3 Axioms and soundness
 
-An axiom set $`A`$ generates $`=_A`$, the equational theory of $`A`$ (Birkhoff). $`A`$ is **sound for $`E`$** if every instance of every axiom holds in $`E`$ wherever its left side is defined:
+An axiom set $`A`$ gives **steps**: $`s \leftrightarrow_A t`$ if $`s = C[l\sigma]`$ and $`t = C[r\sigma]`$, or the other way round, for an axiom $`l \approx r`$ of $`A`$, a substitution $`\sigma`$ and a context $`C`$. Since $`[\![\cdot]\!]`$ is partial, equality is taken on the defined terms $`T_{\mathrm{def}}`$ (decision [0014](../decisions/0014-equality-on-defined-terms.md)):
+
+```math
+s =_A t \iff \text{there is a chain } s = t_0 \leftrightarrow_A t_1 \leftrightarrow_A \cdots \leftrightarrow_A t_n = t \text{ with every } t_i \in T_{\mathrm{def}}.
+```
+
+It is a congruence in the sense of partial algebras (Burmeister): if $`s =_A t`$ and $`C[s]`$ is defined, then $`C[t]`$ is defined and $`C[s] =_A C[t]`$. Where every term is defined, it is the equational theory of $`A`$ (Birkhoff). The least congruence on all of $`T`$ can instead identify defined terms through undefined ones; under `quotients` it proves $`0 = 1`$ (§2.5).
+
+$`A`$ is **sound for $`E`$** if every instance of every axiom holds in $`E`$ wherever its left side is defined:
 
 ```math
 \textbf{(S)}\qquad [\![l\sigma]\!] = [\![r\sigma]\!] \quad\text{for all } (l \approx r) \in A \text{ and all substitutions } \sigma \text{ with } [\![l\sigma]\!] \text{ defined}.
 ```
 
-**Lemma 1 (soundness).** If (S) holds, then $`s =_A t`$ implies $`s \equiv t`$ (for defined terms).
+**Lemma 1 (soundness).** If (S) holds, then $`s =_A t`$ implies $`s \equiv t`$.
 
-*Proof.* $`\equiv`$ is a congruence, because $`[\![\cdot]\!]`$ is a homomorphism, and by (S) it contains every instance of $`A`$. Since $`=_A`$ is the least such congruence, $`=_A \subseteq \equiv`$. $`\square`$
+*Proof.* Take one step of the chain, $`C[l\sigma] \leftrightarrow_A C[r\sigma]`$, with both ends defined. Since $`[\![\cdot]\!]`$ is a homomorphism, $`l\sigma`$ is defined, so $`[\![l\sigma]\!] = [\![r\sigma]\!]`$ by (S); and $`[\![C[u]]\!]`$ depends only on $`[\![u]\!]`$, so both ends have the same value. The lemma follows by induction on the length of the chain. $`\square`$
+
+*Remark.* If $`A`$, oriented, is a terminating and confluent rewrite system (§2.4) whose rules keep the value of a defined term, then on $`T_{\mathrm{def}}`$ this $`=_A`$ agrees with the least congruence on $`T`$: equal terms are joinable, $`s \to^* \mathrm{nf}_A(s) = \mathrm{nf}_A(t) \leftarrow^* t`$, and rewriting a defined term gives defined terms. This is the case for $`A_P`$ and Assoc (Theorem 3), so their results are unchanged.
 
 ### 2.4 Rewriting
 
@@ -74,6 +85,20 @@ Orienting each axiom $`l \approx r`$ as $`l \to r`$ gives a rewrite system $`\ma
 - **(T) Termination:** there is a well-founded order $`>`$, closed under contexts and substitutions, with $`l > r`$ for every rule. For the rule sets below, the size $`\lvert t\rvert`$ suffices: every rule strictly decreases it.
 - **(CR) Confluence:** all critical pairs are joinable. For a terminating system this is equivalent to confluence (Knuth–Bendix critical pair lemma together with Newman's lemma). It then gives unique normal forms: $`s =_A t \iff \mathrm{nf}_A(s) = \mathrm{nf}_A(t)`$.
 - **Modulo $`B`$:** axioms that cannot be oriented, such as commutativity, require rewriting modulo $`B`$. Confluence must then be checked with $`B`$-unification: Peterson–Stickel; Jouannaud–Kirchner. Termination needs a $`B`$-compatible order, e.g. AC-RPO (Rubio–Nieuwenhuis).
+
+### 2.5 Partiality in FriCAS
+
+FriCAS makes partial operations total in two ways, and both keep the undefined result outside the domain: an error (`/`, and `^` with a negative exponent, on zero in a `Field`), or a `Union(%, "failed")` result (`recip`, `exquo`). The constructors of §3 build only defined terms. `GeneralSymbolicExpression` computes each term's value in `Expression R` before normalising, and `SymbolicTerm` is represented by it, so both stop with "division by zero" on `0^(-1)`, `1/0` and `(x-x)^(-1)`. They do so even under `quotients`, where `x-x` is an atom (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`). Their elements are normal forms of terms in $`T_{\mathrm{def}}`$, and $`=_A`$ of §2.3 is defined on exactly these.
+
+The restriction to defined terms matters for the groups with division. Every rule of `quotients` is sound (S), yet with steps through undefined terms they prove $`0 = 1`$ (Lean: `M5_collapse`):
+
+```math
+1 \leftarrow 0^0 \leftarrow 0^1\cdot 0^{-1} \leftarrow 0\cdot 0^{-1} \leftarrow (0\cdot 0)\cdot 0^{-1} \leftarrow 0\cdot(0\cdot 0^{-1}) \to^* 0\cdot 1 \to 0
+```
+
+Each step keeps the value where its left side is defined, but $`0^{-1}`$ is not defined.
+
+A domain that stored an undefined value as an element, such as an extra `Union` case in its representation or a floating-point NaN, would need other axioms for division: meadows, with $`0^{-1} = 0`$ and $`x\cdot(x\cdot x^{-1}) = x`$ in place of $`x\cdot x^{-1} = 1`$ (Bergstra–Tucker), or wheels, with an absorbing element $`0/0`$ (Carlström). The constructors of §3 do not do this.
 
 ## 3. The two constructors
 
@@ -87,7 +112,7 @@ FriCAS's `Ring` and `FunctionSpace` promise that $`=`$, `zero?`, `numer`, `denom
 
 - **Carrier:** $`T/{=_A}`$, represented by normal forms $`\mathrm{nf}_A`$.
 - **Equality:** $`=_A`$, decided by comparing normal forms. This requires a normaliser with (N1) and (N2) (§3.4). A terminating and confluent rewrite system modulo $`B`$ is one way to obtain one (§2.4); the ladder of §3.4 builds canonical forms of free algebras directly.
-- **Categories and conversions** (decision [0011](../decisions/0011-bridge-by-evaluation.md)): no categories that depend on $`A`$; Spad cannot export them from one constructor. Instead, $`T/{=_A}`$ is the free algebra over the symbols in the variety of $`\Sigma`$-algebras satisfying $`A`$, so for every $`\Sigma`$-algebra $`D`$ satisfying $`A`$ and every $`\varphi : X \to D`$ there is exactly one homomorphism $`\mathrm{eval}_\varphi : T/{=_A} \to D`$ extending $`\varphi`$. The value map of §2.2 is the case $`D = E`$. Implemented as `eval` in `SymbolicTermFunctions2(R, A, D)`, which refuses a `D` without the category asserting a group's axioms (a commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`, `field`; `Fraction Integer` in `D` for `numerals`). The other direction is the read-back `convert : InputForm -> SymbolicTerm(R, A)`, which is the quotient map when it adds axioms. *(Until decision 0011: categories exactly those whose axioms follow from $`A`$, e.g. `AbelianMonoid` for `+` with assoc, comm and $`0`$; never `Ring` or `FunctionSpace` unless $`A`$ contains the ring axioms, §3.1.)*
+- **Categories and conversions** (decision [0011](../decisions/0011-bridge-by-evaluation.md)): no categories that depend on $`A`$; Spad cannot export them from one constructor. Instead, $`T/{=_A}`$ is the free algebra over the symbols in the variety of $`\Sigma`$-algebras satisfying $`A`$, so for every $`\Sigma`$-algebra $`D`$ satisfying $`A`$ and every $`\varphi : X \to D`$ there is exactly one homomorphism $`\mathrm{eval}_\varphi : T/{=_A} \to D`$ extending $`\varphi`$. The value map of §2.2 is the case $`D = E`$. Implemented as `eval` in `SymbolicTermFunctions2(R, A, D)`, which refuses a `D` without the category asserting a group's axioms (a commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`, `field`; `Fraction Integer` in `D` for `numerals`). The other direction is the read-back `convert : InputForm -> SymbolicTerm(R, A)`, which is the quotient map when it adds axioms. *Optional, not implemented:* `evalIfCan(t, φ) : Union(D, "failed")`, returning `"failed"` where `eval` would divide by zero in $`D`$ (a defined term such as $`1/x`$ is undefined after $`x \mapsto 0`$); and likewise a `Union`-valued read-back for a form with a division by zero, where `convert` signals an error (§2.5, decision 0014). *(Until decision 0011: categories exactly those whose axioms follow from $`A`$, e.g. `AbelianMonoid` for `+` with assoc, comm and $`0`$; never `Ring` or `FunctionSpace` unless $`A`$ contains the ring axioms, §3.1.)*
 - **Soundness for $`E`$** is required only for the conversion to `Expression`, i.e. for $`\mathrm{eval}`$ into $`D = E`$. $`A`$ may describe a different algebra, e.g. graded-commutative (§4.2); then no conversion to $`E`$ is offered, and $`\mathrm{eval}`$ goes to a $`D`$ that satisfies $`A`$.
 - **G3:** `Symbolic(R, None)` applies no rewriting at all; $`=_\emptyset`$ is syntactic identity of terms.
 
@@ -137,8 +162,8 @@ Note that **(I) needs only (S) and (T), not (CR)**. Equality comes from the valu
 
 **Normalisers.** For an admissible axiom set $`A`$ (defined below), a *normaliser* is a function $`N_A : T \to T`$ with
 
-- **(N1) correct:** $`N_A(t) =_A t`$ for every term $`t`$;
-- **(N2) canonical:** $`s =_A t \implies N_A(s) = N_A(t)`$ (identity of trees).
+- **(N1) correct:** $`N_A(t) =_A t`$ for every defined term $`t`$;
+- **(N2) canonical:** $`s =_A t \implies N_A(s) = N_A(t)`$ (identity of trees), for defined $`s, t`$.
 
 Together, $`s =_A t \iff N_A(s) = N_A(t)`$, and $`N_A`$ is idempotent: $`N_A(N_A(t)) = N_A(t)`$, since $`N_A(t) =_A t`$ by (N1). If $`A`$ is sound (S), then by Lemma 1 $`N_A`$ also preserves values where the term is defined:
 
@@ -386,7 +411,7 @@ The same pairs with $`\cdot`$, $`1`$ and Ann are joined in the same way. Inv rew
 | V3 algorithms | integrals verified by differentiating back, sums against closed forms, limits, linear algebra | as in `gsexpr.input` |
 | V4 properties | for random terms $`t`$: $`[\![\mathrm{nf}_A t]\!] = [\![t]\!]`$, $`\mathrm{nf}_A(\mathrm{nf}_A t) = \mathrm{nf}_A t`$, and confluence (normal form independent of construction order) | a random term generator in a FriCAS `.input` file |
 | V5 formal, (I) | Done (2026-11-26) as part 1 of [`docs/plans/lean-presentation-axioms.md`](../plans/lean-presentation-axioms.md), in Lean 4 with Mathlib in `lean/`: $`A_P`$ with Assoc and (AN) as a rewriting system, `Step` from this spec and `nf` mirroring the code (checked against FriCAS on 9,800 random terms); soundness by refinement of partial evaluation, (Val), termination, normal forms, confluence (L1–L9). Theorem 3 holds for every union of the groups since decision 0012; L10 is the counterexample for the rule set before it (plan §3.4–3.5) | Mathlib's total division ($`x/0 = 0`$) differs from $`E`$'s partiality, so soundness lemmas must carry side conditions (e.g. $`1/(1/x) = x`$ holds in Mathlib for all $`x`$, but Cancels' $`x/x = 1`$ needs $`x \ne 0`$). This makes the partiality explicit. |
-| V5 formal, (II) | Part 2 done (2026-11-26): Prop. 4 for $`\prec`$, on the mirrored `smaller?` with float numerals (plan §4.1). R4 and E2 done (2026-11-27): Ring terms are equal under the rung's axioms iff they denote the same element of `MvPolynomial σ ℚ`, and `eval` into a commutative $`\mathbb{Q}`$-algebra is the universal map (plan §5.5). The mirror of the Ring rung's constructors reads back correctly and canonically, so it maps two terms to the same tree exactly when they are equal under the rung's axioms: (N1) and (N2) for the mirror (plan §5.5). E1 done (2026-11-27): the axioms of every group of decision 0009 are sound for partial evaluation, with the groups beyond $`A_P`$ and Assoc read from §3.4 and the Spad code (plan §6.1). R1–R3 and R6 done for the flat rungs P3, M3, P4, M4, M5 (2026-11-28): each rung's rules generate exactly its free algebra, for M5 by steps between defined terms; over all terms the rules of `quotients` prove $`0 = 1`$, against Lemma 1 as stated (plan §5.6, §8 question 6). Planned in the same plan, parts 3–4 (revised 2026-11-26 for the ladder): each rung's $`T/{=_A}`$ isomorphic to a free algebra in Mathlib (`Multiset`, `Finsupp`, `MvPolynomial`, `FractionRing`), hence (N1) and (N2); soundness of every group, and `eval` of decision 0011 by the universal property | The ladder's normalisers build canonical forms directly, so no AC rewriting tools (Maude, AProVE, CeTA) are needed. Floats and (Disp) stay with the FriCAS tests |
+| V5 formal, (II) | Part 2 done (2026-11-26): Prop. 4 for $`\prec`$, on the mirrored `smaller?` with float numerals (plan §4.1). R4 and E2 done (2026-11-27): Ring terms are equal under the rung's axioms iff they denote the same element of `MvPolynomial σ ℚ`, and `eval` into a commutative $`\mathbb{Q}`$-algebra is the universal map (plan §5.5). The mirror of the Ring rung's constructors reads back correctly and canonically, so it maps two terms to the same tree exactly when they are equal under the rung's axioms: (N1) and (N2) for the mirror (plan §5.5). E1 done (2026-11-27): the axioms of every group of decision 0009 are sound for partial evaluation, with the groups beyond $`A_P`$ and Assoc read from §3.4 and the Spad code (plan §6.1). R1–R3 and R6 done for the flat rungs P3, M3, P4, M4, M5 (2026-11-28): each rung's rules generate exactly its free algebra, for M5 by steps between defined terms; over all terms the rules of `quotients` prove $`0 = 1`$, against Lemma 1 as then stated; decision 0014 defines $`=_A`$ by steps between defined terms (§2.3), as the Lean theorems do (plan §5.6, §8 question 6). Planned in the same plan, parts 3–4 (revised 2026-11-26 for the ladder): each rung's $`T/{=_A}`$ isomorphic to a free algebra in Mathlib (`Multiset`, `Finsupp`, `MvPolynomial`, `FractionRing`), hence (N1) and (N2); soundness of every group, and `eval` of decision 0011 by the universal property | The ladder's normalisers build canonical forms directly, so no AC rewriting tools (Maude, AProVE, CeTA) are needed. Floats and (Disp) stay with the FriCAS tests |
 
 ## 7. Decisions for Bill
 
@@ -421,4 +446,7 @@ The form of `sum(x, 'x)` is `(x-1)*(1/2+1/2*(x-1))`, the construction of FriCAS'
 - J.-P. Jouannaud, H. Kirchner, "Completion of a set of rules modulo a set of equations", *SIAM J. Comput.* 15(4) (1986) 1155–1194.
 - A. Rubio, R. Nieuwenhuis, "A total AC-compatible ordering based on RPO", *Theoret. Comput. Sci.* 142 (1995) 209–227.
 - F. Baader, T. Nipkow, *Term Rewriting and All That*, Cambridge University Press (1998).
+- P. Burmeister, *A Model Theoretic Oriented Approach to Partial Algebras*, Akademie-Verlag (1986).
+- J. A. Bergstra, J. V. Tucker, "The rational numbers as an abstract data type", *J. ACM* 54(2) (2007).
+- J. Carlström, "Wheels — on division by zero", *Math. Struct. in Comp. Sci.* 14(1) (2004) 143–184.
 - fricas-devel, "Symbolic (unevaluated) Expressions", 2016-11-14 to 2017-02-25 (fricas-devel archive, Google Groups).

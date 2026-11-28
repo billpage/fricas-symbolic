@@ -1,6 +1,6 @@
 # Plan: Lean proofs for fricas-symbolic
 
-*2026-11-26. Planning document and hand-off for a separate conversation. Status (evening): Bill's decisions recorded (§8). Part 1 is done (§3.5): L1–L10 are proved, and the mirrored normaliser agrees with FriCAS on 9,800 random terms. Theorem 3 holds for every axiom set the package offers, now that decision 0012 adds $`-0\to 0`$ to Id; L10 is the regression for the rule set before it. Part 2 is done (§4.1): Prop. 4, the term order is a strict total order, float numerals included. R4 and E2 are proved (§5.5): Ring terms are equal under the axioms exactly when they are the same polynomial, and `eval` is the universal map. The mirror of the Spad Ring normaliser agrees with FriCAS on 2,700 random terms, and its two theorems are proved (§5.5): its read-back is correct and canonical, so with R4 the mirror decides the theory `Ring`. E1 is proved (§6.1): every axiom group of decision 0009 is sound for partial evaluation. R1–R3 and R6 are proved for the flat rungs P3, M3, P4, M4 and M5 (§5.6); for M5 they hold for steps between defined terms, and over all terms the rules prove $`0 = 1`$ (§8, question 6). Revised the same day for the design as it now stands: the ladder of normalisers (decisions 0008, 0009), float numerals (0010) and the bridge (0011). The file name is kept for the links to it.*
+*2026-11-26. Planning document and hand-off for a separate conversation. Status (evening): Bill's decisions recorded (§8). Part 1 is done (§3.5): L1–L10 are proved, and the mirrored normaliser agrees with FriCAS on 9,800 random terms. Theorem 3 holds for every axiom set the package offers, now that decision 0012 adds $`-0\to 0`$ to Id; L10 is the regression for the rule set before it. Part 2 is done (§4.1): Prop. 4, the term order is a strict total order, float numerals included. R4 and E2 are proved (§5.5): Ring terms are equal under the axioms exactly when they are the same polynomial, and `eval` is the universal map. The mirror of the Spad Ring normaliser agrees with FriCAS on 2,700 random terms, and its two theorems are proved (§5.5): its read-back is correct and canonical, so with R4 the mirror decides the theory `Ring`. E1 is proved (§6.1): every axiom group of decision 0009 is sound for partial evaluation. R1–R3 and R6 are proved for the flat rungs P3, M3, P4, M4 and M5 (§5.6); for M5 they hold for steps between defined terms, and over all terms the rules prove $`0 = 1`$; decision 0014 takes $`=_A`$ on defined terms (§8, question 6). Revised the same day for the design as it now stands: the ladder of normalisers (decisions 0008, 0009), float numerals (0010) and the bridge (0011). The file name is kept for the links to it.*
 
 ## 1. What Lean can do here
 
@@ -284,7 +284,7 @@ A tree is read as a polynomial by `rd : Tree → MvPolynomial Tree ℚ`, clause 
 
 ### 5.6 R1–R3 and R6, flat rungs: results (2026-11-28)
 
-Branch `claude/lean-flat-rungs`, `Flat.lean`, commit `b612842`, Lean 4.36.0 and Mathlib v4.36.0. `lean_build` status `ok` (log `20261128-153730-build-fricas-symbolic`); `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261128-153749-axioms-flat`). While STRIX was unreachable the proofs were developed with a local build in the session's workspace, with the same pins.
+`Flat.lean`, merged to `main` as `7546da4` (PR #29, from commit `b612842` on `claude/lean-flat-rungs`), Lean 4.36.0 and Mathlib v4.36.0. `lean_build` status `ok` at `7546da4` (log `20261128-162229-build-fricas-symbolic`; at `b612842`, log `20261128-153730-build-fricas-symbolic`); `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261128-153749-axioms-flat`). While STRIX was unreachable the proofs were developed with a local build in the session's workspace, with the same pins.
 
 **Set-up.** The rules are the spec's own: part 1's `Root` and decision 0013's `Ladder`, at any position (`GStep`). The atoms are the variables. A rung's terms are a fragment of `Term`, given by where its value `φ` is defined, and `FEquiv A G D` is equality by steps of the rung's rules between terms of the fragment. For each rung the groups are the minimal admissible set (decision 0009): `annihilation` and `involutions` are not included, because `annihilation` changes the free algebra of M4 and M5 ($`0\cdot x = 0`$).
 
@@ -311,7 +311,7 @@ Branch `claude/lean-flat-rungs`, `Flat.lean`, commit `b612842`, Lean 4.36.0 and 
 1 \leftarrow 0^0 \leftarrow 0^1\cdot 0^{-1} \leftarrow 0\cdot 0^{-1} \leftarrow (0\cdot 0)\cdot 0^{-1} \leftarrow 0\cdot(0\cdot 0^{-1}) \to^* 0\cdot 1 \to 0
 ```
 
-The last part uses the first inside a product. The term $`0^{-1}`$ is undefined, and the steps through it are what make the difference. So for M5, and for `field` (R5), the theorem is about steps between defined terms, as `FEquiv` takes it. This contradicts spec Lemma 1 as stated (§8, question 6).
+The last part uses the first inside a product. The term $`0^{-1}`$ is undefined, and the steps through it are what make the difference. So for M5, and for `field` (R5), the theorem is about steps between defined terms, as `FEquiv` takes it. This contradicted spec Lemma 1 as then stated; decision [0014](../decisions/0014-equality-on-defined-terms.md) now defines $`=_A`$ this way (§8, question 6).
 
 ## 6. Part 4: soundness and the bridge
 
@@ -416,14 +416,12 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
 
    (a) keeps every combination the package offers, and it is the smallest change to the presentation.
 
-**Open:**
-
-6. **Lemma 1 and partial evaluation** (`M5_collapse`, §5.6). Spec Lemma 1 says that (S) implies $`s =_A t \Rightarrow s \equiv t`$ for defined terms. For `quotients` (S) holds (E1), $`0`$ and $`1`$ are defined, and yet $`0 =_A 1`$, where $`=_A`$ is the least congruence on all terms. The proof's first step fails: $`\equiv`$ is not a congruence on terms that may be undefined. Lemma 1 does hold where part 1 applies ($`A_P`$ with Assoc), because there $`=_A`$ is joinability by normal forms and `nf` refines evaluation (L2). Possible repairs:
+6. **Lemma 1 and partial evaluation** (`M5_collapse`, §5.6). **Decided (Bill, 2026-11-28): option (a), decision [0014](../decisions/0014-equality-on-defined-terms.md).** Spec Lemma 1 says that (S) implies $`s =_A t \Rightarrow s \equiv t`$ for defined terms. For `quotients` (S) holds (E1), $`0`$ and $`1`$ are defined, and yet $`0 =_A 1`$, where $`=_A`$ is the least congruence on all terms. The proof's first step fails: $`\equiv`$ is not a congruence on terms that may be undefined. Lemma 1 does hold where part 1 applies ($`A_P`$ with Assoc), because there $`=_A`$ is joinability by normal forms and `nf` refines evaluation (L2). Possible repairs:
    - (a) define $`=_A`$ for a partial $`E`$ as the congruence generated by steps between defined terms, as `FEquiv` does in Lean. Lemma 1 then holds (each such step keeps the value by (S)), and R3 for M5 and R5 are stated for it;
    - (b) keep $`=_A`$ over all terms and give the rules of `quotients` and `field` side conditions that make each instance defined on both sides, e.g. $`x^m x^n \to x^{m+n}`$ only for $`x \ne 0`$. Such side conditions are semantic, and the normaliser could not check them on a symbolic $`x`$;
    - (c) restrict Lemma 1 to the groups without division and negative powers, and state the others separately.
 
-   (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)` and `1/0` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (run `20261128-153759-quotients-zero-inverse`, `main` at `744b4fd`). It needs a decision record, and changes §2.3.
+   (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)`, `1/0` and `(x-x)^(-1)` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`, `main` at `744b4fd`). Spec §2.3 now defines $`=_A`$ this way, and the new §2.5 explains why.
 
 ## 9. Done when
 
