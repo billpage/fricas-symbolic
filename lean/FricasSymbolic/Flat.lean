@@ -1,6 +1,12 @@
 import FricasSymbolic.Groups
 import Mathlib.Data.Multiset.Sort
 import Mathlib.Data.String.Basic
+import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Tactic.Ring
+import Mathlib.Data.Finset.Sort
+import Mathlib.LinearAlgebra.Prod
 
 /-!
 # Part 3, flat rungs: the rules of a rung generate exactly its free algebra
@@ -297,12 +303,469 @@ def rb1 (b : Bool) (M : Multiset String) : Term := combL b (M.sort (· ≤ ·))
 theorem R6_R1 (b : Bool) {t : Term} (ht : IsChain b t) :
     AC b t (rb1 b (leaves b t)) := by
   obtain ⟨a, l, hl, ht'⟩ := chain_comb b ht
-  have hp : (a :: l).Perm (Multiset.sort (· ≤ ·) (↑(a :: l) : Multiset String)) :=
+  have hp : (a :: l).Perm ((↑(a :: l) : Multiset String).sort (· ≤ ·)) :=
     (Multiset.coe_eq_coe.1 (Multiset.sort_eq _ _)).symm
   unfold rb1
   rw [hl]
   exact ht'.trans (comb_perm b hp (List.cons_ne_nil a l))
 
 end AC
+
+/-! ## R2: P4, `linear` -/
+
+section Linear
+
+open MvPolynomial
+
+/-- The rung P4: `commutativity`, `associativity`, `identities`, `numerals`, `linear`. -/
+def linA : Ax := { id := true, num := true, assoc := true }
+
+/-- The ladder's groups of P4. -/
+def linG (g : Group) : Prop := g = .commutativity ∨ g = .linear
+
+/-- The free algebra of P4: a constant and a coefficient for each atom. -/
+abbrev Lin := ℚ × (String →₀ ℚ)
+
+/-- A linear term's value; `none` outside the fragment (a product of two non-constants,
+division, powers). -/
+noncomputable def phiL : Term → Option Lin
+  | .num q => some (q, 0)
+  | .var a => some (0, Finsupp.single a 1)
+  | .add s t => (phiL s).bind fun u => (phiL t).map fun v => u + v
+  | .sub s t => (phiL s).bind fun u => (phiL t).map fun v => u - v
+  | .neg s => (phiL s).map fun u => -u
+  | .mul s t => (phiL s).bind fun u => (phiL t).bind fun v =>
+      if u.2 = 0 then some (u.1 • v) else if v.2 = 0 then some (v.1 • u) else none
+  | _ => none
+
+/-- The fragment of P4: the terms with a value. -/
+abbrev DL (t : Term) : Prop := ∃ u, phiL t = some u
+
+theorem DL_num (q : ℚ) : DL (.num q) := ⟨_, rfl⟩
+theorem DL_var (a : String) : DL (.var a) := ⟨_, rfl⟩
+theorem DL_add {a b : Term} (ha : DL a) (hb : DL b) : DL (.add a b) := by
+  obtain ⟨u, hu⟩ := ha; obtain ⟨v, hv⟩ := hb; exact ⟨u + v, by simp [phiL, hu, hv]⟩
+theorem DL_sub {a b : Term} (ha : DL a) (hb : DL b) : DL (.sub a b) := by
+  obtain ⟨u, hu⟩ := ha; obtain ⟨v, hv⟩ := hb; exact ⟨u - v, by simp [phiL, hu, hv]⟩
+theorem DL_neg {a : Term} (ha : DL a) : DL (.neg a) := by
+  obtain ⟨u, hu⟩ := ha; exact ⟨-u, by simp [phiL, hu]⟩
+theorem DL_smul (c : ℚ) {a : Term} (ha : DL a) : DL (.mul (.num c) a) := by
+  obtain ⟨u, hu⟩ := ha; exact ⟨c • u, by simp [phiL, hu]⟩
+theorem DL_mulr {a : Term} (c : ℚ) (ha : DL a) : DL (.mul a (.num c)) := by
+  obtain ⟨u, hu⟩ := ha
+  by_cases h : u.2 = 0
+  · exact ⟨u.1 • ((c, 0) : Lin), by simp [phiL, hu, h]⟩
+  · exact ⟨c • u, by simp [phiL, hu, h]⟩
+
+theorem DL_of_add {a b : Term} (h : DL (.add a b)) : DL a ∧ DL b := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hw
+  obtain ⟨u, hu, v, hv, -⟩ := hw
+  exact ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+theorem DL_of_sub {a b : Term} (h : DL (.sub a b)) : DL a ∧ DL b := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hw
+  obtain ⟨u, hu, v, hv, -⟩ := hw
+  exact ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+theorem DL_of_neg {a : Term} (h : DL (.neg a)) : DL a := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiL, Option.map_eq_some_iff] at hw
+  obtain ⟨u, hu, -⟩ := hw
+  exact ⟨u, hu⟩
+theorem DL_of_mul {a b : Term} (h : DL (.mul a b)) : DL a ∧ DL b := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiL, Option.bind_eq_some_iff] at hw
+  obtain ⟨u, hu, v, hv, -⟩ := hw
+  exact ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+theorem not_DL_div (a b : Term) : ¬ DL (.div a b) := by
+  rintro ⟨w, hw⟩; simp [phiL] at hw
+theorem not_DL_pow (a : Term) (n : ℤ) : ¬ DL (.pow a n) := by
+  rintro ⟨w, hw⟩; simp [phiL] at hw
+
+/-! ### "→": the rules hold in the polynomial ring, where `Lin` embeds -/
+
+/-- The terms of the fragment as polynomials. -/
+noncomputable def Φ : Term → MvPolynomial String ℚ
+  | .num q => C q
+  | .var a => X a
+  | .add s t => Φ s + Φ t
+  | .sub s t => Φ s - Φ t
+  | .neg s => - Φ s
+  | .mul s t => Φ s * Φ t
+  | _ => 0
+
+/-- `Lin` inside the polynomial ring: the polynomials of degree at most one. -/
+noncomputable def ι (u : Lin) : MvPolynomial String ℚ :=
+  C u.1 + Finsupp.linearCombination ℚ (fun a => (X a : MvPolynomial String ℚ)) u.2
+
+theorem ι_add (u v : Lin) : ι (u + v) = ι u + ι v := by
+  simp only [ι, Prod.fst_add, Prod.snd_add, map_add]; ring
+
+theorem ι_sub (u v : Lin) : ι (u - v) = ι u - ι v := by
+  simp only [ι, Prod.fst_sub, Prod.snd_sub, map_sub]; ring
+
+theorem ι_neg (u : Lin) : ι (-u) = - ι u := by
+  simp only [ι, Prod.fst_neg, Prod.snd_neg, map_neg]; ring
+
+theorem ι_smul (c : ℚ) (u : Lin) : ι (c • u) = C c * ι u := by
+  simp only [ι, Prod.smul_fst, Prod.smul_snd, map_smul, smul_eq_mul, map_mul,
+    smul_eq_C_mul]; ring
+
+theorem coeff_ι_zero (u : Lin) : (ι u).coeff 0 = u.1 := by
+  simp [ι, Finsupp.linearCombination_apply, Finsupp.sum, coeff_X]
+
+theorem coeff_ι_single (u : Lin) (a : String) : (ι u).coeff (Finsupp.single a 1) = u.2 a := by
+  have h0 : (0 : String →₀ ℕ) ≠ Finsupp.single a 1 :=
+    (Finsupp.single_ne_zero.2 one_ne_zero).symm
+  simp [ι, Finsupp.linearCombination_apply, Finsupp.sum, coeff_X, h0, Finsupp.single_left_inj]
+  intro h; exact h.symm
+
+theorem ι_injective : Function.Injective ι := by
+  intro u v h
+  refine Prod.ext ?_ (Finsupp.ext fun a => ?_)
+  · rw [← coeff_ι_zero u, ← coeff_ι_zero v, h]
+  · rw [← coeff_ι_single u a, ← coeff_ι_single v a, h]
+
+theorem ι_phiL {t : Term} {u : Lin} (h : phiL t = some u) : ι u = Φ t := by
+  induction t generalizing u with
+  | num q => simp [phiL] at h; subst h; simp [ι, Φ]
+  | var a => simp [phiL] at h; subst h; simp [ι, Φ]
+  | add s t ihs iht =>
+    simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    rw [ι_add, ihs h1, iht h2]; rfl
+  | sub s t ihs iht =>
+    simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    rw [ι_sub, ihs h1, iht h2]; rfl
+  | neg s ihs =>
+    simp only [phiL, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, rfl⟩ := h
+    rw [ι_neg, ihs h1]; rfl
+  | mul s t ihs iht =>
+    simp only [phiL, Option.bind_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, h⟩ := h
+    have e1 := ihs h1
+    have e2 := iht h2
+    show ι u = Φ s * Φ t
+    split_ifs at h with c1 c2
+    · cases h
+      rw [ι_smul, ← e1, ← e2]
+      congr 1
+      simp [ι, c1]
+    · cases h
+      rw [ι_smul, ← e1, ← e2, mul_comm]
+      congr 1
+      simp [ι, c2]
+  | div => simp [phiL] at h
+  | pow => simp [phiL] at h
+
+theorem Φ_root {s t : Term} (r : Root linA s t) (hs : DL s) : Φ s = Φ t := by
+  cases r <;> simp_all [linA, Φ, phiL] <;> ring
+
+theorem Φ_ladder {g : Group} (hg : linG g) {s t : Term} (l : Ladder g s t) : Φ s = Φ t := by
+  rcases hg with rfl | rfl <;> cases l <;> simp [Φ] <;> ring
+
+theorem Φ_step {s t : Term} (h : GStep linA linG s t) (hs : DL s) (ht : DL t) : Φ s = Φ t := by
+  induction h with
+  | root r => exact Φ_root r hs
+  | ladder hg l => exact Φ_ladder hg l
+  | add_l c _ ih => simp only [Φ, ih (DL_of_add hs).1 (DL_of_add ht).1]
+  | add_r c _ ih => simp only [Φ, ih (DL_of_add hs).2 (DL_of_add ht).2]
+  | sub_l c _ ih => simp only [Φ, ih (DL_of_sub hs).1 (DL_of_sub ht).1]
+  | sub_r c _ ih => simp only [Φ, ih (DL_of_sub hs).2 (DL_of_sub ht).2]
+  | neg _ ih => simp only [Φ, ih (DL_of_neg hs) (DL_of_neg ht)]
+  | mul_l c _ ih => simp only [Φ, ih (DL_of_mul hs).1 (DL_of_mul ht).1]
+  | mul_r c _ ih => simp only [Φ, ih (DL_of_mul hs).2 (DL_of_mul ht).2]
+  | div_l => exact absurd hs (not_DL_div _ _)
+  | div_r => exact absurd hs (not_DL_div _ _)
+  | pow => exact absurd hs (not_DL_pow _ _)
+
+/-- Equality of linear terms under P4. -/
+abbrev LinEq := FEquiv linA linG DL
+
+/-- Every step inside the fragment keeps the value. -/
+theorem phiL_step {s t : Term} (h : GStep linA linG s t) (hs : DL s) (ht : DL t) :
+    phiL s = phiL t := by
+  obtain ⟨u, hu⟩ := hs
+  obtain ⟨v, hv⟩ := ht
+  rw [hu, hv, ι_injective ((ι_phiL hu).trans ((Φ_step h ⟨u, hu⟩ ⟨v, hv⟩).trans
+    (ι_phiL hv).symm))]
+
+theorem LinEq.val {s t : Term} (h : LinEq s t) : phiL s = phiL t :=
+  FEquiv.invariant phiL (fun _ _ h hs ht => phiL_step h hs ht) h
+
+/-- Congruence for a context that keeps the fragment only for some values: a path keeps
+the value, so the context needs to keep the fragment only for terms with that value. -/
+theorem LinEq.lift_val (f : Term → Term)
+    (hf : ∀ a a', GStep linA linG a a' → GStep linA linG (f a) (f a')) {a a' : Term}
+    (hD : ∀ x, DL x → phiL x = phiL a → DL (f x)) (h : LinEq a a') : LinEq (f a) (f a') := by
+  have key : ∀ x y, LinEq x y → phiL x = phiL a → LinEq (f x) (f y) := by
+    intro x y hxy
+    induction hxy with
+    | rel x y hxy =>
+      intro hx
+      have hy : phiL y = phiL a := (phiL_step hxy.1 hxy.2.1 hxy.2.2).symm.trans hx
+      exact FEquiv.step (hf x y hxy.1) (hD x hxy.2.1 hx) (hD y hxy.2.2 hy)
+    | refl => intro _; exact FEquiv.refl _
+    | symm x y hxy ih =>
+      intro hy
+      exact (ih ((LinEq.val hxy).trans hy)).symm
+    | trans x y z hxy _ ih1 ih2 =>
+      intro hx
+      exact (ih1 hx).trans (ih2 ((LinEq.val hxy).symm.trans hx))
+  exact key a a' h rfl
+
+/-! ### "←": the fragment modulo the rules is a ℚ-module -/
+
+/-- The terms of the fragment. -/
+def LT := {t : Term // DL t}
+
+instance LT.setoid : Setoid LT where
+  r s t := LinEq s.1 t.1
+  iseqv := ⟨fun t => FEquiv.refl t.1, fun h => h.symm, fun h1 h2 => h1.trans h2⟩
+
+/-- The fragment modulo the rules of P4. -/
+def QL := Quotient LT.setoid
+
+/-- The class of a term of the fragment. -/
+def mkL (t : Term) (h : DL t) : QL := Quotient.mk _ ⟨t, h⟩
+
+theorem mkL_eq {s t : Term} {hs : DL s} {ht : DL t} (h : LinEq s t) : mkL s hs = mkL t ht :=
+  Quotient.sound h
+
+theorem mkL_congr {s t : Term} {hs : DL s} {ht : DL t} (h : s = t) : mkL s hs = mkL t ht := by
+  subst h; rfl
+
+theorem mkL_step {s t : Term} (h : GStep linA linG s t) (hs : DL s) (ht : DL t) :
+    mkL s hs = mkL t ht :=
+  mkL_eq (FEquiv.step h hs ht)
+
+theorem root_step {s t : Term} (r : Root linA s t) : GStep linA linG s t := GStep.root r
+
+theorem lin_step {s t : Term} (l : Ladder .linear s t) : GStep linA linG s t :=
+  GStep.ladder (Or.inr rfl) l
+
+theorem comm_step {s t : Term} (l : Ladder .commutativity s t) : GStep linA linG s t :=
+  GStep.ladder (Or.inl rfl) l
+
+theorem QL.ind {p : QL → Prop} (h : ∀ t ht, p (mkL t ht)) (x : QL) : p x :=
+  Quotient.ind (fun t => h t.1 t.2) x
+
+theorem LinEq.add {a a' b b' : Term} (ha : LinEq a a') (hb : LinEq b b') (hb0 : DL b) (ha0 : DL a') :
+    LinEq (.add a b) (.add a' b') :=
+  (FEquiv.lift (fun x => .add x b) (fun _ _ h => GStep.add_l b h)
+    (fun _ hx => DL_add hx hb0) ha).trans
+  (FEquiv.lift (fun x => .add a' x) (fun _ _ h => GStep.add_r a' h)
+    (fun _ hx => DL_add ha0 hx) hb)
+
+instance : Add QL :=
+  ⟨Quotient.map₂ (fun s t => ⟨.add s.1 t.1, DL_add s.2 t.2⟩)
+    (fun _ a' ha b _ hb => LinEq.add ha hb b.2 a'.2)⟩
+
+instance : Neg QL :=
+  ⟨Quotient.map (fun s => ⟨.neg s.1, DL_neg s.2⟩)
+    (fun _ _ ha => FEquiv.lift (fun x => .neg x) (fun _ _ h => GStep.neg h)
+      (fun _ hx => DL_neg hx) ha)⟩
+
+instance : Zero QL := ⟨mkL (.num 0) (DL_num 0)⟩
+
+instance : SMul ℚ QL :=
+  ⟨fun c => Quotient.map (fun s => ⟨.mul (.num c) s.1, DL_smul c s.2⟩)
+    (fun _ _ ha => FEquiv.lift (fun x => .mul (.num c) x) (fun _ _ h => GStep.mul_r _ h)
+      (fun _ hx => DL_smul c hx) ha)⟩
+
+@[simp] theorem mkL_add (a b : Term) (ha : DL a) (hb : DL b) :
+    mkL a ha + mkL b hb = mkL (.add a b) (DL_add ha hb) := rfl
+@[simp] theorem mkL_neg (a : Term) (ha : DL a) : -mkL a ha = mkL (.neg a) (DL_neg ha) := rfl
+@[simp] theorem mkL_smul (c : ℚ) (a : Term) (ha : DL a) :
+    c • mkL a ha = mkL (.mul (.num c) a) (DL_smul c ha) := rfl
+theorem zero_def : (0 : QL) = mkL (.num 0) (DL_num 0) := rfl
+
+/-- `x + (-1)·x = 0`, the step behind negation. -/
+theorem mkL_cancel (a : Term) (ha : DL a) :
+    mkL (.add (.mul (.num (-1)) a) a) (DL_add (DL_smul _ ha) ha) = 0 := by
+  have h1 : mkL (.add (.mul (.num (-1)) a) a) (DL_add (DL_smul _ ha) ha)
+      = mkL (.add (.mul (.num (-1)) a) (.mul (.num 1) a)) (DL_add (DL_smul _ ha) (DL_smul _ ha)) :=
+    (mkL_step (GStep.add_r _ (root_step (Root.id_mul_l a rfl))) _ _).symm
+  rw [h1, mkL_step (lin_step (Ladder.lin_collect a (-1) 1)) _ (DL_smul _ ha)]
+  norm_num
+  exact mkL_step (lin_step (Ladder.lin_zero a)) _ _
+
+instance : AddCommGroup QL where
+  add_assoc := by
+    intro a b c
+    induction a using QL.ind; induction b using QL.ind; induction c using QL.ind
+    simp only [mkL_add]
+    exact (mkL_step (root_step (Root.assoc_add _ _ _ rfl)) _ _).symm
+  zero_add := by
+    intro a; induction a using QL.ind
+    rw [zero_def, mkL_add]; exact mkL_step (root_step (Root.id_add_l _ rfl)) _ _
+  add_zero := by
+    intro a; induction a using QL.ind
+    rw [zero_def, mkL_add]; exact mkL_step (root_step (Root.id_add_r _ rfl)) _ _
+  add_comm := by
+    intro a b; induction a using QL.ind; induction b using QL.ind
+    simp only [mkL_add]; exact mkL_step (comm_step (Ladder.comm_add _ _)) _ _
+  neg_add_cancel := by
+    intro a; induction a using QL.ind with
+    | h a ha =>
+      rw [mkL_neg, mkL_add, mkL_step (GStep.add_l a (lin_step (Ladder.lin_neg a))) _
+        (DL_add (DL_smul _ ha) ha)]
+      exact mkL_cancel a ha
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+
+instance : Module ℚ QL where
+  one_smul := by
+    intro a; induction a using QL.ind
+    rw [mkL_smul]; exact mkL_step (root_step (Root.id_mul_l _ rfl)) _ _
+  mul_smul := by
+    intro c d a; induction a using QL.ind
+    simp only [mkL_smul]; exact (mkL_step (lin_step (Ladder.lin_scale _ _ _)) _ _).symm
+  smul_zero := by
+    intro c
+    rw [zero_def, mkL_smul, mkL_step (root_step (Root.num_mul c 0 rfl)) _ (DL_num _), mul_zero]
+  smul_add := by
+    intro c a b; induction a using QL.ind; induction b using QL.ind
+    simp only [mkL_smul, mkL_add]; exact mkL_step (lin_step (Ladder.lin_distrib _ _ _)) _ _
+  add_smul := by
+    intro c d a; induction a using QL.ind
+    simp only [mkL_smul, mkL_add]; exact (mkL_step (lin_step (Ladder.lin_collect _ _ _)) _ _).symm
+  zero_smul := by
+    intro a; induction a using QL.ind
+    rw [mkL_smul, zero_def]; exact mkL_step (lin_step (Ladder.lin_zero _)) _ _
+
+/-- The class of `1`. -/
+def oneL : QL := mkL (.num 1) (DL_num 1)
+
+/-- The free algebra's elements in the quotient. -/
+noncomputable def psiL : Lin →ₗ[ℚ] QL :=
+  (LinearMap.toSpanSingleton ℚ QL oneL).coprod
+    (Finsupp.linearCombination ℚ fun a => mkL (.var a) (DL_var a))
+
+theorem psiL_const (c : ℚ) : psiL (c, 0) = mkL (.num c) (DL_num c) := by
+  simp only [psiL, LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, map_zero, add_zero,
+    oneL, mkL_smul]
+  exact (mkL_step (root_step (Root.num_mul c 1 rfl)) _ (DL_num _)).trans
+    (mkL_congr (by rw [mul_one]))
+
+theorem psiL_phiL {t : Term} {u : Lin} (h : phiL t = some u) :
+    psiL u = mkL t ⟨u, h⟩ := by
+  induction t generalizing u with
+  | num q => simp [phiL] at h; subst h; exact psiL_const q
+  | var a =>
+    simp [phiL] at h; subst h
+    simp [psiL, LinearMap.coprod_apply]
+  | add s t ihs iht =>
+    simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    rw [map_add, ihs h1, iht h2]; rfl
+  | sub s t ihs iht =>
+    simp only [phiL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    rw [map_sub, ihs h1, iht h2, sub_eq_add_neg]
+    show mkL (.add s (.neg t)) (DL_add ⟨_, h1⟩ (DL_neg ⟨_, h2⟩)) = _
+    refine (mkL_step (GStep.add_r _ (lin_step (Ladder.lin_neg t))) _ (DL_add ⟨_, h1⟩
+      (DL_smul _ ⟨_, h2⟩))).trans ?_
+    exact (mkL_step (lin_step (Ladder.lin_sub s t)) _ _).symm
+  | neg s ihs =>
+    simp only [phiL, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, rfl⟩ := h
+    rw [map_neg, ihs h1]; rfl
+  | mul s t ihs iht =>
+    have h' := h
+    simp only [phiL, Option.bind_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, h⟩ := h
+    have hs : DL s := ⟨u1, h1⟩
+    have ht : DL t := ⟨u2, h2⟩
+    split_ifs at h with c1 c2
+    · -- `s` is the constant `u1.1`
+      cases h
+      have hsc : LinEq s (.num u1.1) := by
+        have e := (ihs h1).symm.trans (by rw [show u1 = (u1.1, 0) from Prod.ext rfl c1,
+          psiL_const])
+        exact Quotient.exact e
+      have hmul : LinEq (.mul s t) (.mul (.num u1.1) t) :=
+        LinEq.lift_val (fun x => .mul x t) (fun _ _ g => GStep.mul_l t g)
+          (fun x _ hv => by
+            rw [h1] at hv
+            exact ⟨u1.1 • u2, by simp [phiL, hv, h2, c1]⟩) hsc
+      rw [map_smul, iht h2, mkL_smul]
+      exact (mkL_eq hmul).symm
+    · -- `t` is the constant `u2.1`
+      cases h
+      have htc : LinEq t (.num u2.1) := by
+        have e := (iht h2).symm.trans (by rw [show u2 = (u2.1, 0) from Prod.ext rfl c2,
+          psiL_const])
+        exact Quotient.exact e
+      have hmul : LinEq (.mul s t) (.mul s (.num u2.1)) :=
+        LinEq.lift_val (fun x => .mul s x) (fun _ _ g => GStep.mul_r s g)
+          (fun x _ hv => by
+            rw [h2] at hv
+            exact ⟨u2.1 • u1, by simp [phiL, hv, h1, c1, c2]⟩) htc
+      rw [map_smul, ihs h1, mkL_smul]
+      exact (mkL_eq (hmul.trans (FEquiv.step (comm_step (Ladder.comm_mul _ _))
+        (DL_mulr _ hs) (DL_smul _ hs)))).symm
+  | div => simp [phiL] at h
+  | pow => simp [phiL] at h
+
+/-- **R2** (P4): two linear terms are equal under the rules of `linear` (with
+`commutativity`, `associativity`, `identities`, `numerals`) exactly when they have the
+same constant and the same coefficients. -/
+theorem R2 {s t : Term} (hs : DL s) (ht : DL t) : LinEq s t ↔ phiL s = phiL t := by
+  refine ⟨LinEq.val, fun h => ?_⟩
+  obtain ⟨u, hu⟩ := hs
+  obtain ⟨v, hv⟩ := ht
+  rw [hu, hv, Option.some_inj] at h
+  subst h
+  exact Quotient.exact ((psiL_phiL hu).symm.trans (psiL_phiL hv))
+
+/-- The sum of a list of terms, right-nested, ending in `0`. -/
+def sumT : List Term → Term
+  | [] => .num 0
+  | x :: l => .add x (sumT l)
+
+/-- The read-back of R2: the atoms in order with their coefficients, then the constant. -/
+def rbL (u : Lin) : Term :=
+  .add (sumT ((u.2.support.sort (· ≤ ·)).map fun a => .mul (.num (u.2 a)) (.var a)))
+    (.num u.1)
+
+theorem DL_sumT (l : List String) (f : String → ℚ) :
+    DL (sumT (l.map fun a => .mul (.num (f a)) (.var a))) := by
+  induction l with
+  | nil => exact DL_num 0
+  | cons a l ih => exact DL_add (DL_smul _ (DL_var a)) ih
+
+theorem DL_rbL (u : Lin) : DL (rbL u) := DL_add (DL_sumT _ _) (DL_num _)
+
+theorem mkL_sumT (l : List String) (f : String → ℚ) :
+    mkL (sumT (l.map fun a => .mul (.num (f a)) (.var a))) (DL_sumT l f)
+      = (l.map fun a => f a • mkL (.var a) (DL_var a)).sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    show mkL (.mul (.num (f a)) (.var a)) (DL_smul _ (DL_var a))
+        + mkL (sumT (l.map fun a => .mul (.num (f a)) (.var a))) (DL_sumT l f)
+      = f a • mkL (.var a) (DL_var a) + (l.map fun a => f a • mkL (.var a) (DL_var a)).sum
+    rw [ih]; rfl
+
+theorem mkL_rbL (u : Lin) : mkL (rbL u) (DL_rbL u) = psiL u := by
+  have e := mkL_sumT (u.2.support.sort (· ≤ ·)) u.2
+  have hsum : ((u.2.support.sort (· ≤ ·)).map fun a => u.2 a • mkL (.var a) (DL_var a)).sum
+      = Finsupp.linearCombination ℚ (fun a => mkL (.var a) (DL_var a)) u.2 := by
+    rw [Finsupp.linearCombination_apply, Finsupp.sum, ← Finset.sum_map_val,
+      ← Finset.sort_eq u.2.support (· ≤ ·), Multiset.map_coe, Multiset.sum_coe]
+  rw [show psiL u = psiL (u.1, 0) + psiL (0, u.2) by
+    rw [← map_add]; congr 1; ext <;> simp, psiL_const]
+  simp only [psiL, LinearMap.coprod_apply, map_zero, zero_add]
+  rw [← hsum, ← e, add_comm, mkL_add]
+  rfl
+
+/-- **R6 for R2**: every linear term equals the read-back of its value. -/
+theorem R6_R2 {t : Term} {u : Lin} (h : phiL t = some u) : LinEq t (rbL u) :=
+  Quotient.exact ((psiL_phiL h).symm.trans (mkL_rbL u).symm)
+
+end Linear
 
 end FricasSymbolic.Flat
