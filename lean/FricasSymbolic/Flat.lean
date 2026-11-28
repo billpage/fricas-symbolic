@@ -768,4 +768,328 @@ theorem R6_R2 {t : Term} {u : Lin} (h : phiL t = some u) : LinEq t (rbL u) :=
 
 end Linear
 
+/-! ## R3, M4: `powers` -/
+
+section Powers
+
+/-- The rung M4: `commutativity`, `associativity`, `identities`, `numerals`, `powers`. -/
+def powA : Ax := { id := true, num := true, assoc := true }
+
+/-- The ladder's groups of M4. -/
+def powG (g : Group) : Prop := g = .commutativity ∨ g = .powers
+
+/-- The free algebra of M4: a coefficient and a power product with exponents in ℕ. -/
+abbrev Pw := ℚ × Multiplicative (String →₀ ℕ)
+
+/-- A power product's value; `none` outside the fragment (sums, division, negative
+powers). -/
+noncomputable def phiP : Term → Option Pw
+  | .num q => some (q, 1)
+  | .var a => some (1, Multiplicative.ofAdd (Finsupp.single a 1))
+  | .mul s t => (phiP s).bind fun u => (phiP t).map fun v => u * v
+  | .pow s n => if 0 ≤ n then (phiP s).map fun u => u ^ n.toNat else none
+  | _ => none
+
+/-- The fragment of M4. -/
+abbrev DP (t : Term) : Prop := ∃ u, phiP t = some u
+
+/-- The same value, total (used where the term is in the fragment). -/
+noncomputable def ΦP : Term → Pw
+  | .num q => (q, 1)
+  | .var a => (1, Multiplicative.ofAdd (Finsupp.single a 1))
+  | .mul s t => ΦP s * ΦP t
+  | .pow s n => ΦP s ^ n.toNat
+  | _ => 1
+
+theorem phiP_eq {t : Term} {u : Pw} (h : phiP t = some u) : u = ΦP t := by
+  induction t generalizing u with
+  | num q => simp [phiP] at h; simp [ΦP, h]
+  | var a => simp [phiP] at h; simp [ΦP, h]
+  | mul s t ihs iht =>
+    simp only [phiP, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    simp [ΦP, ihs h1, iht h2]
+  | pow s n ihs =>
+    simp only [phiP] at h
+    split_ifs at h with hn
+    simp only [Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, rfl⟩ := h
+    simp [ΦP, ihs h1]
+  | add => simp [phiP] at h
+  | sub => simp [phiP] at h
+  | neg => simp [phiP] at h
+  | div => simp [phiP] at h
+
+theorem DP_of_mul {a b : Term} (h : DP (.mul a b)) : DP a ∧ DP b := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiP, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hw
+  obtain ⟨u, hu, v, hv, -⟩ := hw
+  exact ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+
+theorem DP_of_pow {a : Term} {n : ℤ} (h : DP (.pow a n)) : DP a ∧ 0 ≤ n := by
+  obtain ⟨w, hw⟩ := h
+  simp only [phiP] at hw
+  split_ifs at hw with hn
+  · simp only [Option.map_eq_some_iff] at hw
+    obtain ⟨u, hu, -⟩ := hw
+    exact ⟨⟨u, hu⟩, hn⟩
+
+theorem DP_mul {a b : Term} (ha : DP a) (hb : DP b) : DP (.mul a b) := by
+  obtain ⟨u, hu⟩ := ha; obtain ⟨v, hv⟩ := hb; exact ⟨u * v, by simp [phiP, hu, hv]⟩
+
+theorem DP_pow {a : Term} (ha : DP a) {n : ℤ} (hn : 0 ≤ n) : DP (.pow a n) := by
+  obtain ⟨u, hu⟩ := ha; exact ⟨u ^ n.toNat, by simp [phiP, hu, hn]⟩
+
+theorem DP_num (q : ℚ) : DP (.num q) := ⟨_, rfl⟩
+theorem DP_var (a : String) : DP (.var a) := ⟨_, rfl⟩
+
+theorem not_DP {t : Term} (h : DP t)
+    (ht : (∃ a b, t = .add a b) ∨ (∃ a b, t = .sub a b) ∨ (∃ a, t = .neg a) ∨
+      (∃ a b, t = .div a b)) : False := by
+  obtain ⟨w, hw⟩ := h
+  rcases ht with ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, rfl⟩ | ⟨a, b, rfl⟩ <;> simp [phiP] at hw
+
+/-! ### "→": the rules hold in `Pw` -/
+
+theorem ΦP_root {s t : Term} (r : Root powA s t) (hs : DP s) : ΦP s = ΦP t := by
+  cases r with
+  | id_pow1 x => simp [ΦP]
+  | id_pow0 x => simp [ΦP]; rfl
+  | id_mul_l x => exact one_mul _
+  | id_mul_r x => exact mul_one _
+  | num_mul p q => simp [ΦP]
+  | num_pow p n _ _ =>
+    have hn := (DP_of_pow hs).2
+    obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+    simp [ΦP]
+  | assoc_mul x y z => simp [ΦP, mul_assoc]
+  | an_mul x n m => simp [ΦP, mul_assoc]
+  | ann_l x h => exact absurd h (by decide)
+  | ann_r x h => exact absurd h (by decide)
+  | _ => exact (not_DP hs (by simp)).elim
+
+theorem ΦP_ladder {g : Group} (hg : powG g) {s t : Term} (l : Ladder g s t) (hs : DP s) :
+    ΦP s = ΦP t := by
+  rcases hg with rfl | rfl
+  · cases l <;> simp [ΦP, mul_comm]
+  · cases l with
+    | pow_add x m n hm hn =>
+      obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hm
+      obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      show ΦP x ^ (j : ℤ).toNat * ΦP x ^ (k : ℤ).toNat = ΦP x ^ ((j : ℤ) + k).toNat
+      rw [← Int.natCast_add, Int.toNat_natCast, Int.toNat_natCast, Int.toNat_natCast, pow_add]
+    | pow_pow x m n hm hn =>
+      obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hm
+      obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      show (ΦP x ^ (j : ℤ).toNat) ^ (k : ℤ).toNat = ΦP x ^ ((j : ℤ) * k).toNat
+      rw [← Int.natCast_mul, Int.toNat_natCast, Int.toNat_natCast, Int.toNat_natCast, pow_mul]
+    | pow_mul x y n hn => simp [ΦP, mul_pow]
+
+theorem ΦP_step {s t : Term} (h : GStep powA powG s t) (hs : DP s) (ht : DP t) :
+    ΦP s = ΦP t := by
+  induction h with
+  | root r => exact ΦP_root r hs
+  | ladder hg l => exact ΦP_ladder hg l hs
+  | mul_l c _ ih => simp only [ΦP, ih (DP_of_mul hs).1 (DP_of_mul ht).1]
+  | mul_r c _ ih => simp only [ΦP, ih (DP_of_mul hs).2 (DP_of_mul ht).2]
+  | pow n _ ih => simp only [ΦP, ih (DP_of_pow hs).1 (DP_of_pow ht).1]
+  | add_l => exact (not_DP hs (by simp)).elim
+  | add_r => exact (not_DP hs (by simp)).elim
+  | sub_l => exact (not_DP hs (by simp)).elim
+  | sub_r => exact (not_DP hs (by simp)).elim
+  | neg => exact (not_DP hs (by simp)).elim
+  | div_l => exact (not_DP hs (by simp)).elim
+  | div_r => exact (not_DP hs (by simp)).elim
+
+/-- Equality of power products under M4. -/
+abbrev PowEq := FEquiv powA powG DP
+
+theorem phiP_step {s t : Term} (h : GStep powA powG s t) (hs : DP s) (ht : DP t) :
+    phiP s = phiP t := by
+  obtain ⟨u, hu⟩ := hs
+  obtain ⟨v, hv⟩ := ht
+  rw [hu, hv, phiP_eq hu, phiP_eq hv, ΦP_step h ⟨u, hu⟩ ⟨v, hv⟩]
+
+theorem PowEq.val {s t : Term} (h : PowEq s t) : phiP s = phiP t :=
+  FEquiv.invariant phiP (fun _ _ h hs ht => phiP_step h hs ht) h
+
+/-! ### "←": the fragment modulo the rules is a commutative monoid -/
+
+/-- The terms of the fragment. -/
+def PT := {t : Term // DP t}
+
+instance PT.setoid : Setoid PT where
+  r s t := PowEq s.1 t.1
+  iseqv := ⟨fun t => FEquiv.refl t.1, fun h => h.symm, fun h1 h2 => h1.trans h2⟩
+
+/-- The fragment modulo the rules of M4. -/
+def QP := Quotient PT.setoid
+
+/-- The class of a term of the fragment. -/
+def mkP (t : Term) (h : DP t) : QP := Quotient.mk _ ⟨t, h⟩
+
+theorem mkP_congr {s t : Term} {hs : DP s} {ht : DP t} (h : s = t) : mkP s hs = mkP t ht := by
+  subst h; rfl
+
+theorem mkP_step {s t : Term} (h : GStep powA powG s t) (hs : DP s) (ht : DP t) :
+    mkP s hs = mkP t ht :=
+  Quotient.sound (FEquiv.step h hs ht)
+
+theorem QP.ind {p : QP → Prop} (h : ∀ t ht, p (mkP t ht)) (x : QP) : p x :=
+  Quotient.ind (fun t => h t.1 t.2) x
+
+instance : Mul QP :=
+  ⟨Quotient.map₂ (fun s t => ⟨.mul s.1 t.1, DP_mul s.2 t.2⟩)
+    (fun _ a' ha b _ hb =>
+      (FEquiv.lift (fun x => .mul x b.1) (fun _ _ h => GStep.mul_l _ h)
+        (fun _ hx => DP_mul hx b.2) ha).trans
+      (FEquiv.lift (fun x => .mul a'.1 x) (fun _ _ h => GStep.mul_r _ h)
+        (fun _ hx => DP_mul a'.2 hx) hb))⟩
+
+instance : One QP := ⟨mkP (.num 1) (DP_num 1)⟩
+
+@[simp] theorem mkP_mul (a b : Term) (ha : DP a) (hb : DP b) :
+    mkP a ha * mkP b hb = mkP (.mul a b) (DP_mul ha hb) := rfl
+
+theorem one_defP : (1 : QP) = mkP (.num 1) (DP_num 1) := rfl
+
+instance : CommMonoid QP where
+  mul_assoc := by
+    intro a b c
+    induction a using QP.ind; induction b using QP.ind; induction c using QP.ind
+    simp only [mkP_mul]
+    exact (mkP_step (GStep.root (Root.assoc_mul _ _ _ rfl)) _ _).symm
+  one_mul := by
+    intro a; induction a using QP.ind
+    rw [one_defP, mkP_mul]; exact mkP_step (GStep.root (Root.id_mul_l _ rfl)) _ _
+  mul_one := by
+    intro a; induction a using QP.ind
+    rw [one_defP, mkP_mul]; exact mkP_step (GStep.root (Root.id_mul_r _ rfl)) _ _
+  mul_comm := by
+    intro a b; induction a using QP.ind; induction b using QP.ind
+    simp only [mkP_mul]
+    exact mkP_step (GStep.ladder (Or.inl rfl) (Ladder.comm_mul _ _)) _ _
+
+/-- Powers in the quotient are the term `pow`. -/
+theorem mkP_pow (a : Term) (ha : DP a) (k : ℕ) :
+    mkP a ha ^ k = mkP (.pow a k) (DP_pow ha (Int.natCast_nonneg k)) := by
+  induction k with
+  | zero =>
+    rw [pow_zero, one_defP]
+    exact (mkP_step (GStep.root (Root.id_pow0 a rfl)) _ _).symm
+  | succ k ih =>
+    rw [pow_succ, ih]
+    have h1 : mkP a ha = mkP (.pow a 1) (DP_pow ha zero_le_one) :=
+      (mkP_step (GStep.root (Root.id_pow1 a rfl)) _ _).symm
+    rw [h1, mkP_mul]
+    refine (mkP_step (GStep.ladder (Or.inr rfl)
+      (Ladder.pow_add a k 1 (Int.natCast_nonneg k) zero_le_one)) _
+      (DP_pow ha (by omega))).trans (mkP_congr ?_)
+    push_cast; rfl
+
+/-- Numerals in the quotient. -/
+noncomputable def numHomP : ℚ →* QP where
+  toFun q := mkP (.num q) (DP_num q)
+  map_one' := rfl
+  map_mul' p q := (mkP_step (GStep.root (Root.num_mul p q rfl)) _ (DP_num _)).symm
+
+/-- Power products in the quotient. -/
+noncomputable def monoHomP : Multiplicative (String →₀ ℕ) →* QP where
+  toFun m := (Multiplicative.toAdd m).prod fun a k => mkP (.var a) (DP_var a) ^ k
+  map_one' := by simp
+  map_mul' m n := by
+    simp only [toAdd_mul]
+    exact Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)
+
+/-- The free algebra's elements in the quotient. -/
+noncomputable def psiP : Pw →* QP := numHomP.coprod monoHomP
+
+theorem psiP_phiP {t : Term} {u : Pw} (h : phiP t = some u) : psiP u = mkP t ⟨u, h⟩ := by
+  induction t generalizing u with
+  | num q =>
+    simp [phiP] at h; subst h
+    rw [psiP, MonoidHom.coprod_apply, map_one, mul_one]; rfl
+  | var a =>
+    simp [phiP] at h; subst h
+    rw [psiP, MonoidHom.coprod_apply, map_one, one_mul]
+    show (Multiplicative.toAdd (Multiplicative.ofAdd (Finsupp.single a 1))).prod
+      (fun a k => mkP (.var a) (DP_var a) ^ k) = _
+    rw [toAdd_ofAdd, Finsupp.prod_single_index (by rw [pow_zero]), pow_one]
+  | mul s t ihs iht =>
+    simp only [phiP, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, u2, h2, rfl⟩ := h
+    rw [map_mul, ihs h1, iht h2]; rfl
+  | pow s n ihs =>
+    have h' := h
+    simp only [phiP] at h
+    split_ifs at h with hn
+    simp only [Option.map_eq_some_iff] at h
+    obtain ⟨u1, h1, rfl⟩ := h
+    rw [map_pow, ihs h1, mkP_pow]
+    exact mkP_congr (by rw [Int.toNat_of_nonneg hn])
+  | add => simp [phiP] at h
+  | sub => simp [phiP] at h
+  | neg => simp [phiP] at h
+  | div => simp [phiP] at h
+
+/-- **R3 for M4**: two power products are equal under the rules of `powers` (with
+`commutativity`, `associativity`, `identities`, `numerals`) exactly when they have the same
+coefficient and the same exponents. -/
+theorem R3_powers {s t : Term} (hs : DP s) (ht : DP t) : PowEq s t ↔ phiP s = phiP t := by
+  refine ⟨PowEq.val, fun h => ?_⟩
+  obtain ⟨u, hu⟩ := hs
+  obtain ⟨v, hv⟩ := ht
+  rw [hu, hv, Option.some_inj] at h
+  subst h
+  exact Quotient.exact ((psiP_phiP hu).symm.trans (psiP_phiP hv))
+
+/-- The product of a list of terms, right-nested, ending in `1`. -/
+def prodT : List Term → Term
+  | [] => .num 1
+  | x :: l => .mul x (prodT l)
+
+/-- The exponents of a power product. -/
+def ex (u : Pw) : String →₀ ℕ := Multiplicative.toAdd u.2
+
+/-- The read-back of R3 for M4: the coefficient, then the atoms in order with their
+exponents. -/
+def rbP (u : Pw) : Term :=
+  .mul (.num u.1) (prodT (((ex u).support.sort (· ≤ ·)).map fun a => .pow (.var a) (ex u a)))
+
+theorem DP_prodT (l : List String) (f : String → ℕ) :
+    DP (prodT (l.map fun a => .pow (.var a) (f a))) := by
+  induction l with
+  | nil => exact DP_num 1
+  | cons a l ih => exact DP_mul (DP_pow (DP_var a) (Int.natCast_nonneg _)) ih
+
+theorem DP_rbP (u : Pw) : DP (rbP u) := DP_mul (DP_num _) (DP_prodT _ _)
+
+theorem mkP_prodT (l : List String) (f : String → ℕ) :
+    mkP (prodT (l.map fun a => .pow (.var a) (f a))) (DP_prodT l f)
+      = (l.map fun a => mkP (.var a) (DP_var a) ^ f a).prod := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    show mkP (.pow (.var a) (f a)) (DP_pow (DP_var a) (Int.natCast_nonneg _))
+        * mkP (prodT (l.map fun a => .pow (.var a) (f a))) (DP_prodT l f)
+      = mkP (.var a) (DP_var a) ^ f a * (l.map fun a => mkP (.var a) (DP_var a) ^ f a).prod
+    rw [ih, mkP_pow]
+
+theorem mkP_rbP (u : Pw) : mkP (rbP u) (DP_rbP u) = psiP u := by
+  have e := mkP_prodT ((ex u).support.sort (· ≤ ·)) (ex u)
+  have hprod : (((ex u).support.sort (· ≤ ·)).map
+      fun a => mkP (.var a) (DP_var a) ^ (ex u a)).prod = monoHomP u.2 := by
+    show _ = (ex u).prod fun a k => mkP (.var a) (DP_var a) ^ k
+    rw [Finsupp.prod, ← Finset.prod_map_val, ← Finset.sort_eq (ex u).support (· ≤ ·),
+      Multiset.map_coe, Multiset.prod_coe]
+  show mkP (.num u.1) (DP_num _) * mkP _ (DP_prodT _ _) = psiP u
+  rw [e, hprod, psiP, MonoidHom.coprod_apply]
+  rfl
+
+/-- **R6 for M4**: every power product equals the read-back of its value. -/
+theorem R6_powers {t : Term} {u : Pw} (h : phiP t = some u) : PowEq t (rbP u) :=
+  Quotient.exact ((psiP_phiP h).symm.trans (mkP_rbP u).symm)
+
+end Powers
+
 end FricasSymbolic.Flat
