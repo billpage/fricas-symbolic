@@ -11,20 +11,32 @@ import Mathlib.LinearAlgebra.Prod
 /-!
 # Part 3, flat rungs: the rules of a rung generate exactly its free algebra
 
-Plan §5.1–5.2, R1–R3 and R6. A rung is a set of axiom groups; its rules are part 1's
-`Root` (for `identities`, `numerals`, `associativity`) and `Ladder` (for the groups of
-decision 0013), applied at any position (`GStep`). In the *flat* version the atoms are
-the variables and a rung's terms are a fragment of `Term`: sums of atoms, linear
-combinations, power products. `FEquiv A G D` is equality by steps of the rules that stay in
-the fragment `D`. For each rung:
+Plan §5.1–5.2 and §5.6: R1–R3 and R6. A rung is a set of axiom groups; its rules are
+part 1's `Root` (for `identities`, `numerals`, `associativity`) and `Ladder` (the rules of
+decision 0013), applied at any position (`GStep`). In the *flat* version the atoms are the
+variables, and a rung's terms are a fragment `D` of `Term`: sums of atoms, linear
+combinations, power products. `FEquiv A G D` is equality by steps of the rules between
+terms of the fragment. For each rung:
 
-* `φ` maps the fragment to the free algebra (`Multiset`, `Finsupp`, …);
+* `φ` maps the fragment to the free algebra;
 * "→": every step inside the fragment keeps `φ` (the rules hold in the free algebra);
-* "←" and R6: every term is equal, by such steps, to the read-back `rb (φ t)`, so terms with
+* "←" and R6: every term equals, by such steps, the read-back `rb (φ t)`, so terms with
   the same `φ` are equal.
 
-This file: generic definitions, and R1 (P3 and M3: associativity and commutativity of one
-operator, `Multiset`).
+| Rung | Groups | Fragment | Free algebra | Theorems |
+|---|---|---|---|---|
+| P3, M3 | `associativity`, `commutativity` | sums (`b = true`) or products of atoms | `Multiset String` | `R1`, `R6_R1` |
+| P4 | `linear` with C, A, Id, Num | linear combinations | `ℚ × (String →₀ ℚ)` | `R2`, `R6_R2` |
+| M4 | `powers` with C, A, Id, Num | power products, exponents in ℕ | `ℚ × Multiplicative (String →₀ ℕ)` | `R3_powers`, `R6_powers` |
+| M5 | `quotients` with `powers`, C, A, Id, Num | defined quotients, exponents in ℤ | `ℚ × Multiplicative (String →₀ ℤ)` | `R3_quotients`, `R6_quotients` |
+
+R1 is a direct argument on the list of atoms (combs and permutations). R2 and R3 follow R4:
+the fragment modulo the rules is a ℚ-module (P4) or a commutative monoid (M4, M5, where the
+atoms are units), and the map from the free algebra reads every term back to its class.
+
+`M5_collapse`: over all terms, with steps through undefined ones, the rules of M5 prove
+`0 = 1`; between defined terms they do not (`M5_zero_ne_one`). So for M5 the theorem is about
+steps between defined terms, which is what `FEquiv` takes.
 -/
 
 namespace FricasSymbolic.Flat

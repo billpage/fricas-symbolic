@@ -54,3 +54,13 @@ import FricasSymbolic
 #print axioms FricasSymbolic.E1_steps
 #print axioms FricasSymbolic.quo_add_reversed_unsound
 #print axioms FricasSymbolic.anticommutative_unsound
+#print axioms FricasSymbolic.Flat.R1
+#print axioms FricasSymbolic.Flat.R6_R1
+#print axioms FricasSymbolic.Flat.R2
+#print axioms FricasSymbolic.Flat.R6_R2
+#print axioms FricasSymbolic.Flat.R3_powers
+#print axioms FricasSymbolic.Flat.R6_powers
+#print axioms FricasSymbolic.Flat.R3_quotients
+#print axioms FricasSymbolic.Flat.R6_quotients
+#print axioms FricasSymbolic.Flat.M5_collapse
+#print axioms FricasSymbolic.Flat.M5_zero_ne_one

@@ -18,6 +18,7 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 | `FricasSymbolic/OrderProofs.lean` | O1, O2: the term order is a strict total order (Prop. 4) |
 | `FricasSymbolic/Ring.lean` | R4, E2: the Ring rung is `MvPolynomial σ ℚ`, and `eval` is its universal property |
 | `FricasSymbolic/RingMirror.lean`, `crosscheck/ringcheck.spad` | the Ring rung's constructors mirrored from `gsexpr.spad` (`ratoms`, `toF`, `linBuild`, `prodBuild`), with its differential test |
+| `FricasSymbolic/Flat.lean` | R1–R3 and R6 for the flat rungs P3, M3, P4, M4, M5: each rung's rules generate exactly its free algebra; the M5 collapse over undefined terms |
 | `FricasSymbolic/Groups.lean` | E1: the axioms of every group of decision 0009 refine partial evaluation |
 | `FricasSymbolic/RingReadback.lean` | the mirror's read-back is correct and canonical; with R4 the mirror decides `Ring` (`nfR_eq_iff`) |
 | `FricasSymbolic/Confluence.lean` | L4, L5, L6, L8, L9: normal forms, termination, confluence (Theorem 3) |
