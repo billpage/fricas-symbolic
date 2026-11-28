@@ -16,6 +16,9 @@ Works cited in the specification and notes. Links and DOIs have not yet been che
 - A. Rubio, R. Nieuwenhuis, "A total AC-compatible ordering based on RPO", *Theoret. Comput. Sci.* 142 (1995) 209–227.
 - D. Benanav, D. Kapur, P. Narendran, "Complexity of matching problems", *J. Symbolic Computation* 3 (1987) 203–216.
 - F. Baader, T. Nipkow, *Term Rewriting and All That*, Cambridge University Press (1998).
+- P. Burmeister, *A Model Theoretic Oriented Approach to Partial Algebras*, Akademie-Verlag, Berlin (1986). Partial algebras and their congruences; spec §2.3.
+- J. A. Bergstra, J. V. Tucker, "The rational numbers as an abstract data type", *J. ACM* 54(2) (2007), article 7. Meadows: $`0^{-1} = 0`$; spec §2.5.
+- J. Carlström, "Wheels — on division by zero", *Math. Struct. in Comp. Sci.* 14(1) (2004) 143–184. Spec §2.5.
 
 ## Computer algebra
 
