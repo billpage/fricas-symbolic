@@ -1,0 +1,15 @@
+-- Reproduction: a domain defined as an alias of Expression Integer gives
+-- wrong kernels in Expression Integer itself.
+-- Run in the directory of alias.spad:   fricas -nosman < repro.input
+-- Same output on FriCAS 1.4.0 and on a build of current master.
+)compile alias.spad
+a : AliasA := 'a
+e : Expression Integer := 'e
+-- the two symbol kernels are in two different caches, both at position 1024
+position(kernels(a).1)
+position(kernels(e).1)
+-- expected false (different symbols), prints true
+((a pretend Expression Integer) = e)@Boolean
+sin(a)
+-- expected sin(e), prints sin(a)
+sin(e)

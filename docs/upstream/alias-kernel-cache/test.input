@@ -1,0 +1,19 @@
+-- Unit tests (FriCAS's unittest package) for the report in README.md.
+-- Both tests currently FAIL (2 unexpected failures); the xftestEquals is a
+-- control that must fail (1 expected failure).
+-- Run in this directory:  fricas -nosman < test.input
+-- Needs fricas on the PATH; CI does not run it.
+)compile alias.spad
+)expose UnittestCount UnittestAux Unittest
+testsuite "alias-kernel"
+testcase "alias symbol kernels differ"
+a : AliasA := 'a
+e : Expression Integer := 'e
+testEquals("((a pretend Expression Integer) = e)@Boolean", "false")
+testcase "alias keeps its own sin"
+a : AliasA := 'a
+e : Expression Integer := 'e
+sin(a)
+testEquals("kernels(sin(e))", "[kernel(operator 'sin, [e], 1)$Kernel(Expression Integer)]")
+xftestEquals("1+1", "3")
+statistics()
