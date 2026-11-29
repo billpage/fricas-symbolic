@@ -349,6 +349,22 @@ Here P4 + M4 is `[identities, numerals, associativity, commutativity, linear, po
 
 **Second failure, found when reproducing the first (2026-11-29).** A product with a negative numeral coefficient has two trees: `(-1)*x` is stored with a leading negative numeral and `-x` as a unary minus, and they are equal under `linear`. It has no sum factor, so it is not covered by the rule above. **Decision [0015](../decisions/0015-primitive-sum-atoms.md) (accepted and implemented, 2026-11-29):** the sum factor is primitive (positive content, first term positive), and a product with a negative coefficient $`c`$ is the negation of the product with $`\lvert c\rvert`$. The implementation passes the five rows above, the two extra cases `(-1)*x = -x` and `(2*x+2*y)^2 = 4*(x+y)^2`, a property test of 24 axiom-instance identities (400 random trials each) in P4 + M4 and P4 + M5, and the existing suites. The Lean nested normal form should mirror the sign rule as well as the content.
 
+**Lean, P4 + M4 (2026-11-29).** `Nested.lean`, branch `claude/lean-nested-p4m4`, commit `7dcd2b6`, Lean 4.36.0 and Mathlib v4.36.0. `lean_build` status `ok` (log `20261129-141157-build-fricas-symbolic`); `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261129-141210-axioms-nested-p4m4`). FriCAS on `main` at `a34d40d` gives each of the five pairs above, and `(-1)*x` against `-x`, the same normal form (run `20261129-135759-nested-atoms-n2-after-0015`).
+
+The structure of decision 0015 is `V := Multiset Atom →₀ ℚ`: linear combinations of monomials, a monomial a multiset of atoms, an atom a variable or a term standing for a primitive sum, a division or a negative power (`Atom := String ⊕ Term`). `Nv : Term → V` computes it: a numeral scales; otherwise each factor contributes its monomial, `mono v`, which is `v` itself if `v` has one monomial, and otherwise the content of `v` times the atom of its primitive part. The only choice is `prim v`, one representative of each class $`\{c\,v : c \ne 0\}`$; the Spad code's (integer coefficients with no common factor, first term positive) is one such choice.
+
+| Lean | What it says |
+|---|---|
+| `mono_smul` | scaling commutes with taking the monomial of a factor: `mono (c • v) = (c·k, m)` where `mono v = (k, m)`; for a primitive sum this is `prim (c • v) = prim v` |
+| `mulV_assoc`, `mulV_comm`, `powV_add`, `powV_pow`, `powV_mul` | the product and powers on `V` satisfy the rules of `commutativity`, `associativity` and `powers` |
+| `Nv_step` | "→": every rule of P4 + M4 keeps `Nv` |
+| `psi_Nv` | "←": the defined terms modulo the rules form a $`\mathbb{Q}`$-vector space with a commutative monoid multiplication (no distributivity); the map $`\psi`$ from `V`, sending a monomial to the product of its atoms' classes, sends `Nv t` to the class of `t` |
+| `R_P4M4` | **R2 and R3 for P4 + M4 with nested atoms**: two defined terms are equal under the rules, by steps between defined terms, exactly when `Nv` gives them the same value |
+| `R6_P4M4` | every defined term equals the read-back of its normal form: (N1) and (N2) for $`\mathrm{rb}\circ\mathrm{Nv}`$ |
+| `Nv_0015` | example: `z·(2x+2y)` and `2·z·(x+y)` have the same normal form |
+
+What is left: the same for P4 (without `powers`, where a power is an atom) and P4 + M5 (exponents in $`\mathbb{Z}`$, with `quotients`); and the mirror of the Spad trees, which would show that the Spad normaliser computes `Nv` (its sign rule, `-(z*(x+y))`, is the tree for the coefficient $`-1`$).
+
 ## 6. Part 4: soundness and the bridge
 
 These theorems are short once the definitions of parts 1 and 3 exist, and they carry the most weight for users.
@@ -478,7 +494,7 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
 
    (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)`, `1/0` and `(x-x)^(-1)` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`, `main` at `744b4fd`). Spec §2.3 now defines $`=_A`$ this way, and the new §2.5 explains why.
 
-7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Resolved by decision [0015](../decisions/0015-primitive-sum-atoms.md) (Bill, 2026-11-29), option 1, implemented in `gsexpr.spad`** (move the content and sign of each sum factor into the product's coefficient, and store a product with a negative coefficient as the negation of the positive one). Option 2 (restate the rungs) would give up that equality is $`=_A`$ on these rungs (the free algebra, decision 0011), or `linear` without `ring`; the record gives the reasons. The Lean nested normal form is still to be written, and should mirror the sign rule as well as the content.
+7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Resolved by decision [0015](../decisions/0015-primitive-sum-atoms.md) (Bill, 2026-11-29), option 1, implemented in `gsexpr.spad`** (move the content and sign of each sum factor into the product's coefficient, and store a product with a negative coefficient as the negation of the positive one). Option 2 (restate the rungs) would give up that equality is $`=_A`$ on these rungs (the free algebra, decision 0011), or `linear` without `ring`; the record gives the reasons. In Lean, `R_P4M4` proves the structure of decision 0015 is the free algebra of P4 + M4 (§5.8); P4, P4 + M5 and the mirror of the Spad trees are still to do.
 
 ## 9. Done when
 
