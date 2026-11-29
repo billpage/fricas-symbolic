@@ -43,3 +43,4 @@ What this commits the package to, and what it rules out.
 | [0012](0012-minus-zero.md) | Id contains the rule −0 → 0 | Accepted, 2026-11-26 |
 | [0013](0013-group-rules.md) | The rules of each axiom group are listed in the spec | Accepted, 2026-11-27 |
 | [0014](0014-equality-on-defined-terms.md) | Equality modulo the axioms is taken on defined terms | Accepted, 2026-11-28 |
+| [0015](0015-primitive-sum-atoms.md) | Sum factors are primitive, and a negative product is a negated product | Proposed, 2026-11-29 |
