@@ -22,6 +22,7 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 | `FricasSymbolic/Field.lean` | R5 and R6 for the rung `field`: defined terms are equal under its rules exactly when they denote the same rational function in `FractionRing (MvPolynomial String ℚ)` |
 | `FricasSymbolic/Bridge.lean` | E3 and E4: evaluation into `D` as `InputFormEvaluation` does it refines every step, given the categories `SymbolicTermFunctions2` checks; the rule `x·y → y·x` fails for matrices |
 | `FricasSymbolic/Nested.lean` | nested atoms: R2 and R3 for P4 + M4 (`R_P4M4`): defined terms are equal under the rules exactly when they have the same normal form of decision 0015; the regression theorem for the (N2) failure before it |
+| `FricasSymbolic/NestedQuo.lean` | nested atoms: R2 and R3 for P4 + M5 (`R_P4M5`), with integer exponents and a sum atom alone unwrapped to its sum; soundness only for steps between defined terms |
 | `FricasSymbolic/Groups.lean` | E1: the axioms of every group of decision 0009 refine partial evaluation |
 | `FricasSymbolic/RingReadback.lean` | the mirror's read-back is correct and canonical; with R4 the mirror decides `Ring` (`nfR_eq_iff`) |
 | `FricasSymbolic/Confluence.lean` | L4, L5, L6, L8, L9: normal forms, termination, confluence (Theorem 3) |
