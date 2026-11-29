@@ -81,3 +81,11 @@ import FricasSymbolic
 #print axioms FricasSymbolic.Bridge.E4_linear_ring
 #print axioms FricasSymbolic.Bridge.E4_matrices
 #print axioms FricasSymbolic.Nested.N2_counterexample
+#print axioms FricasSymbolic.Nested.mono_smul
+#print axioms FricasSymbolic.Nested.mulV_assoc
+#print axioms FricasSymbolic.Nested.powV_mul
+#print axioms FricasSymbolic.Nested.Nv_step
+#print axioms FricasSymbolic.Nested.psi_Nv
+#print axioms FricasSymbolic.Nested.R_P4M4
+#print axioms FricasSymbolic.Nested.R6_P4M4
+#print axioms FricasSymbolic.Nested.Nv_0015
