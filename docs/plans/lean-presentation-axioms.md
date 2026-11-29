@@ -347,6 +347,8 @@ The last part uses the first inside a product. The term $`0^{-1}`$ is undefined,
 
 Here P4 + M4 is `[identities, numerals, associativity, commutativity, linear, powers]`, P4 drops `powers`, and P4 + M5 adds `quotients`; all three are admissible. `N2_counterexample` proves the two normal forms of the first row equal under the rules, by steps between defined terms: $`(2\cdot z)\cdot(x+y) \leftarrow 2\cdot(z\cdot(x+y)) \to 2\cdot((x+y)\cdot z) \to (2\cdot(x+y))\cdot z \to (2x+2y)\cdot z \to z\cdot(2x+2y)`$. So (N2) fails for these sets, and the nested version of R2 and R3 cannot be proved for the current code. A canonical form has to fix the numeral of each sum factor, for example by moving the content of the sum, with the sign of its first term, into the product's coefficient: $`z\cdot(2x+2y) \mapsto 2\cdot z\cdot(x+y)`$. That changes what the constructors display (G1), so it is a design decision (§8, question 7).
 
+**Second failure, found when reproducing the first (2026-11-29).** A product with a negative numeral coefficient has two trees: `(-1)*x` is stored with a leading negative numeral and `-x` as a unary minus, and they are equal under `linear`. It has no sum factor, so it is not covered by the rule above. **Proposed in decision [0015](../decisions/0015-primitive-sum-atoms.md):** the sum factor is primitive (positive content, first term positive), and a product with a negative coefficient $`c`$ is the negation of the product with $`\lvert c\rvert`$. A prototype passes the five rows above, the two extra cases `(-1)*x = -x` and `(2*x+2*y)^2 = 4*(x+y)^2`, a property test of 24 axiom-instance identities (400 random trials each) in P4 + M4 and P4 + M5, and the existing suites. The Lean nested normal form should mirror the sign rule as well as the content.
+
 ## 6. Part 4: soundness and the bridge
 
 These theorems are short once the definitions of parts 1 and 3 exist, and they carry the most weight for users.
@@ -476,7 +478,7 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
 
    (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)`, `1/0` and `(x-x)^(-1)` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`, `main` at `744b4fd`). Spec §2.3 now defines $`=_A`$ this way, and the new §2.5 explains why.
 
-7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Open:** fix the numeral of each sum factor (move the content and sign of the sum into the product's coefficient), changing what is displayed; or restate the rungs. Needs a decision record before code.
+7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Proposed, not yet accepted:** decision [0015](../decisions/0015-primitive-sum-atoms.md), option 1 (move the content and sign of each sum factor into the product's coefficient, and store a product with a negative coefficient as the negation of the positive one). Option 2 (restate the rungs) would give up that equality is $`=_A`$ on these rungs (the free algebra, decision 0011), or `linear` without `ring`; the record gives the reasons. The code waits for the decision.
 
 ## 9. Done when
 
