@@ -233,7 +233,7 @@ R1–R6 prove that the *mathematical* normaliser $`\mathrm{rb} \circ \varphi`$ i
 
 ### 5.4 Later
 
-- **Nested atoms**, for P1–P4 and M1–M5: atoms of one operator that contain the other, e.g. $`x \cdot (y+1)`$ as an atom of $`+`$ under `linear` without `ring`. The canonical forms are then nested multisets and finite supports, which Mathlib does not have as one type.
+- **Nested atoms**, for P1–P4 and M1–M5: atoms of one operator that contain the other, e.g. $`x \cdot (y+1)`$ as an atom of $`+`$ under `linear` without `ring`. The canonical forms are then nested multisets and finite supports, which Mathlib does not have as one type. With `linear` a numeral distributes over a sum, so a sum factor is determined only up to a numeral; the Spad normaliser does not fix that numeral, and (N2) fails (§5.8).
 - **Operator applications** as atoms whose arguments are normal forms, e.g. $`\sin(x + x) = \sin(2x)`$ under `linear`.
 - **The admissibility amendment** of decision 0009: with `ring` and `quotients` but without `field`, the incremental normaliser gives $`(y+1)^{-1}(y+1)`$ and $`1`$ for equal terms. Stating this needs the mirrored normaliser of §5.3, option 2.
 
@@ -313,6 +313,40 @@ A tree is read as a polynomial by `rd : Tree → MvPolynomial Tree ℚ`, clause 
 
 The last part uses the first inside a product. The term $`0^{-1}`$ is undefined, and the steps through it are what make the difference. So for M5, and for `field` (R5), the theorem is about steps between defined terms, as `FEquiv` takes it. This contradicted spec Lemma 1 as then stated; decision [0014](../decisions/0014-equality-on-defined-terms.md) now defines $`=_A`$ this way (§8, question 6).
 
+### 5.7 R5, the rung `field`: results (2026-11-28)
+
+`Field.lean`, branch `claude/lean-field-bridge`, commit `4943527`, Lean 4.36.0 and Mathlib v4.36.0. `lean_build` status `ok` (log `20261128-165013-build-fricas-symbolic`); `#print axioms` of each theorem below lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261128-165031-axioms-field-bridge`).
+
+**Set-up.** The rung has every group: part 1's `identities`, `numerals`, `associativity`, and all of `Ladder`. The atoms are the variables. The free algebra is `FF := FractionRing (MvPolynomial String ℚ)`, the field $`\mathbb{Q}(x, y, \ldots)`$. A term is in the fragment when its value in `FF`, with each variable sent to itself, is defined (part 1's `eval`), and `FieldEq` is equality by steps of the rules between defined terms: the $`=_A`$ of spec §2.3 (decision 0014).
+
+| Lean | What it says |
+|---|---|
+| `FieldEq.val` | "→": steps between defined terms keep the value; this is E1 read in `FF` |
+| `psi_phiF` | the map $`\psi : \mathrm{FF} \to`$ (defined terms modulo the rules) sends the value of every defined term to its class |
+| `R5` | two defined terms are equal under the rules exactly when they denote the same rational function |
+| `R6_field` | every defined term equals a read-back of its value, so $`\mathrm{rb}\circ\varphi`$ is correct and canonical on defined terms |
+| `R5_div_self` | example: $`x/x = 1`$ |
+| `R5_undefined` | must fail: $`1/(x-x)`$ is not in the fragment |
+| `R5_zero_ne_one` | must fail: $`0 \ne 1`$ between defined terms (over all terms the rules of `quotients` alone prove $`0 = 1`$, `M5_collapse`) |
+
+**How the proof goes.** The defined terms modulo the rules form a commutative ring: each ring law is a rule, or a short chain of rules, between defined terms (for example $`-a + a \to (-1)\cdot a + a \leftarrow (-1)\cdot a + 1\cdot a \to 0\cdot a \to 0`$). The numerals make it a $`\mathbb{Q}`$-algebra, so `aeval` maps the polynomial ring into it. A nonzero polynomial maps to a unit: its class has a representative $`t`$ with nonzero value, and $`t\cdot t^{-1} \leftarrow t^1\cdot t^{-1} \to t^0 \to 1`$ by steps between defined terms. So the map extends to the fraction field (`IsLocalization.lift`), and by induction on terms it sends the value of $`t`$ to the class of $`t`$; the cases $`a/b`$ and $`a^{-k}`$ use the uniqueness of inverses. Equal values then give equal classes.
+
+**What it covers.** The atoms are variables, as for the flat rungs; for the rung `field` this is no restriction on the arithmetic, since every arithmetic operation is read into `FF`. The read-back is chosen (numerator over denominator), not computed: the Spad normaliser's own read-back for this rung, and its agreement with FriCAS, are the mirror of §5.3, still to do.
+
+### 5.8 Nested atoms: (N2) fails in the Spad normaliser (2026-11-28)
+
+`Nested.lean`, same commit and records as §5.7. With `linear`, a numeral distributes over a sum, $`n\cdot(x+y) \to n\cdot x+n\cdot y`$, so a sum that is a factor of a product is determined only up to a numeral. The Spad normaliser keeps the numeral inside the sum factor, so terms equal under the rules get different normal forms (run `20261128-164853-nested-atoms-n2`, `main` at `80ae3e0`; `(s = t)@Boolean` is `false` in each row):
+
+| Groups | $`s`$ | normal form | $`t`$ | normal form |
+|---|---|---|---|---|
+| P4 + M4 | `(2*x+2*y)*z` | `z*(2*x+2*y)` | `2*((x+y)*z)` | `2*z*(x+y)` |
+| P4 + M4 | `(-x-y)*z` | `z*(-x-y)` | `-((x+y)*z)` | `-z*(x+y)` |
+| P4 + M4 | `(2*x+2*y)^2` | `(2*x+2*y)^2` | `4*(x+y)^2` | `4*(x+y)^2` |
+| P4 | `(2*x+2*y)*z` | `z*(2*x+2*y)` | `2*((x+y)*z)` | `2*z*(x+y)` |
+| P4 + M5 | `(2*x+2*y)^(-1)` | `1/(2*x+2*y)` | `(1/2)*(x+y)^(-1)` | `1/2/(x+y)` |
+
+Here P4 + M4 is `[identities, numerals, associativity, commutativity, linear, powers]`, P4 drops `powers`, and P4 + M5 adds `quotients`; all three are admissible. `N2_counterexample` proves the two normal forms of the first row equal under the rules, by steps between defined terms: $`(2\cdot z)\cdot(x+y) \leftarrow 2\cdot(z\cdot(x+y)) \to 2\cdot((x+y)\cdot z) \to (2\cdot(x+y))\cdot z \to (2x+2y)\cdot z \to z\cdot(2x+2y)`$. So (N2) fails for these sets, and the nested version of R2 and R3 cannot be proved for the current code. A canonical form has to fix the numeral of each sum factor, for example by moving the content of the sum, with the sign of its first term, into the product's coefficient: $`z\cdot(2x+2y) \mapsto 2\cdot z\cdot(x+y)`$. That changes what the constructors display (G1), so it is a design decision (§8, question 7).
+
 ## 6. Part 4: soundness and the bridge
 
 These theorems are short once the definitions of parts 1 and 3 exist, and they carry the most weight for users.
@@ -352,6 +386,25 @@ Branch `claude/lean-e1`, `Groups.lean`, commit `32e28aa`, Lean 4.36.0 and Mathli
 **Side conditions.** Only rules that divide or take a negative power need care, and there "the left side is defined" is exactly the condition needed. For example, $`x^m x^n \to x^{m+n}`$ with $`x = 0`$ is defined only for $`m, n \ge 0`$, where $`0^{m+n} = 0^m 0^n`$ ($`0^0 = 1`$, as in FriCAS). $`(x^m)^n \to x^{mn}`$ with $`x = 0`$ and $`m > 0`$ needs $`n \ge 0`$ on the left, since $`0^m = 0`$. No rule needs $`x \ne 0`$ as an extra hypothesis.
 
 **In the spec.** Decision [0013](../decisions/0013-group-rules.md) (Bill, 2026-11-27) put this table into spec §3.4, so the spec, the Spad code and `Ladder` list the same rules. FriCAS agrees with each reading (run `20261127-153137-group-rules-probe`).
+
+### 6.2 E3 and E4: recorded results (2026-11-28)
+
+`Bridge.lean`, same commit and records as §5.7.
+
+**Evaluation as FriCAS does it.** `InputFormEvaluation(D)` evaluates a term in any `D : Ring`. An integer numeral always has a value; a fractional numeral needs `D has Algebra(Fraction Integer)`. Division and negative powers need `D has Field` and fail on $`0`$. Any other case stops with an error. `Interp D` records the two choices as partial maps (numerals, inverses), and `evalG` is the evaluation, with `none` where FriCAS stops. The four combinations are `Interp.ofRing`, `ofAlgebra`, `ofField` and `ofFieldAlgebra`.
+
+| Lean | What it says |
+|---|---|
+| `root_refines` | every rule of part 1's groups (`identities`, `annihilation`, `involutions`, `numerals`, `associativity` with (AN)) refines evaluation in any ring, for any of the four interpretations, given fractional numerals when `numerals` is used |
+| `ladder_refines` | every rule of the ladder refines evaluation in a ring without inverses; `x·y → y·x` and $`(xy)^n \to x^n y^n`$ need commutativity, the rules of `linear` and `ring` do not |
+| `E3_commRing` | **E3** for a commutative ring that is not a field: every step of any groups refines evaluation |
+| `E3_field` | **E3** for a field: every step refines evaluation, for every admissible set (every ladder group but `commutativity` requires `numerals`); with numerals the field has characteristic 0 and this is E1 read in $`D`$ (`evalG_eq_eval`) |
+| `respects` | if every step refines evaluation, terms equal by steps between terms with values in $`D`$ have the same value: `eval` is well defined on the classes |
+| `E4` | **E4**: without commutativity, evaluation into any ring respects the rules of part 1's groups |
+| `E4_linear_ring` | the rules of `linear` and `ring` hold in any ring too |
+| `E4_matrices` | must fail: $`x\cdot y \to y\cdot x`$ does not hold for $`2\times 2`$ matrices over $`\mathbb{Q}`$ |
+
+**In words.** Given the categories `SymbolicTermFunctions2` checks (a commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`, `field`; `Fraction Integer` in $`D`$ for `numerals`), evaluating a normal form in $`D`$ gives the value of the term it came from, wherever that term has a value in $`D`$, and FriCAS's errors are exactly the undefined cases. Weaker categories would do for some groups (`linear` and `ring` hold in any ring); the code keeps the checks of decision 0011, as decided in §8. E3 is about refinement and well-definedness; that `eval` is the unique homomorphism from the free algebra (E2 for the rung `ring`) is stated for the other rungs only through R1–R5.
 
 ## 7. Repository layout and environment
 
@@ -422,6 +475,8 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
    - (c) restrict Lemma 1 to the groups without division and negative powers, and state the others separately.
 
    (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)`, `1/0` and `(x-x)^(-1)` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`, `main` at `744b4fd`). Spec §2.3 now defines $`=_A`$ this way, and the new §2.5 explains why.
+
+7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Open:** fix the numeral of each sum factor (move the content and sign of the sum into the product's coefficient), changing what is displayed; or restate the rungs. Needs a decision record before code.
 
 ## 9. Done when
 

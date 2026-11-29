@@ -14,3 +14,6 @@ import FricasSymbolic.RingMirror
 import FricasSymbolic.RingReadback
 import FricasSymbolic.Groups
 import FricasSymbolic.Flat
+import FricasSymbolic.Field
+import FricasSymbolic.Bridge
+import FricasSymbolic.Nested
