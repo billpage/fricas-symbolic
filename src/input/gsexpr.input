@@ -315,6 +315,13 @@ testTrue("((value(2*x*(y+1))) = 2*('x::Expression(Integer))*('y::Expression(Inte
 testTrue("((value(x/(2*y))) = ('x::Expression(Integer))/(2*('y::Expression(Integer))))@Boolean")
 testTrue("(x+x = 2*x)@Boolean")
 xftestTrue("(unparse(form(x+x)) = _"x+x_")@Boolean")
+-- decision 0015: a sum factor is primitive, a negative product is a negated product
+testTrue("(unparse(form(x*(2*x+2*y))) = _"2*x*(x+y)_")@Boolean")
+testTrue("(unparse(form((-1)*x)) = _"-x_")@Boolean")
+testTrue("(unparse(form((-2*x-2*y)^2)) = _"4*(x+y)^2_")@Boolean")
+testTrue("check(y*(2*x+2*y)) and check(y*(-x-y)) and check((-1)*x) and check((-2*x-2*y)^2) and check(y/(-x-y)) and check((2*x+2*y)^(-1))")
+testTrue("((value(y*(-x-y))) = -('y::Expression(Integer))*('x::Expression(Integer)+'y::Expression(Integer)))@Boolean")
+xftestTrue("(unparse(form(y*(2*x+2*y))) = _"y*(2*x+2*y)_")@Boolean")
 
 testcase "linear, powers, quotients: (N3) on random terms, value kept (Val)"
 atl : List GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]) := [('x)::GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), ('y)::GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), sin(('x)::GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])), 2::GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), (-1)::GeneralSymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])]

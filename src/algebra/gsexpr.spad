@@ -515,6 +515,9 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
     SPROD  ==> Record(c : NM, fs : List SFAC)
     STERM ==> Record(m : %, c : NM)
     SLIN  ==> Record(c0 : NM, ts : List STERM)
+    SPRIM ==> Record(c : NM, p : %)
+    primSum : % -> SPRIM
+    snorm : % -> %
 
     sameForm?(a : %, b : %) : Boolean == (form a = form b)@Boolean
     intExp(t : %) : Union(Integer, "failed") ==
@@ -576,6 +579,11 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
             k := u::Integer
             r := pfac first kids t
             [r.c ^ k, [[f.b, f.e * k]$SFAC for f in r.fs]]
+        LINR and (hd t = '_+ or hd t = '_-) =>
+            r := primSum t
+            (hd r.p = '_+ or hd r.p = '_-) => [r.c, [[r.p, 1]$SFAC]]
+            q := pfac r.p
+            [r.c * q.c, q.fs]
         [1, [[t, 1]$SFAC]]
 
     sum?(t : %) : Boolean == hd t = '_+ or hd t = '_-
@@ -659,6 +667,31 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
         LINR and c ~= 1 and #ms = 1 and (first ms).e = 1 and sum?((first ms).b) =>
             scaled(c, (first ms).b)
         prodBuild(c, ms)
+    -- a sum as content times primitive part: the content k is positive
+    -- rational, scaled so that the coefficients of the primitive part
+    -- (the constant included) are integers with no common factor, with the
+    -- sign of the first term in term order moved into k
+    primSum(t : %) : SPRIM ==
+        a := lfac t
+        ts := sort((u : STERM, v : STERM) : Boolean +-> before?(u.m, v.m), a.ts)
+        qs : List Fraction Integer := [rational(r.c) for r in ts]
+        if a.c0 ~= 0 then qs := concat(qs, [rational a.c0])
+        d : Integer := 1
+        for q in qs repeat d := lcm(d, denom q)
+        g : Integer := 0
+        for q in qs repeat g := gcd(g, numer(q) * (d quo denom q))
+        k : Fraction Integer := g / d
+        if negative?(first(ts).c) then k := - k
+        k = 1 => [1, t]
+        kn : NM := k::NM
+        [kn, linBuild(a.c0 / kn, [[r.m, r.c / kn]$STERM for r in ts])]
+    -- a product with a negative numeral coefficient is the negation of the
+    -- product with the positive one, as the first term of a sum is
+    snorm(r : %) : % ==
+        not LINR or numeral? r or sum? r => r
+        cm := coefMono r
+        negative?(cm.c) => linBuild(0, [cm])
+        r
     -- Polynomials and reduced fractions over the atoms (spec 3.4, rungs
     -- Ring and Field).  The atoms of both operands get fresh symbols; the
     -- operation is done in Fraction Polynomial RN, whose gcd reduces the
@@ -799,12 +832,18 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
         POWR =>
             a := pfac x
             b := pfac y
-            mulNormal(a.c * b.c, concat(a.fs, b.fs))
+            snorm mulNormal(a.c * b.c, concat(a.fs, b.fs))
         COMM and ASSOC and LINR =>
-            r := acNormal('_*, concat(chain('_*, x), chain('_*, y)))
+            ops : List % := empty()
+            for o in concat(chain('_*, x), chain('_*, y)) repeat
+                if hd o = '_+ or hd o = '_- then
+                    s := primSum o
+                    ops := concat(ops, concat([numNode(s.c)], chain('_*, s.p)))
+                else ops := concat(ops, [o])
+            r := acNormal('_*, ops)
             cm := coefMono r
             cm.c ~= 1 and sum?(cm.m) => scaled(cm.c, cm.m)
-            r
+            snorm r
         COMM and ASSOC => acNormal('_*, concat(chain('_*, x), chain('_*, y)))
         ASSOC and hd y = '_* => (x * first kids y) * second kids y
         ASSOC and NUM and numeral? y and hd x = '_* and
@@ -818,7 +857,7 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
         QUOR =>
             a := pfac x
             b := pfac y
-            mulNormal(a.c / b.c, concat(a.fs, [[f.b, - f.e]$SFAC for f in b.fs]))
+            snorm mulNormal(a.c / b.c, concat(a.fs, [[f.b, - f.e]$SFAC for f in b.fs]))
         ID and lit?(y, 1) => x
         INV and lit?(x, 1) and hd y = '_/ and lit?(first kids y, 1) =>
             second kids y
@@ -841,7 +880,7 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
         RING and (n >= 0 or FLD) => ring1(x, (f : FPR) : FPR +-> f ^ n)
         POWR and (n >= 1 or (QUOR and n ~= 0)) =>
             a := pfac x
-            mulNormal(a.c ^ n, [[f.b, f.e * n]$SFAC for f in a.fs])
+            snorm mulNormal(a.c ^ n, [[f.b, f.e * n]$SFAC for f in a.fs])
         arith('_^, [x, intNode n], v)
     x : % ^ n : NonNegativeInteger == x ^ (n::Integer)
     x : % ^ n : PositiveInteger == x ^ (n::Integer)
