@@ -1,8 +1,8 @@
 # 0015. Sum factors are primitive, and a negative product is a negated product
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
-- Decided by: (pending, Bill Page)
+- Decided by: Bill Page (option 1, with the sign rule), 2026-11-29
 - Spec: §3.4 (atoms, trees of P4, M4 and M5, the paragraph on numeral times sum); plan [`lean-presentation-axioms.md`](../plans/lean-presentation-axioms.md) §5.8 and §8 question 7
 
 ## Context
@@ -21,7 +21,7 @@ A property test, which needs no oracle, finds both failures on `main`. For rando
    - (2b) *Refuse `linear` without `ring`.* Then there are no nested atoms to normalise. It removes P4, P4 + M4 and P4 + M5, and with them `GeneralSymbolicExpression(R, [..., linear, powers])`, which decisions 0008 and 0009 admit. It also contradicts them: they define `linear` and `commutativity` for both operators with no `ring` required.
    - (2c) *Restrict (N2)* to terms without a sum factor and without a lone negative monomial. This is correct but it is a weaker promise than the free algebra, and it leaves the user to know which terms are outside it.
 
-## Decision (proposed)
+## Decision
 
 Option 1. It is the only option that keeps what the design already promises: that for an admissible $`A`$ on the ladder, $`s =_A t`$ if and only if $`N_A(s) = N_A(t)`$ (§3.4), that `SymbolicTerm(R, A)` is the free algebra (§3.2), and that the bridge of decision 0011 is the universal map. Option 2 changes those promises to fit the code.
 
@@ -65,6 +65,6 @@ Not checked: the Field and Ring rungs under the fuzz (their code is not touched,
 - In Lean, `N2_counterexample` stays as a regression theorem for the old rule set, as L10 does. The nested normal form of `Nested.lean` is to mirror the new one, including the sign rule, and R2 and R3 are then proved for it (plan §5.8).
 - No change to the properties of the ladder: soundness of the groups (E1) and the order $`\prec`$ are as before, and the new forms are reached by steps of the axioms between defined terms.
 
-## Implementation, after acceptance
+## Implementation
 
-One branch and one pull request: `gsexpr.spad` (`primSum`, `snorm`, and their use in the product, quotient and power constructors), the tests, the regenerated tutorial if any output changes (it does not now), and the status lines in `docs/INDEX.md`. `make check` and `make lint` first.
+Done in one branch and one pull request (`claude/nested-atoms-impl`): `gsexpr.spad` (`primSum`, `snorm`, and their use in the product, quotient and power constructors), the tests (`symterm.input`: three testcases "nested atoms, P4 / M4 / M5", with the property test of 46 axiom-instance identities and must-fail tests for the old forms; `gsexpr.input`: the new forms and (Val)), and the status lines in `docs/INDEX.md`. The tutorial output does not change. With the patch, symterm has 356 tests and gsexpr 205, with 0 unexpected failures and 0 unexpected passes (runs `impl-check-both`, FriCAS 1.4.0, commit `23f7ab9`). The new symterm tests against the unpatched library give 89 unexpected failures and 6 unexpected passes (`impl-new-tests-on-main`), so they do detect the defect.
