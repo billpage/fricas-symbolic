@@ -1,0 +1,9 @@
+)abbrev domain ALIASA AliasA
+++ Description:
+++ A domain whose implementation is another domain, Expression Integer.
+++ Nothing else: no add, no new functions.
+AliasA() : Exports == Implementation where
+  Exports ==> Join(AlgebraicallyClosedFunctionSpace Integer, _
+                   TranscendentalFunctionCategory, PrimitiveFunctionCategory, _
+                   CombinatorialOpsCategory)
+  Implementation ==> Expression Integer
