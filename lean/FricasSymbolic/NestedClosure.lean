@@ -458,4 +458,91 @@ theorem lfac_sumT {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : ∀ p 
     rw [lfac_sub, hf, lfac_num (isNum_numNode _), val_numNode, e]
     simp [abs_of_nonpos (le_of_not_gt h1)]
 
+/-! ## `linBuild` builds sums in normal form -/
+
+/-- The data of a monomial the mirror can rebuild. -/
+def MonoB (M : List (Tree × ℕ)) : Prop := MonoOK M ∧ ∀ f ∈ M, BaseShape f.1
+
+theorem MonoB.perm {M M' : List (Tree × ℕ)} (h : MonoB M) (hp : M'.Perm M) : MonoB M' := by
+  obtain ⟨⟨h1, h2, h3, h4⟩, h5⟩ := h
+  refine ⟨⟨?_, (hp.map _).nodup_iff.2 h2, fun f hf => h3 f (hp.subset hf), ?_⟩,
+    fun f hf => h5 f (hp.subset hf)⟩
+  · intro e; subst e; exact h1 (List.Perm.nil_eq hp).symm
+  · intro b e; subst e; exact h4 b (List.perm_singleton.1 hp.symm)
+
+theorem termTree_mono {M : List (Tree × ℕ)} (hM : MonoB M) {c : ℚ} (_hc : c ≠ 0) :
+    termTree A4 (monoTree M) c = some (termT M c) := by
+  rw [termTree.eq_1]
+  by_cases h1 : |c| = 1
+  · rw [ite_eq_left h1]; unfold termT monoTree; rw [h1]
+  rw [ite_eq_right h1, ite_eq_left A4_powr]
+  obtain ⟨M', hp, e⟩ := pfac_prodBuild one_ne_zero hM.1 hM.2
+  have hM' := hM.perm hp
+  unfold monoTree
+  rw [e]
+  simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, mul_one, mergeF_castL,
+    mergeN_self hM'.1.2.1 hM'.1.2.2.1, Option.some.injEq]
+  exact prodBuild_perm _ hp hM'.1.2.1 hM'.1.2.2.1
+
+/-- `termTrees` of the terms of a sum. -/
+theorem termTrees_keys {L : List (List (Tree × ℕ) × ℚ)} (hL : ∀ p ∈ L, p.2 ≠ 0 ∧ MonoB p.1) :
+    termTrees A4 (keysL L) = some (L.map fun p => (termT p.1 p.2, p.2)) := by
+  induction L with
+  | nil => rw [keysL, List.map_nil, termTrees.eq_1]; rfl
+  | cons p L ih =>
+    have hp := hL p (by simp)
+    rw [keysL, List.map_cons, termTrees.eq_2, termTree_mono hp.2 hp.1, ← keysL,
+      ih fun q hq => hL q (by simp [hq])]
+    rfl
+
+/-- The terms the mirror is given, each a monomial it can rebuild. -/
+def TermsB (ts : List (Tree × ℚ)) : Prop := ∀ x ∈ ts, ∃ M, MonoB M ∧ x.1 = monoTree M
+
+/-- `linBuild` returns a sum in normal form (or a numeral). -/
+theorem linBuild_nf {c0 : ℚ} {ts : List (Tree × ℚ)} (hts : TermsB ts) :
+    ∃ L, SumOK L ∧ (∀ p ∈ L, MonoB p.1) ∧ linBuild A4 c0 ts = some (sumT c0 L) := by
+  set l := sortM (mergeT ts)
+  have hperm : l.Perm (mergeT ts) := sortM_perm _
+  have hstrict : (l.map (·.1)).Pairwise (fun a b => lt a b = true) := sortM_strict (mergeT_nodup ts)
+  have hne : ∀ x ∈ l, x.2 ≠ 0 := fun x hx => mergeT_ne ts x (hperm.subset hx)
+  have hval : ∀ x ∈ l, ∃ M, MonoB M ∧ x.1 = monoTree M := by
+    intro x hx
+    obtain ⟨z, hz, ez⟩ := mergeT_origin (hperm.subset hx)
+    obtain ⟨M, hM, e⟩ := hts z hz
+    exact ⟨M, hM, ez ▸ e⟩
+  -- choose the monomials
+  have key : ∀ (l : List (Tree × ℚ)), (∀ x ∈ l, x.2 ≠ 0) → (∀ x ∈ l, ∃ M, MonoB M ∧ x.1 = monoTree M) →
+      ∃ L, keysL L = l ∧ ∀ p ∈ L, p.2 ≠ 0 ∧ MonoB p.1 := by
+    intro l
+    induction l with
+    | nil => intro _ _; exact ⟨[], rfl, by simp⟩
+    | cons x l ih =>
+      intro h1 h2
+      obtain ⟨M, hM, e⟩ := h2 x (by simp)
+      obtain ⟨L, hL, hL'⟩ := ih (fun y hy => h1 y (by simp [hy])) (fun y hy => h2 y (by simp [hy]))
+      refine ⟨(M, x.2) :: L, by simp [keysL, ← hL, ← e], ?_⟩
+      intro p hp
+      rcases List.mem_cons.1 hp with rfl | hp
+      · exact ⟨h1 x (by simp), hM⟩
+      · exact hL' p hp
+  obtain ⟨L, hL, hL'⟩ := key l hne hval
+  refine ⟨L, ⟨?_, fun p hp => ⟨(hL' p hp).1, (hL' p hp).2.1⟩⟩, fun p hp => (hL' p hp).2, ?_⟩
+  · have : L.map (fun p => monoTree p.1) = l.map (·.1) := by
+      rw [← hL]; simp [keysL, Function.comp_def]
+    rw [this]; exact hstrict
+  · rw [linBuild.eq_1, show sortM (mergeT ts) = keysL L from hL.symm, termTrees_keys hL']
+    rfl
+
+/-- `linBuild` of the terms of a sum in normal form rebuilds the sum. -/
+theorem linBuild_keys {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (s : SumOK L)
+    (hb : ∀ p ∈ L, MonoB p.1) : linBuild A4 c0 (keysL L) = some (sumT c0 L) := by
+  have hk : (keysL L).map (·.1) = L.map fun p => monoTree p.1 := by
+    simp [keysL, Function.comp_def]
+  have hL : ∀ p ∈ L, p.2 ≠ 0 ∧ MonoB p.1 := fun p hp => ⟨(s.2 p hp).1, hb p hp⟩
+  rw [linBuild.eq_1, mergeT_self (by rw [hk]; exact nodup_of_lt s.1) (by
+      intro x hx; simp only [keysL, List.mem_map] at hx
+      obtain ⟨p, hp, rfl⟩ := hx; exact (s.2 p hp).1),
+    sortM_id (by rw [hk]; exact s.1), termTrees_keys hL]
+  rfl
+
 end FricasSymbolic.NestedClosure
