@@ -386,4 +386,76 @@ theorem prodBuild_shape {c : ℚ} (hc : c ≠ 0) {M : List (Tree × ℕ)} (hM : 
         exact ⟨isNum_node2 (h := "^") (by decide) _ _, by simp [isSum, hd_node2]⟩
     · exact hstar _ (hd_foldl_mul hr)
 
+theorem isSum_false {t : Tree} (h : isSum t = false) : hd t ≠ "+" ∧ hd t ≠ "-" := by
+  simp only [isSum, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h; exact h
+
+theorem coefMono_eq (t : Tree) :
+    coefMono A4 t = (pfac A4 t).bind fun r => some (prodBuild 1 r.2, r.1) := by
+  rw [coefMono.eq_1, ite_eq_left A4_powr]; rfl
+
+/-- `lfac` of the tree of a term `|c|·m`. -/
+theorem lfac_termT {M : List (Tree × ℕ)} {c : ℚ} (hc : c ≠ 0) (hM : MonoOK M)
+    (hb : ∀ f ∈ M, BaseShape f.1) : lfac A4 (termT M c) = some (0, [(monoTree M, |c|)]) := by
+  obtain ⟨M', hp, e⟩ := pfac_prodBuild (abs_ne_zero.2 hc) hM hb
+  obtain ⟨h1, h2⟩ := prodBuild_shape (abs_ne_zero.2 hc) hM hb
+  obtain ⟨h3, h4⟩ := isSum_false h2
+  have hm : prodBuild 1 (castL M') = monoTree M := (prodBuild_perm 1 hp.symm hM.2.1 hM.2.2.1).symm
+  have hn1 : isNum (monoTree M) = false := (prodBuild_shape one_ne_zero hM hb).1
+  unfold termT at *
+  rw [lfac.eq_1, ite_false' h1, ite_eq_right (by simpa using h3),
+    ite_eq_right (by simp [h4]), ite_eq_right (by simpa using h4)]
+  show (coefMono A4 _).bind _ = _
+  rw [coefMono_eq, e]
+  simp only [Option.bind_some, hm, hn1, Bool.false_eq_true, ↓reduceIte]
+  rfl
+
+theorem lfac_fold {L' : List (List (Tree × ℕ) × ℚ)} (hL : ∀ p ∈ L', p.2 ≠ 0 ∧ MonoOK p.1)
+    (hb : ∀ p ∈ L', ∀ f ∈ p.1, BaseShape f.1) :
+    ∀ (acc : Tree) (a0 : ℚ) (pre : List (Tree × ℚ)), lfac A4 acc = some (a0, pre) →
+      lfac A4 ((L'.map fun p => (termT p.1 p.2, p.2)).foldl
+        (fun a (x : Tree × ℚ) => if 0 < x.2 then arith "+" [a, x.1] else arith "-" [a, x.1]) acc)
+        = some (a0, pre ++ keysL L') := by
+  induction L' with
+  | nil => intro acc a0 pre h; simpa [keysL] using h
+  | cons p L' ih =>
+    intro acc a0 pre h
+    simp only [List.map_cons, List.foldl_cons]
+    have hp := hL p (by simp)
+    have ht := lfac_termT hp.1 hp.2 (hb p (by simp))
+    rw [ih (fun q hq => hL q (by simp [hq])) (fun q hq => hb q (by simp [hq])) _ a0
+      (pre ++ [(monoTree p.1, p.2)])]
+    · simp [keysL]
+    · split_ifs with h0
+      · rw [lfac_add, h, ht]; simp [abs_of_pos h0]
+      · rw [lfac_sub, h, ht]; simp [abs_of_nonpos (le_of_not_gt h0)]
+
+/-- `lfac` of a sum in normal form gives back its constant and its terms. -/
+theorem lfac_sumT {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : ∀ p ∈ L, p.2 ≠ 0 ∧ MonoOK p.1)
+    (hb : ∀ p ∈ L, ∀ f ∈ p.1, BaseShape f.1) : lfac A4 (sumT c0 L) = some (c0, keysL L) := by
+  unfold sumT sumOf
+  rcases L with _ | ⟨p, L'⟩
+  · simp only [List.map_nil]; rw [lfac_num (isNum_numNode c0), val_numNode]; rfl
+  simp only [List.map_cons]
+  have hp := hL p (by simp)
+  have hbp := hb p (by simp)
+  have ht := lfac_termT hp.1 hp.2 hbp
+  have hfirst : lfac A4 (if 0 < p.2 then termT p.1 p.2 else arith "-" [termT p.1 p.2])
+      = some (0, [(monoTree p.1, p.2)]) := by
+    split_ifs with h0
+    · rw [ht, abs_of_pos h0]
+    · rw [lfac_neg (a := termT p.1 p.2) (by unfold termT; exact (prodBuild_shape (abs_ne_zero.2 hp.1) hp.2 hbp).1), ht]
+      simp [abs_of_nonpos (le_of_not_gt h0)]
+  have hf := lfac_fold (L' := L') (fun q hq => hL q (by simp [hq]))
+    (fun q hq => hb q (by simp [hq])) _ 0 _ hfirst
+  have e : keysL (p :: L') = [(monoTree p.1, p.2)] ++ keysL L' := by simp [keysL]
+  by_cases h0 : c0 = 0
+  · simp only [h0, ↓reduceIte]; rw [e]; exact hf
+  by_cases h1 : 0 < c0
+  · simp only [h0, h1, ↓reduceIte]
+    rw [lfac_add, hf, lfac_num (isNum_numNode _), val_numNode, e]
+    simp [abs_of_pos h1]
+  · simp only [h0, h1, ↓reduceIte]
+    rw [lfac_sub, hf, lfac_num (isNum_numNode _), val_numNode, e]
+    simp [abs_of_nonpos (le_of_not_gt h1)]
+
 end FricasSymbolic.NestedClosure
