@@ -411,7 +411,23 @@ The reading of a tree is taken in the classes $`Q`$ of §5.8 rather than in $`V`
 | `nf_sound` | `nf`, the constructors applied bottom-up (now in `NestedMirror`), is sound: for a defined term $`t`$, if `nf t` returns a tree, the tree reads as the class of $`t`$ |
 | `nf_eq_imp` | two defined terms with the same normal form are equal under the rules: the "→" half of $`\mathrm{nf}\,s = \mathrm{nf}\,t \iff s =_A t`$ |
 
-Still to do: step 4 for P4 + M4 (canonicity, which gives the other half), then steps 2–4 for P4 and P4 + M5. P4 reads powers as atoms and builds products with `mulOps` and `acNormal`; P4 + M5 needs inverses in $`Q`$ and the definedness of the factors with negative exponents.
+**Step 4 for P4 + M4: recorded results (2026-12-01).** `NestedCanon.lean` and `NestedClosure.lean`, commit `8315e8a` on `claude/lean-nested-canon`, Lean 4.36.0 and Mathlib v4.36.0; `lean_build` status `ok` (log `20261201-164347-build-fricas-symbolic`); `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261201-164420-axioms-nested-canon`).
+
+The soundness of step 3 is now proved for any reading of trees in a commutative monoid that is a $`\mathbb{Q}`$-vector space with $`(c\,x)\,y = c\,(x\,y)`$, given values for the atoms. Two readings are used: the classes $`Q`$ (step 3) and the values $`V`$ of §5.8, with `mulV`, `powV`, and the atoms valued as `Nv` values them. In $`V`$, `nf t` reads as $`\mathrm{Nv}(t)`$, so the proof of step 4 splits in two:
+
+1. **Normal forms are told apart by their values.** `NF n k t` describes the trees the mirror produces: a numeral, or a sum `sumT c0 L` of a constant and terms $`c\,m`$. Each monomial $`m`$ is a product of bases with positive exponents, and $`L`$ is strictly sorted by the order of §5.4 on monomials. A base is an atom or a primitive sum; $`n`$ bounds how deeply bases nest. By induction on $`n`$ (`canon_level`): a base contributes a single atom to $`V`$, and two normal forms (bases) with the same value (atom) are the same tree. The atoms of quotients and powers are told apart because `rb` is injective (`rb_inj`). Two primitive sums with the same primitive part are proportional. Their contents are both $`1`$, and the content is homogeneous (`contentOf_smul`, through the rational gcd `rg`), so the factor is $`1`$.
+2. **The mirror produces normal forms.** On normal forms the functions return what one expects: `lfac` gives the terms of a sum (`lfac_sumT`), `pfac` gives the factors of a product (`pfac_prodBuild`), `primSum` gives the content and the primitive part (`primSum_sumT`), and `linBuild` gives a sum in normal form (`linBuild_nf`). Hence each constructor maps normal forms to normal forms, and so does `nf` (`nf_ok`). These are evaluations of the `partial_fixpoint` equations on known trees, not the mutual induction principle.
+
+| Lean | What it says |
+|---|---|
+| `nf_soundV` | for a defined term $`t`$, if `nf t` returns a tree, the tree reads as $`\mathrm{Nv}(t)`$ in $`V`$ |
+| `NF_inj` | two normal forms with the same value in $`V`$ are the same tree |
+| `nf_ok` | `nf` returns normal forms |
+| `nf_eq_iff` | for defined $`s, t`$ whose normal forms the mirror returns: the normal forms are equal exactly when $`s =_A t`$ |
+
+So the Spad normaliser of P4 + M4, as mirrored, decides $`=_A`$ on defined terms: partial correctness, since `partial_fixpoint` cannot show that it returns; the differential test shows that it does on the generated terms.
+
+Still to do: steps 2–4 for P4 and P4 + M5. P4 reads powers as atoms and builds products with `mulOps` and `acNormal`; P4 + M5 needs inverses and tracks whether factors with negative exponents are defined.
 
 ## 6. Part 4: soundness and the bridge
 
