@@ -108,3 +108,6 @@ import FricasSymbolic
 #print axioms FricasSymbolic.NestedLin.R_P4
 #print axioms FricasSymbolic.NestedLin.R6_P4
 #print axioms FricasSymbolic.NestedLin.P4_mul_self_ne_sq
+#print axioms FricasSymbolic.NestedSound.sound4
+#print axioms FricasSymbolic.NestedSound.nf_sound
+#print axioms FricasSymbolic.NestedSound.nf_eq_imp

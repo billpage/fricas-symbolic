@@ -1,4 +1,5 @@
 import FricasSymbolic.RingMirror
+import FricasSymbolic.Term
 
 /-!
 # The nested rungs of `GeneralSymbolicExpression`, mirrored from the Spad code
@@ -70,7 +71,7 @@ def second (l : List Tree) : Tree := (l.drop 1).headD (int 0)
 
 /-- `chain(s, t)`: the operands of a left-nested chain of `s`. -/
 def chain (s : String) : Tree → List Tree
-  | t@(node (sym h) [a, b]) => if hd t == s then chain s a ++ [b] else [t]
+  | t@(node (sym _) [a, b]) => if hd t == s then chain s a ++ [b] else [t]
   | t => [t]
 
 /-- Insertion of a term into a list sorted by its monomial. -/
@@ -359,6 +360,18 @@ def nPow (A : NAx) (x : Tree) (n : ℤ) : Option Tree :=
     let r ← mulNormal A (a.1 ^ n) (a.2.map fun (f, e) => (f, e * n))
     snorm A r
   else some (arith "^" [x, intNode n])
+
+/-- The normal form of a term: the constructors applied bottom-up, as the domain builds an
+expression from its `InputForm`. A variable is a symbol. -/
+def nf (A : NAx) : Term → Option Tree
+  | .num q => some (numNode q)
+  | .var s => some (sym s)
+  | .add a b => do nAdd A (← nf A a) (← nf A b)
+  | .sub a b => do nSub A (← nf A a) (← nf A b)
+  | .neg a => do nNeg A (← nf A a)
+  | .mul a b => do nMul A (← nf A a) (← nf A b)
+  | .div a b => do nDiv A (← nf A a) (← nf A b)
+  | .pow a n => do nPow A (← nf A a) n
 
 /-! ## The differential test (with `lean/crosscheck/ringcheck.spad`) -/
 
