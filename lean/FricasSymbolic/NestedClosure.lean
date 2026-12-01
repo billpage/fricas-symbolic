@@ -233,4 +233,67 @@ theorem pfac_mulChain {c : ℚ} (hc : c ≠ 0) {pl : List Tree} {g : Tree → Tr
         chain_foldl, chain_ne (h f (by simp)).1, List.singleton_append]
       rw [pfacChain_ones (fun x hx => (h x (by simpa using hx)).2)]
 
+/-- Read a factor tree back as base and exponent. -/
+def dec : Tree → Tree × ℕ
+  | Order.Tree.node (Order.Tree.sym "^") [b, Order.Tree.int k] =>
+    if 2 ≤ k then (b, k.toNat) else (node (sym "^") [b, int k], 1)
+  | t => (t, 1)
+
+/-- What `pfac` needs of a base. -/
+def BaseShape (b : Tree) : Prop :=
+  isNum b = false ∧ hd b ≠ "*" ∧ (∀ x k, b ≠ node (sym "^") [x, int k]) ∧
+    pfac A4 b = some (1, [(b, 1)])
+
+theorem dec_base {b : Tree} (h : ∀ x k, b ≠ node (sym "^") [x, int k]) : dec b = (b, 1) := by
+  unfold dec; split
+  · next x k => exact absurd rfl (h x k)
+  · rfl
+
+theorem facNode_props {b : Tree} (hb : BaseShape b) {e : ℕ} (he : e ≠ 0) :
+    hd (facNode b (e : ℤ)) ≠ "*" ∧ pfac A4 (facNode b (e : ℤ)) = some (1, [(b, (e : ℤ))]) ∧
+      dec (facNode b (e : ℤ)) = (b, e) := by
+  by_cases h1 : e = 1
+  · subst h1; rw [facNode_one]; exact ⟨hb.2.1, by simpa using hb.2.2.2, dec_base hb.2.2.1⟩
+  · have h2 : 2 ≤ e := by omega
+    refine ⟨?_, pfac_facNode h2 hb.2.2.2, ?_⟩
+    · rw [facNode_ge2 b h2, show node (sym "^") [b, int e] = arith "^" [b, int e] from rfl,
+        hd_node2 (by decide)]; decide
+    · rw [facNode_ge2 b h2]; simp [dec, h2]
+
+/-- `pfac` of a product gives back its numeral and its factors. -/
+theorem pfac_prodBuild {c : ℚ} (hc : c ≠ 0) {M : List (Tree × ℕ)} (hM : MonoOK M)
+    (hb : ∀ f ∈ M, BaseShape f.1) :
+    ∃ M', M'.Perm M ∧ pfac A4 (prodBuild c (castL M)) = some (c, castL M') := by
+  have hneg : (castL M).filter (fun x => decide (x.2 < 0)) = [] := by
+    rw [List.filter_eq_nil_iff]; intro x hx; simp only [castL, List.mem_map] at hx
+    obtain ⟨y, _, rfl⟩ := hx; simp
+  have hpos : (castL M).filter (fun x => decide (0 < x.2)) = castL M := by
+    rw [List.filter_eq_self]; intro x hx; simp only [castL, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx; have := hM.2.2.1 y hy; simp; omega
+  set F : Tree × ℕ → Tree := fun x => facNode x.1 (x.2 : ℤ)
+  have hpl : ((castL M).map fun x => facNode x.1 x.2) = M.map F := by
+    simp [castL, F, Function.comp_def]
+  set pl := sortLt (M.map F)
+  have hperm : pl.Perm (M.map F) := sortLt_perm _
+  have hmem : ∀ f ∈ pl, ∃ y ∈ M, f = F y := by
+    intro f hf; obtain ⟨y, hy, rfl⟩ := List.mem_map.1 (hperm.subset hf); exact ⟨y, hy, rfl⟩
+  have key := pfac_mulChain (c := c) hc (pl := pl)
+    (g := fun t => ((dec t).1, ((dec t).2 : ℤ))) (by
+      intro f hf
+      obtain ⟨y, hy, rfl⟩ := hmem f hf
+      obtain ⟨h1, h2, h3⟩ := facNode_props (hb y hy) (hM.2.2.1 y hy)
+      exact ⟨h1, by rw [h2, h3]⟩)
+  refine ⟨pl.map dec, ?_, ?_⟩
+  · have : (M.map F).map dec = M := by
+      rw [List.map_map]
+      conv_rhs => rw [← List.map_id M]
+      apply List.map_congr_left; intro y hy
+      exact (facNode_props (hb y hy) (hM.2.2.1 y hy)).2.2
+    rw [← this]; exact hperm.map _
+  · unfold prodBuild
+    rw [ite_eq_right hc]
+    simp only [mergeF_castL, mergeN_self hM.2.1 hM.2.2.1, hneg, hpos, List.map_nil]
+    rw [show sortLt [] = [] from rfl, ite_eq_left rfl, hpl, key]
+    simp [castL, Function.comp_def]
+
 end FricasSymbolic.NestedClosure
