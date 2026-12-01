@@ -103,3 +103,8 @@ import FricasSymbolic
 #print axioms FricasSymbolic.NestedQuo.R6_P4M5
 #print axioms FricasSymbolic.NestedQuo.unwrap_example
 #print axioms FricasSymbolic.NestedQuo.zero_ne_one_P4M5
+#print axioms FricasSymbolic.NestedLin.Nv_step
+#print axioms FricasSymbolic.NestedLin.psi_Nv
+#print axioms FricasSymbolic.NestedLin.R_P4
+#print axioms FricasSymbolic.NestedLin.R6_P4
+#print axioms FricasSymbolic.NestedLin.P4_mul_self_ne_sq
