@@ -1289,4 +1289,160 @@ theorem baseOK_psum {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (g : GoodL
   have : isSum (sumT c0 L) = true := isSum_sumOf (by simpa using h2)
   rw [this] at h; exact absurd h (by simp)
 
+theorem map_eq_of_forall2' {α β : Type*} {R : α → α → Prop} {f g : α → β}
+    (hf : ∀ a b, R a b → f a = g b) : ∀ {l1 l2 : List α}, List.Forall₂ R l1 l2 →
+      l1.map f = l2.map g
+  | _, _, .nil => rfl
+  | _, _, .cons h t => by simp [hf _ _ h, map_eq_of_forall2' hf t]
+
+theorem forall2_and_mem {α : Type*} {R : α → α → Prop} {P : α → Prop} :
+    ∀ {l1 l2 : List α}, List.Forall₂ R l1 l2 → (∀ p ∈ l1, P p) →
+      List.Forall₂ (fun a b => R a b ∧ P a) l1 l2
+  | _, _, .nil, _ => .nil
+  | _, _, .cons h t, hp => .cons ⟨h, hp _ (by simp)⟩ (forall2_and_mem t fun p hq => hp p (by simp [hq]))
+
+theorem sumT_eq_of {c0 c0' : ℚ} {L1 L2 : List (List (Tree × ℕ) × ℚ)} (s1 : SumOK L1)
+    (e0 : c0 = c0') (h : List.Forall₂ (fun p q => p.1.Perm q.1 ∧ p.2 = q.2) L1 L2) :
+    sumT c0 L1 = sumT c0' L2 := by
+  unfold sumT
+  rw [e0]
+  congr 1
+  exact map_eq_of_forall2 (fun p q ⟨⟨hpq, hc⟩, hm⟩ => by
+    simp only [Prod.mk.injEq]; rw [termT_perm hpq hm, hc]; exact ⟨rfl, rfl⟩)
+    (forall2_and_mem h fun p hp => (s1.2 p hp).2)
+
+theorem forall2_one {L1 L2 : List (List (Tree × ℕ) × ℚ)}
+    (h : List.Forall₂ (fun p q => p.1.Perm q.1 ∧ p.2 = 1 * q.2) L1 L2) :
+    List.Forall₂ (fun p q => p.1.Perm q.1 ∧ p.2 = q.2) L1 L2 :=
+  h.imp fun _ _ hr => ⟨hr.1, by rw [hr.2, one_mul]⟩
+
+/-- The four kinds of base, with the atom each contributes. -/
+theorem bet_cases {n : ℕ} (I0 : ∀ r, NF n false r → isNum r = true ∨ ¬ IsConst (rv r))
+    (B0 : ∀ r, NF n true r → BaseOK r)
+    (K0 : ∀ r r', NF n true r → NF n true r' → bet r = bet r' → r = r')
+    {r : Tree} (h : NF (n + 1) true r) :
+    (∃ s, r = sym s ∧ bet r = {Sum.inl s}) ∨
+    (∃ x y, r = arith "/" [x, y] ∧ NF n false x ∧ NF n false y ∧
+      bet r = {Sum.inr (.div (rb (rv x)) (rb (rv y)))}) ∨
+    (∃ x e, r = arith "^" [x, intNode e] ∧ NF n false x ∧ bet r = {Sum.inr (.pow (rb (rv x)) e)}) ∨
+    (∃ c0 L, r = sumT c0 L ∧ SumOK L ∧ (∀ p ∈ L, ∀ f ∈ p.1, NF n true f.1) ∧
+      2 ≤ L.length + (if c0 = 0 then 0 else 1) ∧ contentOf c0 (keysL L) = 1 ∧
+      bet r = {Sum.inr (rb (prim (rv r)))}) := by
+  cases h with
+  | sym _ s => exact Or.inl ⟨s, rfl, bet_of_single (rv_sym s)⟩
+  | div hx hy hxy hl =>
+    exact Or.inr (Or.inl ⟨_, _, rfl, hx, hy, bet_of_single (rv_divNF (I0 _ hx) (I0 _ hy) hxy hl)⟩)
+  | pow hx hn he =>
+    exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hx,
+      bet_of_single (rv_powNF ((I0 _ hx).resolve_left (by simp [hn])) he)⟩))
+  | psum c0 L s hb h2 hc =>
+    exact Or.inr (Or.inr (Or.inr ⟨c0, L, rfl, s, hb, h2, hc,
+      (baseOK_psum (goodL_of B0 s hb) (distinct_of B0 K0 s hb) s h2).2⟩))
+
+theorem canon_level (n : ℕ) :
+    (∀ r, NF n false r → isNum r = true ∨ ¬ IsConst (rv r)) ∧
+    (∀ r, NF n true r → BaseOK r) ∧
+    (∀ r r', NF n false r → NF n false r' → rv r = rv r' → r = r') ∧
+    (∀ r r', NF n true r → NF n true r' → bet r = bet r' → r = r') := by
+  induction n with
+  | zero =>
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro r h; cases h; exact Or.inl (isNum_numNode _)
+    · intro r h; cases h; exact baseOK_single (a := .inl _) trivial (rv_sym _)
+    · intro r r' h h' e; cases h; cases h'
+      rw [rv_numNode, rv_numNode] at e; rw [cst_inj e]
+    · intro r r' h h' e; cases h; cases h'
+      rw [bet_of_single (rv_sym _), bet_of_single (rv_sym _)] at e
+      simp only [Multiset.singleton_inj, Sum.inl.injEq] at e; rw [e]
+  | succ n ih =>
+    obtain ⟨I0, B0, J0, K0⟩ := ih
+    have I1 : ∀ r, NF (n + 1) false r → isNum r = true ∨ ¬ IsConst (rv r) := by
+      intro r h
+      cases h with
+      | num _ q => exact Or.inl (isNum_numNode q)
+      | sum c0 L s hb hne =>
+        exact Or.inr (nonconst_sum (goodL_of B0 s hb) (distinct_of B0 K0 s hb) s hne)
+    refine ⟨I1, ?_, ?_, ?_⟩
+    · intro r h
+      cases h with
+      | sym _ s => exact baseOK_single (a := .inl s) trivial (rv_sym s)
+      | div hx hy hxy hl =>
+        exact baseOK_single (by intro a; simp) (rv_divNF (I0 _ hx) (I0 _ hy) hxy hl)
+      | pow hx hn he =>
+        exact baseOK_single (by intro a; simp)
+          (rv_powNF ((I0 _ hx).resolve_left (by simp [hn])) he)
+      | psum c0 L s hb h2 _ =>
+        exact (baseOK_psum (goodL_of B0 s hb) (distinct_of B0 K0 s hb) s h2).1
+    · intro r r' h h' e
+      cases h with
+      | num _ q =>
+        cases h' with
+        | num _ q' => rw [rv_numNode, rv_numNode] at e; rw [cst_inj e]
+        | sum c0 L s hb hne =>
+          exfalso; apply nonconst_sum (goodL_of B0 s hb) (distinct_of B0 K0 s hb) s hne
+          rw [← e, rv_numNode]; exact isConst_cst q
+      | sum c0 L s hb hne =>
+        cases h' with
+        | num _ q' =>
+          exfalso; apply nonconst_sum (goodL_of B0 s hb) (distinct_of B0 K0 s hb) s hne
+          rw [e, rv_numNode]; exact isConst_cst q'
+        | sum c0' L' s' hb' hne' =>
+          obtain ⟨e0, hf⟩ := sum_cmp one_ne_zero (goodL_of B0 s hb) (goodL_of B0 s' hb') s s'
+            (distinct_of B0 K0 s hb) (distinct_of B0 K0 s' hb') (hmi_of B0 K0 s s' hb hb')
+            (by rw [e, one_smul])
+          exact sumT_eq_of s (by rw [e0, one_mul]) (forall2_one hf)
+    · intro r r' h h' e
+      rcases bet_cases I0 B0 K0 h with ⟨s1, rfl, b1⟩ | ⟨x1, y1, rfl, hx1, hy1, b1⟩ |
+          ⟨x1, e1, rfl, hx1, b1⟩ | ⟨c1, L1, rfl, s1, hb1, h21, hc1, b1⟩ <;>
+        rcases bet_cases I0 B0 K0 h' with ⟨s2, rfl, b2⟩ | ⟨x2, y2, rfl, hx2, hy2, b2⟩ |
+          ⟨x2, e2, rfl, hx2, b2⟩ | ⟨c2, L2, rfl, s2, hb2, h22, hc2, b2⟩ <;>
+        rw [b1, b2] at e <;>
+        simp only [Multiset.singleton_inj, Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq,
+          Term.div.injEq, Term.pow.injEq] at e
+      · rw [e]
+      · rw [J0 _ _ hx1 hx2 (rb_inj (pg_rdV _) (pg_rdV _) e.1),
+          J0 _ _ hy1 hy2 (rb_inj (pg_rdV _) (pg_rdV _) e.2)]
+      · exact absurd e.symm (rb_ne_div _ _ _)
+      · rw [J0 _ _ hx1 hx2 (rb_inj (pg_rdV _) (pg_rdV _) e.1), e.2]
+      · exact absurd e.symm (rb_ne_pow _ _ _)
+      · exact absurd e (rb_ne_div _ _ _)
+      · exact absurd e (rb_ne_pow _ _ _)
+      · -- two primitive sums with the same primitive part
+        set v1 := rv (sumT c1 L1)
+        set v2 := rv (sumT c2 L2)
+        have hp : prim v1 = prim v2 := by
+          refine rb_inj ?_ ?_ e
+          · obtain ⟨c, _, hc⟩ := prim_rel v1; rw [hc]; exact pg_smul _ (pg_rdV _)
+          · obtain ⟨c, _, hc⟩ := prim_rel v2; rw [hc]; exact pg_smul _ (pg_rdV _)
+        set k := content v1 * (content v2)⁻¹
+        have hk : k ≠ 0 := mul_ne_zero (content_ne v1) (inv_ne_zero (content_ne v2))
+        have hv : v1 = k • v2 := by
+          have e1 := content_spec v1
+          have e2 := content_spec v2
+          rw [e1, hp]
+          conv_rhs => rw [e2]
+          rw [smul_smul, mul_assoc, inv_mul_cancel₀ (content_ne v2), mul_one]
+        obtain ⟨e0, hf⟩ := sum_cmp hk (goodL_of B0 s1 hb1) (goodL_of B0 s2 hb2) s1 s2
+          (distinct_of B0 K0 s1 hb1) (distinct_of B0 K0 s2 hb2) (hmi_of B0 K0 s1 s2 hb1 hb2) hv
+        -- the contents are both `1`, so `k = 1`
+        have hkeys : keysL L1 = (keysL L2).map fun x => (x.1, k * x.2) := by
+          unfold keysL; rw [List.map_map]
+          exact map_eq_of_forall2' (fun p q ⟨⟨hpq, hc⟩, hm⟩ => by
+            simp only [Function.comp_apply, Prod.mk.injEq]
+            exact ⟨monoTree_perm hpq hm, hc⟩) (forall2_and_mem hf fun p hp => (s1.2 p hp).2)
+        have hL2 : L2 ≠ [] := by rintro rfl; split_ifs at h22 <;> simp at h22
+        obtain ⟨q, L2', rfl⟩ := List.exists_cons_of_ne_nil hL2
+        have hq0 : q.2 ≠ 0 := (s2.2 q (by simp)).1
+        have hk1 : k = 1 := by
+          apply prim_unique (c0 := c2) (m := monoTree q.1) (c := q.2) (ts := keysL L2') hq0
+          · simpa [keysL] using hc2
+          · rw [← e0]; have := hc1; rw [hkeys] at this; simpa [keysL] using this
+        rw [hk1] at hf e0
+        exact sumT_eq_of s1 (by rw [e0, one_mul]) (forall2_one hf)
+
+/-- **Canonicity of normal forms.** Two normal forms with the same value are the same tree. -/
+theorem NF_inj {n m : ℕ} {r r' : Tree} (h : NF n false r) (h' : NF m false r')
+    (e : rv r = rv r') : r = r' :=
+  (canon_level (max n m)).2.2.1 r r' (h.le (le_max_left _ _)) (h'.le (le_max_right _ _)) e
+
 end FricasSymbolic.NestedCanon
