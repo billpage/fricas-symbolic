@@ -330,7 +330,7 @@ theorem lfac_neg {a : Tree} (h : isNum a = false) :
     lfac A4 (arith "-" [a]) = (lfac A4 a).bind fun x =>
       some (-x.1, x.2.map fun z => (z.1, -z.2)) := by
   rw [lfac.eq_1, ite_false' (isNum_neg h), ite_eq_right (by rw [hd_neg h]; decide),
-    ite_eq_right (by simp [hd_neg h, kids, arith]), ite_eq_left (by rw [hd_neg h]; rfl)]
+    ite_eq_right (by simp [kids, arith]), ite_eq_left (by rw [hd_neg h]; rfl)]
   rfl
 
 /-- A product with factors of a monomial is not a numeral and not a sum. -/
@@ -1000,5 +1000,156 @@ theorem mulNormal_ok {c : ℚ} {fs : List (Tree × ℤ)} (hf : FacOK fs) {r r' :
       subst e2
       rcases this with h | h <;> rw [h] <;> exact ⟨0, .num 0 _⟩
     · exact prod_snorm_ok (mono_of hG0 fun b e => hb b (by show castL G = _; rw [e]; rfl)) hGb e2
+
+theorem nff_num (q : ℚ) : NFF (numNode q) := ⟨0, .num 0 q⟩
+
+theorem nAdd_ok {x y r : Tree} (hx : NFF x) (hy : NFF y) (h : nAdd A4 x y = some r) : NFF r := by
+  rw [nAdd.eq_1] at h
+  by_cases hn : (A4.num && isNum x && isNum y) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn, ite_eq_left A4_linr] at h
+  obtain ⟨n1, h1⟩ := hx; obtain ⟨n2, h2⟩ := hy
+  obtain ⟨a, ea, ta⟩ := lfac_ok h1; obtain ⟨b, eb, tb⟩ := lfac_ok h2
+  simp only [ea, eb, Option.bind_eq_bind, Option.bind_some] at h
+  exact linBuild_ok (ta.append tb) h
+
+theorem nSub_ok {x y r : Tree} (hx : NFF x) (hy : NFF y) (h : nSub A4 x y = some r) : NFF r := by
+  rw [nSub.eq_1] at h
+  by_cases hn : (A4.num && isNum x && isNum y) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn, ite_eq_left A4_linr] at h
+  obtain ⟨n1, h1⟩ := hx; obtain ⟨n2, h2⟩ := hy
+  obtain ⟨a, ea, ta⟩ := lfac_ok h1; obtain ⟨b, eb, tb⟩ := lfac_ok h2
+  simp only [ea, eb, Option.bind_eq_bind, Option.bind_some] at h
+  exact linBuild_ok (ta.append (tb.map (- ·))) h
+
+theorem nNeg_ok {x r : Tree} (hx : NFF x) (h : nNeg A4 x = some r) : NFF r := by
+  rw [nNeg.eq_1] at h
+  by_cases hn : (A4.num && isNum x) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn] at h
+  by_cases h0 : (A4.id && lit x 0) = true
+  · rw [ite_eq_left h0, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right h0, ite_eq_left A4_linr, scaled.eq_1] at h
+  obtain ⟨n1, h1⟩ := hx
+  obtain ⟨a, ea, ta⟩ := lfac_ok h1
+  simp only [ea, Option.bind_eq_bind, Option.bind_some] at h
+  exact linBuild_ok (ta.map ((-1) * ·)) h
+
+theorem nMul_ok {x y r : Tree} (hx : NFF x) (hy : NFF y) (h : nMul A4 x y = some r) : NFF r := by
+  rw [nMul.eq_1] at h
+  by_cases hn : (A4.num && isNum x && isNum y) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn] at h
+  by_cases h1 : (A4.id && lit x 1) = true
+  · rw [ite_eq_left h1, Option.some.injEq] at h; subst h; exact hy
+  rw [ite_eq_right h1] at h
+  by_cases h2 : (A4.id && lit y 1) = true
+  · rw [ite_eq_left h2, Option.some.injEq] at h; subst h; exact hx
+  rw [ite_eq_right h2, ite_eq_left A4_powr] at h
+  obtain ⟨n1, hx⟩ := hx; obtain ⟨n2, hy⟩ := hy
+  obtain ⟨a, ea, fa⟩ := pfac_ok hx; obtain ⟨b, eb, fb⟩ := pfac_ok hy
+  simp only [ea, eb, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff] at h
+  obtain ⟨r0, e1, e2⟩ := h
+  exact mulNormal_ok (fa.append fb) e1 e2
+
+theorem nDiv_ok {x y r : Tree} (hx : NFF x) (hy : NFF y) (h : nDiv A4 x y = some r) : NFF r := by
+  rw [nDiv.eq_1] at h
+  by_cases hn : (A4.num && isNum x && isNum y) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn] at h
+  simp only [A4_quor, Bool.false_eq_true, ↓reduceIte] at h
+  by_cases h1 : (A4.id && lit y 1) = true
+  · rw [ite_eq_left h1, Option.some.injEq] at h; subst h; exact hx
+  rw [ite_eq_right h1, Option.some.injEq] at h; subst h
+  obtain ⟨n1, hx⟩ := hx; obtain ⟨n2, hy⟩ := hy
+  have hxy : ¬ (isNum x = true ∧ isNum y = true) := by
+    rintro ⟨a, b⟩; apply hn; simp [A4_num, a, b]
+  have hl : lit y 1 = false := by simpa [A4_id] using h1
+  exact ⟨_, NF_base_nf (.div (hx.le (le_max_left n1 n2)) (hy.le (le_max_right n1 n2)) hxy hl)⟩
+
+theorem nPow_ok {x r : Tree} {n : ℤ} (hx : NFF x) (h : nPow A4 x n = some r) : NFF r := by
+  rw [nPow.eq_1] at h
+  by_cases hn : (A4.num && isNum x) = true
+  · rw [ite_eq_left hn, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right hn] at h
+  by_cases h1 : (A4.id && decide (n = 1)) = true
+  · rw [ite_eq_left h1, Option.some.injEq] at h; subst h; exact hx
+  rw [ite_eq_right h1] at h
+  by_cases h0 : (A4.id && decide (n = 0)) = true
+  · rw [ite_eq_left h0, Option.some.injEq] at h; subst h; exact nff_num _
+  rw [ite_eq_right h0] at h
+  simp only [A4_id, Bool.true_and, decide_eq_true_eq] at h1 h0
+  obtain ⟨m, hx⟩ := hx
+  by_cases hp : 1 ≤ n
+  · simp only [A4_powr, hp, decide_true, Bool.true_or, Bool.and_self, ↓reduceIte] at h
+    obtain ⟨a, ea, F, hF, hF'⟩ := pfac_ok hx
+    simp only [ea, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff] at h
+    obtain ⟨r0, e1, e2⟩ := h
+    refine mulNormal_ok ⟨F.map fun f => (f.1, f.2 * n.toNat), ?_, ?_⟩ e1 e2
+    · rw [hF]; exact castL_map_mul F n (by omega)
+    · intro f hf; obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hf
+      exact ⟨Nat.mul_ne_zero (hF' g hg).1 (by omega), (hF' g hg).2⟩
+  · simp only [A4_powr, A4_quor, hp, decide_false, Bool.false_and, Bool.or_false,
+      Bool.and_false, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h
+    subst h
+    have hnx : isNum x = false := by simpa [A4_num] using hn
+    exact ⟨_, NF_base_nf (.pow hx hnx (by omega))⟩
+
+/-- `nf` returns normal forms. -/
+theorem nf_ok : ∀ (t : Term) {r : Tree}, NestedMirror.nf A4 t = some r → NFF r := by
+  intro t
+  induction t with
+  | num q => intro r e; simp only [NestedMirror.nf, Option.some.injEq] at e; subst e; exact nff_num q
+  | var s =>
+    intro r e; simp only [NestedMirror.nf, Option.some.injEq] at e; subst e
+    exact ⟨_, NF_base_nf (.sym 0 s)⟩
+  | add a b iha ihb =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, y, ey, e⟩ := e
+    exact nAdd_ok (iha ex) (ihb ey) e
+  | sub a b iha ihb =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, y, ey, e⟩ := e
+    exact nSub_ok (iha ex) (ihb ey) e
+  | neg a iha =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, e⟩ := e
+    exact nNeg_ok (iha ex) e
+  | mul a b iha ihb =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, y, ey, e⟩ := e
+    exact nMul_ok (iha ex) (ihb ey) e
+  | div a b iha ihb =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, y, ey, e⟩ := e
+    exact nDiv_ok (iha ex) (ihb ey) e
+  | pow a n iha =>
+    intro r e
+    simp only [NestedMirror.nf, Option.bind_eq_bind, Option.bind_eq_some_iff] at e
+    obtain ⟨x, ex, e⟩ := e
+    exact nPow_ok (iha ex) e
+
+/-! ## Canonicity -/
+
+/-- **Canonicity of the mirror of P4 + M4.** Defined terms equal under the rules have the same
+normal form. -/
+theorem nf_canonical {s t : Term} (hs : DF s) (ht : DF t) (h : NEq s t) {r1 r2 : Tree}
+    (h1 : NestedMirror.nf A4 s = some r1) (h2 : NestedMirror.nf A4 t = some r2) : r1 = r2 := by
+  obtain ⟨n, hn⟩ := nf_ok s h1
+  obtain ⟨m, hm⟩ := nf_ok t h2
+  exact NF_inj hn hm (nf_rdV_eq hs ht h h1 h2)
+
+/-- For defined terms whose normal forms the mirror returns: the normal forms are equal exactly
+when the terms are equal under the rules. -/
+theorem nf_eq_iff {s t : Term} (hs : DF s) (ht : DF t) {r1 r2 : Tree}
+    (h1 : NestedMirror.nf A4 s = some r1) (h2 : NestedMirror.nf A4 t = some r2) :
+    r1 = r2 ↔ NEq s t :=
+  ⟨fun e => nf_eq_imp hs ht h1 (e ▸ h2), fun h => nf_canonical hs ht h h1 h2⟩
 
 end FricasSymbolic.NestedClosure

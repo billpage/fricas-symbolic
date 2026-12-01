@@ -113,3 +113,7 @@ import FricasSymbolic
 #print axioms FricasSymbolic.NestedSound.nf_eq_imp
 #print axioms FricasSymbolic.NestedCanon.nf_soundV
 #print axioms FricasSymbolic.NestedCanon.nf_rdV_eq
+#print axioms FricasSymbolic.NestedCanon.NF_inj
+#print axioms FricasSymbolic.NestedClosure.nf_ok
+#print axioms FricasSymbolic.NestedClosure.nf_canonical
+#print axioms FricasSymbolic.NestedClosure.nf_eq_iff

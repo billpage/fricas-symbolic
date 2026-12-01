@@ -25,7 +25,9 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 | `FricasSymbolic/NestedQuo.lean` | nested atoms: R2 and R3 for P4 + M5 (`R_P4M5`), with integer exponents and a sum atom alone unwrapped to its sum; soundness only for steps between defined terms |
 | `FricasSymbolic/NestedLin.lean` | nested atoms: R2 and R3 for P4 (`R_P4`), where a power is an atom; `x·x` and `x^2` differ |
 | `FricasSymbolic/NestedMirror.lean` | the Spad normaliser of the rungs P4, P4 + M4, P4 + M5 mirrored clause by clause (`partial_fixpoint` functions returning `Option`), the normaliser `nf` built from its constructors, and the differential test against `crosscheck/ringcheck.spad` |
-| `FricasSymbolic/NestedSound.lean` | P4 + M4: trees read as classes modulo the rules (`rdQ`); every function of the mirror is sound on classes (`sound4`), so `nf` is sound (`nf_sound`) and equal normal forms mean equal terms (`nf_eq_imp`) |
+| `FricasSymbolic/NestedSound.lean` | P4 + M4: trees read in any suitable structure (`rd`), here the classes modulo the rules; every function of the mirror is sound for any such reading (`sound4`), so `nf` is sound (`nf_sound`) and equal normal forms mean equal terms (`nf_eq_imp`) |
+| `FricasSymbolic/NestedCanon.lean` | P4 + M4: trees read as values `V` of §5.8; `nf t` reads as `Nv t` (`nf_soundV`); normal-form trees (`NF`) are told apart by their values (`NF_inj`), using the homogeneity of the content and the injectivity of `rb` |
+| `FricasSymbolic/NestedClosure.lean` | P4 + M4: on normal forms the mirror's functions return what one expects, so `nf` returns normal forms (`nf_ok`); canonicity: for defined terms, equal normal forms exactly when equal under the rules (`nf_eq_iff`) |
 | `FricasSymbolic/Groups.lean` | E1: the axioms of every group of decision 0009 refine partial evaluation |
 | `FricasSymbolic/RingReadback.lean` | the mirror's read-back is correct and canonical; with R4 the mirror decides `Ring` (`nfR_eq_iff`) |
 | `FricasSymbolic/Confluence.lean` | L4, L5, L6, L8, L9: normal forms, termination, confluence (Theorem 3) |

@@ -22,3 +22,4 @@ import FricasSymbolic.NestedLin
 import FricasSymbolic.NestedMirror
 import FricasSymbolic.NestedSound
 import FricasSymbolic.NestedCanon
+import FricasSymbolic.NestedClosure
