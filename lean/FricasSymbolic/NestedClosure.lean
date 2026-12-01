@@ -296,4 +296,94 @@ theorem pfac_prodBuild {c : ℚ} (hc : c ≠ 0) {M : List (Tree × ℕ)} (hM : M
     rw [show sortLt [] = [] from rfl, ite_eq_left rfl, hpl, key]
     simp [castL, Function.comp_def]
 
+/-! ## `lfac` on sums -/
+
+theorem lfac_num {t : Tree} (h : isNum t = true) : lfac A4 t = some (Tree.val t, []) := by
+  rw [lfac.eq_1, ite_eq_left h]; rfl
+
+theorem lfac_add (a b : Tree) :
+    lfac A4 (arith "+" [a, b]) = (lfac A4 a).bind fun x => (lfac A4 b).bind fun y =>
+      some (x.1 + y.1, x.2 ++ y.2) := by
+  rw [lfac.eq_1, ite_false' (show isNum (arith "+" [a, b]) = false from
+    isNum_node2 (h := "+") (by decide) a b),
+    ite_eq_left (by rw [hd_node2 (by decide)]; rfl)]
+  rfl
+
+theorem lfac_sub (a b : Tree) :
+    lfac A4 (arith "-" [a, b]) = (lfac A4 a).bind fun x => (lfac A4 b).bind fun y =>
+      some (x.1 - y.1, x.2 ++ y.2.map fun z => (z.1, -z.2)) := by
+  rw [lfac.eq_1, ite_false' (show isNum (arith "-" [a, b]) = false from
+    isNum_node2 (h := "-") (by decide) a b),
+    ite_eq_right (by rw [hd_node2 (by decide)]; decide),
+    ite_eq_left (by rw [hd_node2 (by decide)]; rfl)]
+  rfl
+
+theorem isNum_neg {a : Tree} (h : isNum a = false) : isNum (arith "-" [a]) = false := by
+  have h1 : numeralForm (node (sym "-") [a]) = (numeralForm a).map fun p => (p.1, -p.2) := by
+    simp [numeralForm]
+  simp only [arith, isNum, h1, Option.isSome_map]; simpa [isNum] using h
+
+theorem hd_neg {a : Tree} (h : isNum a = false) : hd (arith "-" [a]) = "-" := by
+  unfold hd; rw [ite_false' (isNum_neg h)]; rfl
+
+theorem lfac_neg {a : Tree} (h : isNum a = false) :
+    lfac A4 (arith "-" [a]) = (lfac A4 a).bind fun x =>
+      some (-x.1, x.2.map fun z => (z.1, -z.2)) := by
+  rw [lfac.eq_1, ite_false' (isNum_neg h), ite_eq_right (by rw [hd_neg h]; decide),
+    ite_eq_right (by simp [hd_neg h, kids, arith]), ite_eq_left (by rw [hd_neg h]; rfl)]
+  rfl
+
+/-- A product with factors of a monomial is not a numeral and not a sum. -/
+theorem prodBuild_shape {c : ℚ} (hc : c ≠ 0) {M : List (Tree × ℕ)} (hM : MonoOK M)
+    (hb : ∀ f ∈ M, BaseShape f.1) :
+    isNum (prodBuild c (castL M)) = false ∧ isSum (prodBuild c (castL M)) = false := by
+  have hpos : (castL M).filter (fun x => decide (0 < x.2)) = castL M := by
+    rw [List.filter_eq_self]; intro x hx; simp only [castL, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx; have := hM.2.2.1 y hy; simp; omega
+  have hneg : (castL M).filter (fun x => decide (x.2 < 0)) = [] := by
+    rw [List.filter_eq_nil_iff]; intro x hx; simp only [castL, List.mem_map] at hx
+    obtain ⟨y, _, rfl⟩ := hx; simp
+  have hstar : ∀ t : Tree, hd t = "*" → isNum t = false ∧ isSum t = false := by
+    intro t ht
+    have := hd_spec ht (by decide)
+    exact ⟨this.1, by simp [isSum, ht]⟩
+  unfold prodBuild
+  rw [ite_eq_right hc]
+  simp only [mergeF_castL, mergeN_self hM.2.1 hM.2.2.1, hneg, hpos, List.map_nil]
+  rw [show sortLt [] = [] from rfl, ite_eq_left rfl]
+  set pl := sortLt ((castL M).map fun x => facNode x.1 x.2)
+  have hlen : pl.length = M.length := by
+    rw [(sortLt_perm _).length_eq]; simp [castL]
+  have hne : pl ≠ [] := by
+    intro h; rw [h] at hlen; exact hM.1 (List.length_eq_zero_iff.1 hlen.symm)
+  unfold mulChain
+  by_cases h1 : c ≠ 1 ∨ pl = []
+  · simp only [h1, ↓reduceIte]; exact hstar _ (hd_foldl_mul hne)
+  · simp only [h1, ↓reduceIte]
+    push Not at h1
+    obtain ⟨_, _⟩ := h1
+    obtain ⟨f, rs, hfr⟩ := List.exists_cons_of_ne_nil hne
+    rw [hfr]
+    by_cases hr : rs = []
+    · subst hr
+      simp only [List.foldl_nil]
+      -- a single factor
+      obtain ⟨y, rfl⟩ : ∃ y, M = [y] := by
+        rw [hfr] at hlen; simp at hlen
+        exact List.length_eq_one_iff.1 hlen.symm
+      have hfp : f ∈ pl := by rw [hfr]; simp
+      have hf : f ∈ (castL [y]).map fun x => facNode x.1 x.2 := (sortLt_perm _).subset hfp
+      simp only [castL, List.map_cons, List.map_nil, List.mem_singleton] at hf
+      subst hf
+      have hy := hb y (by simp)
+      by_cases he : y.2 = 1
+      · rw [he]; simp only [Nat.cast_one, facNode, ↓reduceIte]
+        refine ⟨hy.1, hM.2.2.2 y.1 ?_⟩
+        rw [← he]
+      · have h2 : 2 ≤ y.2 := by have := hM.2.2.1 y (by simp); omega
+        rw [facNode_ge2 _ h2, show node (sym "^") [y.1, int y.2] = arith "^" [y.1, int y.2]
+          from rfl]
+        exact ⟨isNum_node2 (h := "^") (by decide) _ _, by simp [isSum, hd_node2]⟩
+    · exact hstar _ (hd_foldl_mul hr)
+
 end FricasSymbolic.NestedClosure
