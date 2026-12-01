@@ -826,4 +826,276 @@ theorem muM_ne {M : List (Tree × ℕ)} (hM : M ≠ []) (he : ∀ f ∈ M, f.2 �
     simp only [Multiset.card_nsmul, Multiset.card_singleton, mul_one, Multiset.card_zero] at this
     exact absurd this (he (b, e) (by simp))
 
+/-! ### Sums as values -/
+
+/-- The data of a sum whose bases are good. -/
+def GoodL (L : List (List (Tree × ℕ) × ℚ)) : Prop := ∀ p ∈ L, MonoOK p.1 ∧ ∀ f ∈ p.1, BaseOK f.1
+
+theorem rv_sumT {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : GoodL L) :
+    rv (sumT c0 L) = cst c0 + (L.map fun p => Finsupp.single (muM p.1) (p.2 * kapM p.1)).sum := by
+  have e := rdV_sumT c0 L
+  unfold rv; rw [e]
+  have h1 : ((c0 • (1 : W) : W) : V) = cst c0 := W_smul_one c0
+  have h2 : ∀ L' : List (List (Tree × ℕ) × ℚ), GoodL L' →
+      (((L'.map fun p => p.2 • fprod atomsV p.1).sum : W) : V)
+        = (L'.map fun p => Finsupp.single (muM p.1) (p.2 * kapM p.1)).sum := by
+    intro L' hL'
+    induction L' with
+    | nil => rfl
+    | cons p L' ih =>
+      simp only [List.map_cons, List.sum_cons]
+      rw [← ih (fun q hq => hL' q (by simp [hq]))]
+      have hp := hL' p (by simp)
+      have : (p.2 • fprod atomsV p.1 : W) = (Finsupp.single (muM p.1) (p.2 * kapM p.1) : V) := by
+        show p.2 • fpV p.1 = _
+        rw [fpV_single hp.1 hp.2, Finsupp.smul_single, smul_eq_mul]
+      rw [← this]; rfl
+  rw [← h1, ← h2 L hL]; rfl
+
+theorem list_sum_apply (l : List V) (m : Multiset Atom) : l.sum m = (l.map fun v => v m).sum := by
+  induction l with
+  | nil => rfl
+  | cons v l ih => simp [ih]
+
+theorem rv_sumT_apply {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : GoodL L)
+    (m : Multiset Atom) : rv (sumT c0 L) m =
+      (if m = 0 then c0 else 0) + (L.map fun p => if muM p.1 = m then p.2 * kapM p.1 else 0).sum := by
+  rw [rv_sumT hL, Finsupp.add_apply, list_sum_apply, List.map_map]
+  congr 1
+  · simp only [cst, Finsupp.single_apply]; split_ifs <;> simp_all [eq_comm]
+  · congr 1; apply List.map_congr_left; intro p _
+    simp only [Function.comp_apply, Finsupp.single_apply]
+
+/-- The monomials of a sum have distinct atoms. -/
+def DistinctMu (L : List (List (Tree × ℕ) × ℚ)) : Prop := (L.map fun p => muM p.1).Nodup
+
+theorem rv_sumT_zero {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : GoodL L) :
+    rv (sumT c0 L) 0 = c0 := by
+  rw [rv_sumT_apply hL, ite_eq_left rfl]
+  have : ∀ p ∈ L, (if muM p.1 = 0 then p.2 * kapM p.1 else 0) = 0 := by
+    intro p hp
+    have h := hL p hp
+    rw [ite_eq_right (muM_ne h.1.1 h.1.2.2.1 h.2)]
+  rw [List.map_congr_left this]; simp
+
+theorem rv_sumT_mu {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : GoodL L)
+    (hd : DistinctMu L) {p} (hp : p ∈ L) : rv (sumT c0 L) (muM p.1) = p.2 * kapM p.1 := by
+  have h := hL p hp
+  rw [rv_sumT_apply hL, ite_eq_right (muM_ne h.1.1 h.1.2.2.1 h.2), zero_add]
+  have key : ∀ (L' : List (List (Tree × ℕ) × ℚ)), (L'.map fun p => muM p.1).Nodup → p ∈ L' →
+      (L'.map fun q => if muM q.1 = muM p.1 then q.2 * kapM q.1 else 0).sum = p.2 * kapM p.1 := by
+    intro L'
+    induction L' with
+    | nil => intro _ h; simp at h
+    | cons q L' ih =>
+      intro hn hq
+      simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at hn
+      simp only [List.map_cons, List.sum_cons]
+      rcases List.mem_cons.1 hq with rfl | hq'
+      · rw [ite_eq_left rfl]
+        have : ∀ r ∈ L', (if muM r.1 = muM p.1 then r.2 * kapM r.1 else 0) = 0 := by
+          intro r hr; rw [ite_eq_right (fun e => hn.1 r hr e)]
+        rw [List.map_congr_left this]; simp
+      · rw [ih hn.2 hq', ite_eq_right (fun e => hn.1 p hq' e.symm), zero_add]
+  exact key L hd hp
+
+theorem rv_sumT_ne {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (hL : GoodL L)
+    {m : Multiset Atom} (hm : m ≠ 0) (h : rv (sumT c0 L) m ≠ 0) : ∃ p ∈ L, muM p.1 = m := by
+  rw [rv_sumT_apply hL, ite_eq_right hm, zero_add] at h
+  by_contra hc
+  push Not at hc
+  apply h
+  apply List.sum_eq_zero
+  intro x hx
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
+  rw [ite_eq_right (hc p hp)]
+
+/-! ### Matching monomials -/
+
+/-- Two lists with the same keys in the same order, each element of the first matched by an
+element of the second with the same key, are matched position by position. -/
+theorem forall2_of_match {α : Type*} {g : α → Tree} {R : α → α → Prop} :
+    ∀ {l1 l2 : List α}, l1.map g = l2.map g → (l2.map g).Nodup →
+      (∀ p ∈ l1, ∃ q ∈ l2, g q = g p ∧ R p q) → List.Forall₂ R l1 l2
+  | [], [], _, _, _ => .nil
+  | [], _ :: _, h, _, _ => by simp at h
+  | _ :: _, [], h, _, _ => by simp at h
+  | p :: l1, q :: l2, he, hn, hm => by
+    simp only [List.map_cons, List.cons.injEq] at he
+    have hn' := hn
+    simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at hn'
+    refine .cons ?_ (forall2_of_match he.2 hn'.2 ?_)
+    · obtain ⟨q', hq', e1, r⟩ := hm p (by simp)
+      rcases List.mem_cons.1 hq' with rfl | hq''
+      · exact r
+      · exact absurd (e1.trans he.1) (hn'.1 q' hq'')
+    · intro p' hp'
+      obtain ⟨q', hq', e1, r⟩ := hm p' (by simp [hp'])
+      rcases List.mem_cons.1 hq' with rfl | hq''
+      · exfalso
+        have hmem : g p' ∈ l1.map g := List.mem_map_of_mem hp'
+        rw [he.2, ← e1] at hmem
+        obtain ⟨x, hx, ex⟩ := List.mem_map.1 hmem
+        exact hn'.1 x hx ex
+      · exact ⟨q', hq'', e1, r⟩
+
+/-- In a list with distinct keys, a sum that only one element contributes to is its value. -/
+theorem sum_single_key {β : Type*} [AddCommMonoid β] {M : List (Tree × ℕ)} (F : Tree × ℕ → β)
+    (hn : (M.map (·.1)).Nodup) {x : Tree × ℕ} (hx : x ∈ M) (h0 : ∀ y ∈ M, y.1 ≠ x.1 → F y = 0) :
+    (M.map F).sum = F x := by
+  induction M with
+  | nil => simp at hx
+  | cons y M ih =>
+    simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at hn
+    simp only [List.map_cons, List.sum_cons]
+    rcases List.mem_cons.1 hx with rfl | hx'
+    · have : ∀ z ∈ M, F z = 0 := fun z hz => h0 z (by simp [hz]) (fun e => hn.1 z hz e)
+      rw [List.map_congr_left this]; simp
+    · rw [ih hn.2 hx' (fun z hz => h0 z (by simp [hz])), h0 y (by simp)
+        (fun e => hn.1 x hx' e.symm), zero_add]
+
+theorem count_muM (a : Atom) (M : List (Tree × ℕ)) :
+    (muM M).count a = (M.map fun f => f.2 * (bet f.1).count a).sum := by
+  unfold muM
+  induction M with
+  | nil => simp
+  | cons f M ih => simp [Multiset.count_add, Multiset.count_nsmul, ih]
+
+/-- A monomial is determined by its atoms, given that bases are told apart by their atoms. -/
+theorem muM_inj {M1 M2 : List (Tree × ℕ)} (h1 : MonoOK M1) (h2 : MonoOK M2)
+    (hb1 : ∀ f ∈ M1, BaseOK f.1) (hb2 : ∀ f ∈ M2, BaseOK f.1)
+    (hinj : ∀ f ∈ M1, ∀ g ∈ M1 ++ M2, bet f.1 = bet g.1 → f.1 = g.1)
+    (hinj' : ∀ f ∈ M2, ∀ g ∈ M1 ++ M2, bet f.1 = bet g.1 → f.1 = g.1)
+    (h : muM M1 = muM M2) : M1.Perm M2 := by
+  -- the count of the atom of a base is its exponent
+  have cnt : ∀ (M : List (Tree × ℕ)), (M.map (·.1)).Nodup → (∀ f ∈ M, BaseOK f.1) →
+      (∀ f ∈ M, ∀ g ∈ M, bet f.1 = bet g.1 → f.1 = g.1) →
+      ∀ x ∈ M, ∀ a, bet x.1 = {a} → (muM M).count a = x.2 := by
+    intro M hn hb hi x hx a ha
+    rw [count_muM, sum_single_key _ hn hx, ha, Multiset.count_singleton_self, mul_one]
+    intro y hy hne
+    obtain ⟨a', ha', _⟩ := (hb y hy).2.1
+    rw [ha', Multiset.count_singleton]
+    split_ifs with e
+    · subst e; exact absurd (hi y hy x hx (ha'.trans ha.symm)) hne
+    · simp
+  have sub : ∀ (A B : List (Tree × ℕ)), MonoOK A → MonoOK B → (∀ f ∈ A, BaseOK f.1) →
+      (∀ f ∈ B, BaseOK f.1) → (∀ f ∈ A, ∀ g ∈ A ++ B, bet f.1 = bet g.1 → f.1 = g.1) →
+      (∀ f ∈ B, ∀ g ∈ A ++ B, bet f.1 = bet g.1 → f.1 = g.1) → muM A = muM B →
+      ∀ x ∈ A, x ∈ B := by
+    intro A B hA hB hbA hbB hiA hiB e x hx
+    obtain ⟨a, ha, _⟩ := (hbA x hx).2.1
+    have c1 := cnt A hA.2.1 hbA (fun f hf g hg => hiA f hf g (by simp [hg])) x hx a ha
+    rw [e] at c1
+    -- some factor of `B` has the atom `a`
+    have hex : ∃ y ∈ B, bet y.1 = {a} := by
+      by_contra hc
+      push Not at hc
+      have : (muM B).count a = 0 := by
+        rw [count_muM]; apply List.sum_eq_zero; intro z hz
+        obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hz
+        obtain ⟨a', ha', _⟩ := (hbB y hy).2.1
+        rw [ha', Multiset.count_singleton, ite_eq_right (fun e' => hc y hy (by rw [ha', e'])), mul_zero]
+      rw [this] at c1; exact hA.2.2.1 x hx c1.symm
+    obtain ⟨y, hy, hya⟩ := hex
+    have hxy : y.1 = x.1 := hiB y hy x (by simp [hx]) (hya.trans ha.symm)
+    have c2 := cnt B hB.2.1 hbB (fun f hf g hg => hiB f hf g (by simp [hg])) y hy a hya
+    rw [c1] at c2
+    have : y = x := Prod.ext hxy c2.symm
+    rw [← this]; exact hy
+  have n1 : M1.Nodup := List.Nodup.of_map _ h1.2.1
+  have n2 : M2.Nodup := List.Nodup.of_map _ h2.2.1
+  rw [List.perm_ext_iff_of_nodup n1 n2]
+  intro x
+  constructor
+  · exact sub M1 M2 h1 h2 hb1 hb2 hinj hinj' h x
+  · intro hx
+    exact sub M2 M1 h2 h1 hb2 hb1 (fun f hf g hg => hinj' f hf g (by
+        rcases List.mem_append.1 hg with hg | hg <;> simp [hg]))
+      (fun f hf g hg => hinj f hf g (by rcases List.mem_append.1 hg with hg | hg <;> simp [hg]))
+      h.symm x hx
+
+theorem kapM_perm {M1 M2 : List (Tree × ℕ)} (h : M1.Perm M2) : kapM M1 = kapM M2 :=
+  (h.map _).prod_eq
+
+theorem muM_perm {M1 M2 : List (Tree × ℕ)} (h : M1.Perm M2) : muM M1 = muM M2 :=
+  (h.map _).sum_eq
+
+/-! ### Comparing sums -/
+
+theorem lt_asymm' {a b : Tree} (h : lt a b = true) : lt b a = false := by
+  cases h' : lt b a
+  · rfl
+  · have := O1_trans h h'; rw [O1_irrefl] at this; exact absurd this (by simp)
+
+theorem nodup_of_lt {l : List Tree} (h : l.Pairwise (fun a b => lt a b = true)) : l.Nodup :=
+  h.imp fun {a b} hab e => by subst e; rw [O1_irrefl] at hab; exact absurd hab (by simp)
+
+theorem eq_of_strict {l1 l2 : List Tree} (h1 : l1.Pairwise (fun a b => lt a b = true))
+    (h2 : l2.Pairwise (fun a b => lt a b = true)) (h : ∀ x, x ∈ l1 ↔ x ∈ l2) : l1 = l2 :=
+  RingMirror.eq_of_perm_sorted ((List.perm_ext_iff_of_nodup (nodup_of_lt h1) (nodup_of_lt h2)).2 h)
+    (h1.imp lt_asymm') (h2.imp lt_asymm')
+
+theorem monoTree_perm {M1 M2 : List (Tree × ℕ)} (h : M1.Perm M2) (hM : MonoOK M1) :
+    monoTree M1 = monoTree M2 := prodBuild_perm 1 h hM.2.1 hM.2.2.1
+
+theorem termT_perm {M1 M2 : List (Tree × ℕ)} (h : M1.Perm M2) (hM : MonoOK M1) (c : ℚ) :
+    termT M1 c = termT M2 c := prodBuild_perm |c| h hM.2.1 hM.2.2.1
+
+/-- Two sums, one a multiple of the other, have the same monomials and proportional
+coefficients. -/
+theorem sum_cmp {c0 c0' k : ℚ} {L1 L2 : List (List (Tree × ℕ) × ℚ)} (hk : k ≠ 0)
+    (g1 : GoodL L1) (g2 : GoodL L2) (s1 : SumOK L1) (s2 : SumOK L2)
+    (d1 : DistinctMu L1) (d2 : DistinctMu L2)
+    (hmi : ∀ p ∈ L1, ∀ q ∈ L2, muM p.1 = muM q.1 → p.1.Perm q.1)
+    (h : rv (sumT c0 L1) = k • rv (sumT c0' L2)) :
+    c0 = k * c0' ∧ List.Forall₂ (fun p q => p.1.Perm q.1 ∧ p.2 = k * q.2) L1 L2 := by
+  have h' : rv (sumT c0' L2) = k⁻¹ • rv (sumT c0 L1) := by rw [h, smul_smul, inv_mul_cancel₀ hk, one_smul]
+  refine ⟨?_, ?_⟩
+  · have := congrArg (· 0) h
+    simp only [Finsupp.smul_apply, smul_eq_mul] at this
+    rwa [rv_sumT_zero g1, rv_sumT_zero g2] at this
+  -- each term of one sum is a term of the other
+  have m12 : ∀ p ∈ L1, ∃ q ∈ L2, monoTree q.1 = monoTree p.1 ∧ (p.1.Perm q.1 ∧ p.2 = k * q.2) := by
+    intro p hp
+    have gp := g1 p hp
+    have v1 := rv_sumT_mu (c0 := c0) g1 d1 hp
+    have hne : rv (sumT c0' L2) (muM p.1) ≠ 0 := by
+      intro h0
+      have := congrArg (· (muM p.1)) h
+      simp only [Finsupp.smul_apply, smul_eq_mul, h0, mul_zero, v1] at this
+      exact mul_ne_zero ((s1.2 p hp).1) (kapM_ne gp.2) this
+    obtain ⟨q, hq, hqp⟩ := rv_sumT_ne g2 (muM_ne gp.1.1 gp.1.2.2.1 gp.2) hne
+    have hpq := hmi p hp q hq hqp.symm
+    refine ⟨q, hq, (monoTree_perm hpq gp.1).symm, hpq, ?_⟩
+    have := congrArg (· (muM p.1)) h
+    simp only [Finsupp.smul_apply, smul_eq_mul, v1] at this
+    rw [← hqp, rv_sumT_mu g2 d2 hq, kapM_perm hpq] at this
+    have hkq := kapM_ne (g2 q hq).2
+    field_simp at this ⊢
+    linear_combination this
+  have m21 : ∀ q ∈ L2, ∃ p ∈ L1, monoTree p.1 = monoTree q.1 := by
+    intro q hq
+    have gq := g2 q hq
+    have v2 := rv_sumT_mu (c0 := c0') g2 d2 hq
+    have hne : rv (sumT c0 L1) (muM q.1) ≠ 0 := by
+      intro h0
+      have := congrArg (· (muM q.1)) h'
+      simp only [Finsupp.smul_apply, smul_eq_mul, h0, mul_zero, v2] at this
+      exact mul_ne_zero ((s2.2 q hq).1) (kapM_ne gq.2) this
+    obtain ⟨p, hp, hpq⟩ := rv_sumT_ne g1 (muM_ne gq.1.1 gq.1.2.2.1 gq.2) hne
+    exact ⟨p, hp, monoTree_perm (hmi p hp q hq hpq) (g1 p hp).1⟩
+  have keys : L1.map (fun p => monoTree p.1) = L2.map (fun p => monoTree p.1) := by
+    apply eq_of_strict s1.1 s2.1
+    intro x; simp only [List.mem_map]
+    constructor
+    · rintro ⟨p, hp, rfl⟩; obtain ⟨q, hq, e, _⟩ := m12 p hp; exact ⟨q, hq, e⟩
+    · rintro ⟨q, hq, rfl⟩; obtain ⟨p, hp, e⟩ := m21 q hq; exact ⟨p, hp, e⟩
+  exact forall2_of_match keys (keys ▸ nodup_of_lt s1.1) m12
+
+theorem map_eq_of_forall2 {α β : Type*} {R : α → α → Prop} {f : α → β}
+    (hf : ∀ a b, R a b → f a = f b) : ∀ {l1 l2 : List α}, List.Forall₂ R l1 l2 → l1.map f = l2.map f
+  | _, _, .nil => rfl
+  | _, _, .cons h t => by simp [hf _ _ h, map_eq_of_forall2 hf t]
+
 end FricasSymbolic.NestedCanon
