@@ -1168,4 +1168,125 @@ theorem rb_ne_div (v : V) (a b : Term) : rb v ≠ .div a b := by
 theorem rb_ne_pow (v : V) (a : Term) (n : ℤ) : rb v ≠ .pow a n := by
   unfold rb; cases (v.support.toList.map fun m => Term.mul (.num (v m)) (monoT m)) <;> simp
 
+/-! ### Values of bases -/
+
+theorem bet_of_single {b : Tree} {a : Atom} (h : rv b = Finsupp.single {a} 1) : bet b = {a} := by
+  simp [bet, h, mono_single]
+
+theorem rv_numNode (q : ℚ) : rv (numNode q) = cst q := rdV_numNode q
+
+theorem rv_divNF {x y : Tree} (hx : isNum x = true ∨ ¬ IsConst (rv x))
+    (hy : isNum y = true ∨ ¬ IsConst (rv y)) (hxy : ¬ (isNum x = true ∧ isNum y = true))
+    (hl : lit y 1 = false) :
+    rv (arith "/" [x, y]) = Finsupp.single {Sum.inr (.div (rb (rv x)) (rb (rv y)))} 1 := by
+  rw [rv_div hxy]
+  unfold divV
+  have h1 : rv y ≠ cst 1 := by
+    rcases hy with hy | hy
+    · intro e
+      have : rv y = cst (Tree.val y) := rdV_num hy
+      rw [this] at e
+      have := cst_inj e
+      simp [lit, hy, nv, this] at hl
+    · intro e; rw [e] at hy; exact hy (isConst_cst 1)
+  have h2 : ¬ (IsConst (rv x) ∧ IsConst (rv y) ∧ rv y 0 ≠ 0) := by
+    rintro ⟨cx, cy, _⟩
+    apply hxy
+    refine ⟨hx.resolve_right (not_not.2 cx), hy.resolve_right (not_not.2 cy)⟩
+  rw [ite_eq_right h1, ite_eq_right h2]
+
+theorem rv_powNF {x : Tree} {e : ℤ} (hx : ¬ IsConst (rv x)) (he : e < 0) :
+    rv (arith "^" [x, intNode e]) = Finsupp.single {Sum.inr (.pow (rb (rv x)) e)} 1 := by
+  rw [rv_pow x (by omega)]
+  unfold zpowV
+  rw [ite_eq_right (by omega), ite_eq_right (fun h => hx h.1)]
+
+/-- A value with two monomials contributes the atom of its primitive part. -/
+theorem mono_two {v : V} {m1 m2 : Multiset Atom} (h1 : m1 ∈ v.support) (h2 : m2 ∈ v.support)
+    (h12 : m1 ≠ m2) : mono v = (content v, {Sum.inr (rb (prim v))}) := by
+  unfold mono
+  rw [dite_eq_right]
+  rintro ⟨m, hm⟩
+  rw [hm, Finset.mem_singleton] at h1 h2
+  exact h12 (h1.trans h2.symm)
+
+/-! ### The induction on levels -/
+
+section Levels
+
+variable {B : Tree → Prop} (hB : ∀ b, B b → BaseOK b)
+  (hBi : ∀ b b', B b → B b' → bet b = bet b' → b = b')
+include hB
+
+theorem goodL_of {L : List (List (Tree × ℕ) × ℚ)} (s : SumOK L) (hb : ∀ p ∈ L, ∀ f ∈ p.1, B f.1) :
+    GoodL L := fun p hp => ⟨(s.2 p hp).2, fun f hf => hB _ (hb p hp f hf)⟩
+
+include hBi
+
+theorem hmi_of {L1 L2 : List (List (Tree × ℕ) × ℚ)} (s1 : SumOK L1) (s2 : SumOK L2)
+    (hb1 : ∀ p ∈ L1, ∀ f ∈ p.1, B f.1) (hb2 : ∀ p ∈ L2, ∀ f ∈ p.1, B f.1) :
+    ∀ p ∈ L1, ∀ q ∈ L2, muM p.1 = muM q.1 → p.1.Perm q.1 := by
+  intro p hp q hq e
+  have hall : ∀ f ∈ p.1 ++ q.1, B f.1 := by
+    intro f hf; rcases List.mem_append.1 hf with hf | hf
+    · exact hb1 p hp f hf
+    · exact hb2 q hq f hf
+  exact muM_inj (s1.2 p hp).2 (s2.2 q hq).2 (fun f hf => hB _ (hb1 p hp f hf))
+    (fun f hf => hB _ (hb2 q hq f hf))
+    (fun f hf g hg h => hBi _ _ (hb1 p hp f hf) (hall g hg) h)
+    (fun f hf g hg h => hBi _ _ (hb2 q hq f hf) (hall g hg) h) e
+
+theorem distinct_of {L : List (List (Tree × ℕ) × ℚ)} (s : SumOK L)
+    (hb : ∀ p ∈ L, ∀ f ∈ p.1, B f.1) : DistinctMu L := by
+  have hk := nodup_of_lt s.1
+  refine List.Nodup.map_on ?_ (List.Nodup.of_map _ hk)
+  intro p hp q hq e
+  have hpq := hmi_of hB hBi s s hb hb p hp q hq e
+  exact List.inj_on_of_nodup_map hk hp hq (monoTree_perm hpq (s.2 p hp).2)
+
+end Levels
+
+theorem nonconst_sum {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (g : GoodL L) (d : DistinctMu L)
+    (s : SumOK L) (hne : L ≠ []) : ¬ IsConst (rv (sumT c0 L)) := by
+  obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil L hne
+  intro hc
+  have hmem : muM p.1 ∈ (rv (sumT c0 L)).support := by
+    rw [Finsupp.mem_support_iff, rv_sumT_mu g d hp]
+    exact mul_ne_zero (s.2 p hp).1 (kapM_ne (g p hp).2)
+  exact muM_ne (g p hp).1.1 (g p hp).1.2.2.1 (g p hp).2 (Finset.mem_singleton.1 (hc hmem))
+
+theorem baseOK_psum {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (g : GoodL L) (d : DistinctMu L)
+    (s : SumOK L) (h2 : 2 ≤ L.length + (if c0 = 0 then 0 else 1)) :
+    BaseOK (sumT c0 L) ∧ bet (sumT c0 L) = {Sum.inr (rb (prim (rv (sumT c0 L))))} := by
+  have hne : L ≠ [] := by rintro rfl; split_ifs at h2 <;> simp at h2
+  have hmono : mono (rv (sumT c0 L)) = (content (rv (sumT c0 L)),
+      {Sum.inr (rb (prim (rv (sumT c0 L))))}) := by
+    obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil L hne
+    have mp : muM p.1 ∈ (rv (sumT c0 L)).support := by
+      rw [Finsupp.mem_support_iff, rv_sumT_mu g d hp]
+      exact mul_ne_zero (s.2 p hp).1 (kapM_ne (g p hp).2)
+    have hp0 := muM_ne (g p hp).1.1 (g p hp).1.2.2.1 (g p hp).2
+    by_cases hc : c0 = 0
+    · obtain ⟨q, hq, hpq⟩ : ∃ q ∈ L, q ≠ p := by
+        simp only [hc, ↓reduceIte, add_zero] at h2
+        have hn : L.Nodup := List.Nodup.of_map _ d
+        rcases L with _ | ⟨a, _ | ⟨b, l⟩⟩
+        · simp at h2
+        · simp at h2
+        · have hab : a ≠ b := by intro e; subst e; simp at hn
+          by_cases ha : a = p
+          · exact ⟨b, by simp, fun e => hab (ha.trans e.symm)⟩
+          · exact ⟨a, by simp, ha⟩
+      have mq : muM q.1 ∈ (rv (sumT c0 L)).support := by
+        rw [Finsupp.mem_support_iff, rv_sumT_mu g d hq]
+        exact mul_ne_zero (s.2 q hq).1 (kapM_ne (g q hq).2)
+      exact mono_two mp mq (fun e => hpq (List.inj_on_of_nodup_map d hq hp e.symm))
+    · have m0 : (0 : Multiset Atom) ∈ (rv (sumT c0 L)).support := by
+        rw [Finsupp.mem_support_iff, rv_sumT_zero g]; exact hc
+      exact mono_two mp m0 hp0
+  have hb : bet (sumT c0 L) = {Sum.inr (rb (prim (rv (sumT c0 L))))} := by simp [bet, hmono]
+  refine ⟨⟨nonconst_sum g d s hne, ⟨_, hb, rb_ne_var _⟩, fun h => ?_⟩, hb⟩
+  have : isSum (sumT c0 L) = true := isSum_sumOf (by simpa using h2)
+  rw [this] at h; exact absurd h (by simp)
+
 end FricasSymbolic.NestedCanon
