@@ -819,4 +819,186 @@ theorem pfac_ok {n : ℕ} {x : Tree} (h : NF n false x) :
       · rw [sumT_pos hpos]
         exact facOK_prod (abs_ne_zero.2 hq0) hM hbM
 
+/-! ## The constructors map normal forms to normal forms -/
+
+/-- A normal form at some level. -/
+def NFF (x : Tree) : Prop := ∃ n, NF n false x
+
+theorem level_max {L : List (List (Tree × ℕ) × ℚ)} (h : ∀ p ∈ L, ∀ f ∈ p.1, NB f.1) :
+    ∃ m, ∀ p ∈ L, ∀ f ∈ p.1, NF m true f.1 := by
+  have one : ∀ M : List (Tree × ℕ), (∀ f ∈ M, NB f.1) → ∃ m, ∀ f ∈ M, NF m true f.1 := by
+    intro M
+    induction M with
+    | nil => intro _; exact ⟨0, by simp⟩
+    | cons f M ih =>
+      intro hM
+      obtain ⟨m, hm⟩ := ih fun g hg => hM g (by simp [hg])
+      obtain ⟨k, hk⟩ := hM f (by simp)
+      refine ⟨max m k, fun g hg => ?_⟩
+      rcases List.mem_cons.1 hg with rfl | hg
+      · exact hk.le (le_max_right _ _)
+      · exact (hm g hg).le (le_max_left _ _)
+  induction L with
+  | nil => exact ⟨0, by simp⟩
+  | cons p L ih =>
+    obtain ⟨m, hm⟩ := ih fun q hq => h q (by simp [hq])
+    obtain ⟨k, hk⟩ := one p.1 (h p (by simp))
+    refine ⟨max m k, fun q hq f hf => ?_⟩
+    rcases List.mem_cons.1 hq with rfl | hq
+    · exact (hk f hf).le (le_max_right _ _)
+    · exact (hm q hq f hf).le (le_max_left _ _)
+
+theorem nff_sumT {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (s : SumOK L)
+    (hb : ∀ p ∈ L, ∀ f ∈ p.1, NB f.1) : NFF (sumT c0 L) := by
+  rcases L with _ | ⟨p, L'⟩
+  · exact ⟨0, by simpa [sumT, sumOf] using NF.num 0 c0⟩
+  · obtain ⟨m, hm⟩ := level_max hb
+    exact ⟨m + 1, .sum c0 _ s hm (by simp)⟩
+
+theorem linBuild_ok {c0 : ℚ} {ts : List (Tree × ℚ)} (hts : TermsB NB ts) {r : Tree}
+    (h : linBuild A4 c0 ts = some r) : NFF r := by
+  obtain ⟨L, s, hL, e⟩ := linBuild_nf (c0 := c0) hts
+  rw [e, Option.some.injEq] at h; subst h
+  exact nff_sumT s fun p hp => (hL p hp).2
+
+/-- `snorm` leaves a normal form alone. -/
+theorem snorm_nf {n : ℕ} {r r' : Tree} (h : NF n false r) (e : snorm A4 r = some r') : r' = r := by
+  rw [snorm.eq_1] at e
+  by_cases hs : (!A4.linr || isNum r || isSum r) = true
+  · rw [ite_eq_left hs, Option.some.injEq] at e; exact e.symm
+  rw [ite_eq_right hs] at e
+  simp only [A4_linr, Bool.not_true, Bool.false_or, Bool.or_eq_true, not_or,
+    Bool.not_eq_true] at hs
+  cases h with
+  | num _ q => exact absurd (isNum_numNode q) (by simp [hs.1])
+  | sum c0 L s hb hne =>
+    -- not a sum, so a single positive term
+    have hsz : ¬ 2 ≤ L.length + (if c0 = 0 then 0 else 1) := fun h2 =>
+      absurd (isSum_psum h2) (by simp [hs.2])
+    obtain ⟨q, L', rfl⟩ := List.exists_cons_of_ne_nil hne
+    have hL' : L' = [] := by
+      rcases L' with _ | ⟨r, L'⟩
+      · rfl
+      · simp at hsz; omega
+    have hc0 : c0 = 0 := by by_contra hc; subst hL'; simp [hc] at hsz
+    subst hL' hc0
+    obtain ⟨M, c⟩ := q
+    have hM : MonoOK M := (s.2 (M, c) (by simp)).2
+    have hbM : ∀ f ∈ M, BaseShape f.1 := fun f hf => NF_base _ _ (hb (M, c) (by simp) f hf)
+    have hq0 : c ≠ 0 := (s.2 (M, c) (by simp)).1
+    have hpos : 0 < c := by
+      rcases lt_or_gt_of_ne hq0 with hneg | hpos
+      · exfalso
+        rw [sumT_neg hneg] at hs
+        have := hd_neg (a := termT M c) (prodBuild_shape (abs_ne_zero.2 hq0) hM hbM).1
+        simp [isSum, this] at hs
+      · exact hpos
+    rw [sumT_pos hpos] at e ⊢
+    obtain ⟨M', _, ep⟩ := pfac_prodBuild (abs_ne_zero.2 hq0) hM hbM
+    unfold termT at e ⊢
+    rw [coefMono_eq, ep] at e
+    simp only [Option.bind_eq_bind, Option.bind_some, not_lt.2 (abs_nonneg c), ↓reduceIte,
+      Option.pure_def, Option.some.injEq] at e
+    exact e.symm
+
+/-- A product built from factors, then normalised by `snorm`, is a normal form. -/
+theorem prod_snorm_ok {c : ℚ} {G : List (Tree × ℕ)} (hG : MonoOK G) (hb : ∀ f ∈ G, NB f.1)
+    {r' : Tree} (e : snorm A4 (prodBuild c (castL G)) = some r') : NFF r' := by
+  by_cases hc : c = 0
+  · subst hc
+    have : prodBuild 0 (castL G) = numNode 0 := by simp [prodBuild]
+    rw [this] at e
+    rw [snorm.eq_1, ite_eq_left (by simp [isNum_numNode]), Option.some.injEq] at e
+    subst e; exact ⟨0, .num 0 0⟩
+  have hbs : ∀ f ∈ G, BaseShape f.1 := fun f hf => (hb f hf).shape
+  obtain ⟨m, hm⟩ := level_max (L := [(G, c)]) (by simpa using hb)
+  rcases lt_or_gt_of_ne hc with hneg | hpos
+  · obtain ⟨h1, h2⟩ := prodBuild_shape hc hG hbs
+    rw [snorm.eq_1, ite_eq_right (by simp [A4_linr, h1, h2])] at e
+    obtain ⟨G', hp, ep⟩ := pfac_prodBuild hc hG hbs
+    rw [coefMono_eq, ep] at e
+    simp only [Option.bind_eq_bind, Option.bind_some, hneg, ↓reduceIte] at e
+    refine linBuild_ok ?_ e
+    intro y hy; simp only [List.mem_singleton] at hy; subst hy
+    have hG' : MonoB G' := MonoB.perm ⟨hG, hbs⟩ hp
+    exact ⟨G', hG', fun f hf => hb f (hp.subset hf), rfl⟩
+  · have hnf : NF (m + 1) false (prodBuild c (castL G)) := by
+      have := NF.sum 0 [(G, c)] ⟨by simp, by simpa using ⟨hc, hG⟩⟩ (by simpa using hm) (by simp)
+      rwa [sumT_pos hpos, termT, abs_of_pos hpos] at this
+    rw [snorm_nf hnf e]; exact ⟨_, hnf⟩
+
+/-- `mulNormal` and then `snorm`, on factors of normal forms, give a normal form. -/
+theorem mulNormal_ok {c : ℚ} {fs : List (Tree × ℤ)} (hf : FacOK fs) {r r' : Tree}
+    (e1 : mulNormal A4 c fs = some r) (e2 : snorm A4 r = some r') : NFF r' := by
+  obtain ⟨F, rfl, hF⟩ := hf
+  set G := RingMirror.mergeN F
+  have hGk : (G.map (·.1)).Nodup := by
+    have := RingMirror.nodup_foldl id F [] (by simp)
+    simpa [G, RingMirror.mergeN] using this.sublist ((List.filter_sublist).map _)
+  have hGe : ∀ f ∈ G, f.2 ≠ 0 := mergeN_pos F
+  have hGb : ∀ f ∈ G, NB f.1 := by
+    intro f hf
+    have hf' : f ∈ F.foldl (fun acc x => mins id x acc) [] := by
+      simp only [G, RingMirror.mergeN] at hf; exact (List.mem_filter.1 hf).1
+    obtain ⟨z, hz, ez⟩ := RingMirror.origin_foldl id F [] f hf'
+    simp only [List.nil_append] at hz
+    rw [← ez]; exact (hF z hz).2
+  rw [mulNormal.eq_1, mergeF_castL] at e1
+  have mono_of : G ≠ [] → (∀ b, G ≠ [(b, 1)]) → MonoOK G := fun h1 h2 =>
+    ⟨h1, hGk, hGe, fun b e => absurd e (h2 b)⟩
+  split at e1
+  · next b hb =>
+    have hG : G = [(b, 1)] := by
+      have hb' : castL G = [(b, 1)] := hb
+      rcases hm : G with _ | ⟨y, _ | ⟨z, l⟩⟩ <;> rw [hm] at hb' <;> simp [castL] at hb'
+      obtain ⟨h1, h2⟩ := hb'
+      simp only [List.cons.injEq, and_true]
+      exact Prod.ext h1 (by exact_mod_cast h2)
+    have hbB : NB b := hGb (b, 1) (by simp [hG])
+    split_ifs at e1 with hsc
+    · -- `c ≠ 1` times a sum: distributed by `scaled`
+      simp only [A4_linr, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq] at hsc
+      obtain ⟨k, hk⟩ := hbB
+      obtain ⟨a, ea, ta⟩ := lfac_ok (NF_base_nf hk)
+      rw [scaled.eq_1, ea] at e1
+      simp only [Option.bind_eq_bind, Option.bind_some] at e1
+      have hr := linBuild_ok (ta.map (c * ·)) e1
+      obtain ⟨n, hn⟩ := hr
+      rw [snorm_nf hn e2]; exact ⟨n, hn⟩
+    · rw [Option.some.injEq] at e1; subst e1
+      by_cases hs : isSum b = true
+      · have hc1 : c = 1 := by
+          by_contra hc1; apply hsc; simp [A4_linr, hc1, hs]
+        subst hc1
+        have e3 : prodBuild 1 [(b, 1)] = b := by
+          have := prodBuild_single b; simpa [castL] using this
+        rw [e3] at e2
+        obtain ⟨k, hk⟩ := hbB
+        rw [snorm_nf (NF_base_nf hk) e2]; exact ⟨_, NF_base_nf hk⟩
+      · have hG' : MonoOK G := ⟨by simp [hG], hGk, hGe, fun b' e => by
+          rw [hG] at e; simp only [List.cons.injEq, Prod.mk.injEq, and_true] at e
+          subst e; simpa using hs⟩
+        have : prodBuild c [(b, 1)] = prodBuild c (castL G) := by simp [hG, castL]
+        rw [this] at e2
+        exact prod_snorm_ok hG' hGb e2
+  · next hb =>
+    rw [Option.some.injEq] at e1; subst e1
+    by_cases hG0 : G = []
+    · have hc0 : castL (RingMirror.mergeN F) = [] := by
+        show castL G = []; rw [hG0]; rfl
+      have : prodBuild c (castL G) = numNode c ∨ prodBuild c (castL G) = numNode 0 := by
+        show prodBuild c (castL (RingMirror.mergeN F)) = _ ∨ _
+        rw [hc0]
+        by_cases hc : c = 0
+        · right; simp [prodBuild, hc]
+        · left; simp [prodBuild, hc, NestedMirror.mergeF, sortLt, mulChain]
+      have hnum : isNum (prodBuild c (castL G)) = true := by
+        rcases this with h | h <;> rw [h] <;> exact isNum_numNode _
+      rw [snorm.eq_1, ite_eq_left (by
+        simp [show isNum (prodBuild c (castL (RingMirror.mergeN F))) = true from hnum]),
+        Option.some.injEq] at e2
+      subst e2
+      rcases this with h | h <;> rw [h] <;> exact ⟨0, .num 0 _⟩
+    · exact prod_snorm_ok (mono_of hG0 fun b e => hb b (by show castL G = _; rw [e]; rfl)) hGb e2
+
 end FricasSymbolic.NestedClosure
