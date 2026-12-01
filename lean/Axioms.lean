@@ -89,3 +89,17 @@ import FricasSymbolic
 #print axioms FricasSymbolic.Nested.R_P4M4
 #print axioms FricasSymbolic.Nested.R6_P4M4
 #print axioms FricasSymbolic.Nested.Nv_0015
+#print axioms FricasSymbolic.NestedQuo.U_rb
+#print axioms FricasSymbolic.NestedQuo.mono_toValue
+#print axioms FricasSymbolic.NestedQuo.toValue_mono
+#print axioms FricasSymbolic.NestedQuo.mulV_assoc
+#print axioms FricasSymbolic.NestedQuo.powV_add
+#print axioms FricasSymbolic.NestedQuo.powV_pow
+#print axioms FricasSymbolic.NestedQuo.powV_mul
+#print axioms FricasSymbolic.NestedQuo.psi_Nv
+#print axioms FricasSymbolic.NestedQuo.Nv_ne_zero
+#print axioms FricasSymbolic.NestedQuo.Nv_step
+#print axioms FricasSymbolic.NestedQuo.R_P4M5
+#print axioms FricasSymbolic.NestedQuo.R6_P4M5
+#print axioms FricasSymbolic.NestedQuo.unwrap_example
+#print axioms FricasSymbolic.NestedQuo.zero_ne_one_P4M5

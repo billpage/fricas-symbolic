@@ -17,3 +17,4 @@ import FricasSymbolic.Flat
 import FricasSymbolic.Field
 import FricasSymbolic.Bridge
 import FricasSymbolic.Nested
+import FricasSymbolic.NestedQuo
