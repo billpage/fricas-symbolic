@@ -697,4 +697,126 @@ theorem NF_base_nf {n : ℕ} {b : Tree} (h : NF n true b) : NF (n + 1) false b :
   | psum c0 L s hb h2 _ =>
     exact (NF.sum c0 L s hb (by rintro rfl; split_ifs at h2 <;> simp at h2)).mono
 
+/-! ## `lfac` and `pfac` on normal forms -/
+
+/-- A base at some level. -/
+def NB (b : Tree) : Prop := ∃ m, NF m true b
+
+theorem NB.shape {b : Tree} (h : NB b) : BaseShape b := NF_base _ b h.choose_spec
+
+theorem lfac_ok {n : ℕ} {x : Tree} (h : NF n false x) :
+    ∃ a, lfac A4 x = some a ∧ TermsB NB a.2 := by
+  cases h with
+  | num _ q => exact ⟨_, lfac_num (isNum_numNode q), by intro y hy; simp at hy⟩
+  | sum c0 L s hb _ =>
+    refine ⟨_, lfac_sumT (fun p hp => ⟨(s.2 p hp).1, (s.2 p hp).2⟩)
+      (fun p hp f hf => NF_base _ _ (hb p hp f hf)), ?_⟩
+    intro y hy
+    simp only [keysL, List.mem_map] at hy
+    obtain ⟨p, hp, rfl⟩ := hy
+    exact ⟨p.1, ⟨(s.2 p hp).2, fun f hf => NF_base _ _ (hb p hp f hf)⟩,
+      fun f hf => ⟨_, hb p hp f hf⟩, rfl⟩
+
+theorem pfac_of_sum {t : Tree} (hs : isSum t = true) :
+    pfac A4 t = (primSum A4 t).bind fun r => if isSum r.2 = true then some (r.1, [(r.2, 1)])
+      else (pfac A4 r.2).bind fun q => some (r.1 * q.1, q.2) := by
+  obtain ⟨hn, hm, hi, _⟩ := sum_shape hs
+  rw [pfac.eq_1, ite_false' hn, ite_eq_right (by simpa using hm)]
+  simp only [A4_quor, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hi]
+  rw [pfacSum.eq_1, ite_eq_left (by simp [A4_linr, hs])]
+  rfl
+
+/-- The factors `pfac` returns: positive exponents, bases. -/
+def FacOK (fs : List (Tree × ℤ)) : Prop := ∃ F, fs = castL F ∧ ∀ f ∈ F, f.2 ≠ 0 ∧ NB f.1
+
+theorem FacOK.append {a b : List (Tree × ℤ)} (ha : FacOK a) (hb : FacOK b) : FacOK (a ++ b) := by
+  obtain ⟨F, rfl, hF⟩ := ha; obtain ⟨G, rfl, hG⟩ := hb
+  refine ⟨F ++ G, (castL_append F G).symm, fun f hf => ?_⟩
+  rcases List.mem_append.1 hf with h | h
+  · exact hF f h
+  · exact hG f h
+
+theorem facOK_prod {c : ℚ} (hc : c ≠ 0) {M : List (Tree × ℕ)} (hM : MonoOK M)
+    (hb : ∀ f ∈ M, NB f.1) : ∃ a, pfac A4 (prodBuild c (castL M)) = some a ∧ FacOK a.2 := by
+  obtain ⟨M', hp, e⟩ := pfac_prodBuild hc hM (fun f hf => (hb f hf).shape)
+  exact ⟨_, e, M', rfl, fun f hf => ⟨hM.2.2.1 f (hp.subset hf), hb f (hp.subset hf)⟩⟩
+
+theorem pfac_ok {n : ℕ} {x : Tree} (h : NF n false x) :
+    ∃ a, pfac A4 x = some a ∧ FacOK a.2 := by
+  cases h with
+  | num _ q => exact ⟨_, pfac_num (isNum_numNode q), [], rfl, by simp⟩
+  | @sum m c0 L s hb hne =>
+    have hB : ∀ p ∈ L, MonoB p.1 := fun p hp => ⟨(s.2 p hp).2, fun f hf => NF_base _ _ (hb p hp f hf)⟩
+    have hNB : ∀ p ∈ L, ∀ f ∈ p.1, NB f.1 := fun p hp f hf => ⟨_, hb p hp f hf⟩
+    obtain ⟨q, L', rfl⟩ := List.exists_cons_of_ne_nil hne
+    have hq0 : q.2 ≠ 0 := (s.2 q (by simp)).1
+    have hkeys : keysL (q :: L') = (monoTree q.1, q.2) :: keysL L' := rfl
+    by_cases hsz : 2 ≤ (q :: L').length + (if c0 = 0 then 0 else 1)
+    · -- a sum: `pfac` returns its content and its primitive part
+      have hs := isSum_psum hsz
+      rw [pfac_of_sum hs, primSum_sumT s hne hB]
+      set k := contentOf c0 (keysL (q :: L'))
+      by_cases hk1 : k = 1
+      · simp only [hk1, ↓reduceIte, Option.bind_some, hs]
+        exact ⟨_, rfl, [(sumT c0 (q :: L'), 1)], rfl, by
+          intro f hf; simp only [List.mem_singleton] at hf; subst hf
+          exact ⟨one_ne_zero, _, .psum c0 _ s hb hsz (by rw [← hk1])⟩⟩
+      · have hk0 : k ≠ 0 := by
+          simpa [k, hkeys] using contentOf_ne (c0 := c0) (m := monoTree q.1) (ts := keysL L') hq0
+        set Lk := (q :: L').map fun p => (p.1, p.2 / k)
+        have sk : SumOK Lk := by
+          refine ⟨by simpa [Lk, Function.comp_def] using s.1, ?_⟩
+          intro p hp; obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hp
+          exact ⟨div_ne_zero (s.2 r hr).1 hk0, (s.2 r hr).2⟩
+        have hszk : 2 ≤ Lk.length + (if c0 / k = 0 then 0 else 1) := by
+          simpa [Lk, div_eq_zero_iff, hk0] using hsz
+        have hck : contentOf (c0 / k) (keysL Lk) = 1 := by
+          have e1 : keysL Lk = ((monoTree q.1, q.2) :: keysL L').map
+              fun x => (x.1, k⁻¹ * x.2) := by
+            simp [Lk, keysL, Function.comp_def, div_eq_inv_mul]
+          rw [e1, div_eq_inv_mul, contentOf_smul k⁻¹ (inv_ne_zero hk0) c0 _ _ hq0, ← hkeys]
+          exact inv_mul_cancel₀ hk0
+        have hpk : NF (m + 1) true (sumT (c0 / k) Lk) :=
+          .psum _ _ sk (by intro p hp f hf; obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hp
+                           exact hb r hr f hf) hszk hck
+        have hs' := isSum_psum hszk
+        simp only [hk1, ↓reduceIte, Option.bind_some, hs']
+        exact ⟨_, rfl, [(sumT (c0 / k) Lk, 1)], rfl, by
+          intro f hf; simp only [List.mem_singleton] at hf; subst hf
+          exact ⟨one_ne_zero, _, hpk⟩⟩
+    · -- a single term
+      have hL' : L' = [] := by
+        rcases L' with _ | ⟨r, L'⟩
+        · rfl
+        · simp at hsz; omega
+      have hc0 : c0 = 0 := by
+        by_contra hc; subst hL'; simp [hc] at hsz
+      subst hL' hc0
+      obtain ⟨M, c⟩ := q
+      have hM : MonoOK M := (s.2 (M, c) (by simp)).2
+      have hbM : ∀ f ∈ M, NB f.1 := hNB (M, c) (by simp)
+      rcases lt_or_gt_of_ne hq0 with hneg | hpos
+      · -- a negative term: `pfac` divides by the content, which is negative
+        have hs : isSum (sumT 0 [(M, c)]) = true := by
+          rw [sumT_neg hneg]
+          have := hd_neg (a := termT M c) (prodBuild_shape (abs_ne_zero.2 hq0) hM
+            (fun f hf => (hbM f hf).shape)).1
+          simp [isSum, this]
+        rw [pfac_of_sum hs, primSum_sumT s hne hB]
+        set k := contentOf 0 (keysL [(M, c)])
+        have hkn : k < 0 := contentOf_neg (c0 := 0) (m := monoTree M) (ts := []) hneg
+        have hpos' : 0 < c / k := div_pos_of_neg_of_neg hneg hkn
+        simp only [show k ≠ 1 by intro e; rw [e] at hkn; norm_num at hkn, ↓reduceIte,
+          Option.bind_some, List.map_cons, List.map_nil, zero_div]
+        rw [sumT_pos hpos']
+        have hs' : isSum (termT M (c / k)) = false :=
+          (prodBuild_shape (abs_ne_zero.2 hpos'.ne') hM (fun f hf => (hbM f hf).shape)).2
+        simp only [hs', Bool.false_eq_true, ↓reduceIte]
+        obtain ⟨a, ea, F, hF, hF'⟩ := facOK_prod (c := |c / k|) (abs_ne_zero.2 hpos'.ne') hM hbM
+        unfold termT
+        rw [ea]
+        exact ⟨_, rfl, F, hF, hF'⟩
+      · rw [sumT_pos hpos]
+        exact facOK_prod (abs_ne_zero.2 hq0) hM hbM
+
 end FricasSymbolic.NestedClosure
