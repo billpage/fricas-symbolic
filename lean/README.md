@@ -24,6 +24,7 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 | `FricasSymbolic/Nested.lean` | nested atoms: R2 and R3 for P4 + M4 (`R_P4M4`): defined terms are equal under the rules exactly when they have the same normal form of decision 0015; the regression theorem for the (N2) failure before it |
 | `FricasSymbolic/NestedQuo.lean` | nested atoms: R2 and R3 for P4 + M5 (`R_P4M5`), with integer exponents and a sum atom alone unwrapped to its sum; soundness only for steps between defined terms |
 | `FricasSymbolic/NestedLin.lean` | nested atoms: R2 and R3 for P4 (`R_P4`), where a power is an atom; `x·x` and `x^2` differ |
+| `FricasSymbolic/NestedMirror.lean` | the Spad normaliser of the rungs P4, P4 + M4, P4 + M5 mirrored clause by clause (`partial` functions, for evaluation), with the differential test against `crosscheck/ringcheck.spad` |
 | `FricasSymbolic/Groups.lean` | E1: the axioms of every group of decision 0009 refine partial evaluation |
 | `FricasSymbolic/RingReadback.lean` | the mirror's read-back is correct and canonical; with R4 the mirror decides `Ring` (`nfR_eq_iff`) |
 | `FricasSymbolic/Confluence.lean` | L4, L5, L6, L8, L9: normal forms, termination, confluence (Theorem 3) |
