@@ -1,4 +1,8 @@
 import FricasSymbolic.NestedSound
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 /-!
 # The mirror of P4 + M4 is canonical
@@ -224,5 +228,199 @@ theorem nf_rdV_eq {s t : Term} (hs : DF s) (ht : DF t) (h : NEq s t) {r1 r2 : Tr
     rdV r1 = rdV r2 := by
   rw [nf_soundV s hs r1 h1, nf_soundV t ht r2 h2]
   exact (R_P4M4 hs ht).1 h
+
+/-! ## The content of a list of rationals
+
+`contentOf` is, up to the sign of the first term, the rational gcd `rg` of the coefficients:
+every coefficient is an integer multiple of it (`rg_dvd`), and it is an integer multiple of
+any common divisor (`dvd_rg`). Hence it is homogeneous (`rg_smul`), and so is `contentOf`
+(`contentOf_smul`). -/
+
+/-- The common denominator. -/
+def dOf (qs : List ℚ) : ℕ := qs.foldl (fun d q => Nat.lcm d q.den) 1
+
+/-- The gcd of the numerators over the common denominator. -/
+def gOf (qs : List ℚ) : ℕ :=
+  qs.foldl (fun g q => Nat.gcd g (q.num * ((dOf qs / q.den : ℕ) : ℤ)).natAbs) 0
+
+/-- The rational gcd. -/
+def rg (qs : List ℚ) : ℚ := (gOf qs : ℚ) / dOf qs
+
+/-- The coefficients `contentOf` looks at. -/
+def qsOf (c0 : ℚ) (ts : List (Tree × ℚ)) : List ℚ :=
+  ts.map (·.2) ++ (if c0 ≠ 0 then [c0] else [])
+
+theorem contentOf_eq (c0 : ℚ) (ts : List (Tree × ℚ)) :
+    contentOf c0 ts = if (ts.headD (int 0, 1)).2 < 0 then - rg (qsOf c0 ts) else rg (qsOf c0 ts) :=
+  rfl
+
+theorem dOf_pos (qs : List ℚ) : 0 < dOf qs := foldl_lcm_pos qs 1 one_pos
+
+theorem den_dvd_dOf {qs : List ℚ} {q : ℚ} (h : q ∈ qs) : q.den ∣ dOf qs :=
+  (foldl_lcm_dvd qs 1).2 q h
+
+/-- The integer `q · d`. -/
+theorem num_mul_eq {qs : List ℚ} {q : ℚ} (h : q ∈ qs) :
+    ((q.num * ((dOf qs / q.den : ℕ) : ℤ) : ℤ) : ℚ) = q * dOf qs := by
+  obtain ⟨m, hm⟩ := den_dvd_dOf h
+  have hd : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_pos.ne'
+  rw [hm, Nat.mul_div_cancel_left _ q.den_pos]
+  push_cast
+  rw [← Rat.mul_den_eq_num]; ring
+
+theorem foldl_gcd_dvd {α : Type*} (f : α → ℕ) (l : List α) (g0 : ℕ) :
+    l.foldl (fun g x => Nat.gcd g (f x)) g0 ∣ g0 ∧
+      ∀ x ∈ l, l.foldl (fun g x => Nat.gcd g (f x)) g0 ∣ f x := by
+  induction l generalizing g0 with
+  | nil => simp
+  | cons x l ih =>
+    obtain ⟨h1, h2⟩ := ih (Nat.gcd g0 (f x))
+    refine ⟨h1.trans (Nat.gcd_dvd_left _ _), fun y hy => ?_⟩
+    rcases List.mem_cons.1 hy with rfl | hy
+    · exact h1.trans (Nat.gcd_dvd_right _ _)
+    · exact h2 y hy
+
+/-- Every coefficient is an integer multiple of `rg`. -/
+theorem rg_dvd {qs : List ℚ} {q : ℚ} (h : q ∈ qs) : ∃ z : ℤ, q = z * rg qs := by
+  have hg : gOf qs ∣ (q.num * ((dOf qs / q.den : ℕ) : ℤ)).natAbs :=
+    (foldl_gcd_dvd (fun q : ℚ => (q.num * ((dOf qs / q.den : ℕ) : ℤ)).natAbs) qs 0).2 q h
+  obtain ⟨w, hw⟩ := Int.natAbs_dvd_natAbs.1 (by rw [Int.natAbs_natCast]; exact hg :
+    (gOf qs : ℤ).natAbs ∣ (q.num * ((dOf qs / q.den : ℕ) : ℤ)).natAbs)
+  refine ⟨w, ?_⟩
+  have hd : (dOf qs : ℚ) ≠ 0 := by exact_mod_cast (dOf_pos qs).ne'
+  have e := num_mul_eq h
+  rw [hw] at e
+  push_cast at e
+  rw [rg]; field_simp; linear_combination e.symm
+
+/-- `rg` is an integer multiple of every common divisor. -/
+theorem dvd_rg {qs : List ℚ} {r : ℚ} (h : ∀ q ∈ qs, ∃ z : ℤ, q = z * r) :
+    ∃ z : ℤ, rg qs = z * r := by
+  have hd : (dOf qs : ℚ) ≠ 0 := by exact_mod_cast (dOf_pos qs).ne'
+  suffices ∀ (l : List ℚ) (g0 : ℕ), (∀ q ∈ l, q ∈ qs) → (∃ z : ℤ, (g0 : ℚ) / dOf qs = z * r) →
+      ∃ z : ℤ, ((l.foldl (fun g q => Nat.gcd g (q.num * ((dOf qs / q.den : ℕ) : ℤ)).natAbs)
+        g0 : ℕ) : ℚ) / dOf qs = z * r from
+    this qs 0 (fun _ h => h) ⟨0, by simp⟩
+  intro l
+  induction l with
+  | nil => intro g0 _ h; simpa using h
+  | cons q l ih =>
+    intro g0 hl ⟨z0, hz0⟩
+    apply ih _ (fun x hx => hl x (List.mem_cons_of_mem _ hx))
+    have hq := hl q (List.mem_cons_self ..)
+    obtain ⟨zq, hzq⟩ := h q hq
+    set a := q.num * ((dOf qs / q.den : ℕ) : ℤ)
+    have ha : (a : ℚ) = q * dOf qs := num_mul_eq hq
+    have e := Nat.gcd_eq_gcd_ab g0 a.natAbs
+    have habs : ((a.natAbs : ℤ) : ℚ) = (a.sign : ℚ) * a := by
+      rw [Int.natCast_natAbs, ← Int.sign_mul_self_eq_abs]; push_cast; ring
+    refine ⟨z0 * g0.gcdA a.natAbs + a.sign * zq * g0.gcdB a.natAbs, ?_⟩
+    have e' : ((Nat.gcd g0 a.natAbs : ℕ) : ℚ) = (g0 : ℚ) * g0.gcdA a.natAbs
+        + ((a.natAbs : ℤ) : ℚ) * g0.gcdB a.natAbs := by exact_mod_cast e
+    rw [e', habs, ha, add_div]
+    have : (g0 : ℚ) = z0 * r * dOf qs := by field_simp at hz0; linear_combination hz0
+    rw [this, hzq]; push_cast; field_simp
+
+theorem rg_nonneg (qs : List ℚ) : 0 ≤ rg qs := by unfold rg; positivity
+
+theorem rg_eq_zero {qs : List ℚ} (h : rg qs = 0) : ∀ q ∈ qs, q = 0 := by
+  intro q hq
+  obtain ⟨z, hz⟩ := rg_dvd hq
+  rw [hz, h, mul_zero]
+
+theorem rg_ne_zero {qs : List ℚ} {q : ℚ} (hq : q ∈ qs) (h0 : q ≠ 0) : rg qs ≠ 0 :=
+  fun h => h0 (rg_eq_zero h q hq)
+
+/-- `rg` is homogeneous. -/
+theorem rg_smul (k : ℚ) (hk : k ≠ 0) (qs : List ℚ) : rg (qs.map (k * ·)) = |k| * rg qs := by
+  by_cases hz : ∀ q ∈ qs, q = 0
+  · have h1 : ∀ q ∈ qs.map (k * ·), q = 0 := by
+      intro q hq; obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hq; simp [hz x hx]
+    have e1 : rg (qs.map (k * ·)) = 0 := by
+      obtain ⟨z, hz'⟩ := dvd_rg (qs := qs.map (k * ·)) (r := 0) (fun q hq => ⟨0, by simp [h1 q hq]⟩)
+      simpa using hz'
+    have e2 : rg qs = 0 := by
+      obtain ⟨z, hz'⟩ := dvd_rg (qs := qs) (r := 0) (fun q hq => ⟨0, by simp [hz q hq]⟩)
+      simpa using hz'
+    rw [e1, e2, mul_zero]
+  push Not at hz
+  obtain ⟨q0, hq0, hq00⟩ := hz
+  have hp : 0 < rg qs := lt_of_le_of_ne (rg_nonneg _) (rg_ne_zero hq0 hq00).symm
+  have hkq : k * q0 ∈ qs.map (k * ·) := List.mem_map_of_mem hq0
+  have hp' : 0 < rg (qs.map (k * ·)) :=
+    lt_of_le_of_ne (rg_nonneg _) (rg_ne_zero hkq (mul_ne_zero hk hq00)).symm
+  have hka : 0 < |k| := abs_pos.2 hk
+  -- `|k| · rg qs` divides `k · qs`
+  obtain ⟨z1, h1⟩ := dvd_rg (qs := qs.map (k * ·)) (r := |k| * rg qs) (by
+    intro q hq
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hq
+    obtain ⟨z, hz⟩ := rg_dvd hx
+    refine ⟨z * Int.sign (k.num), ?_⟩
+    rw [hz]
+    rcases lt_or_gt_of_ne hk with hneg | hpos
+    · rw [abs_of_neg hneg, Int.sign_eq_neg_one_of_neg (Rat.num_neg.2 hneg)]; push_cast; ring
+    · rw [abs_of_pos hpos, Int.sign_eq_one_of_pos (Rat.num_pos.2 hpos)]; push_cast; ring)
+  -- `rg (k · qs) / |k|` divides `qs`
+  obtain ⟨z2, h2⟩ := dvd_rg (qs := qs) (r := rg (qs.map (k * ·)) / |k|) (by
+    intro q hq
+    obtain ⟨z, hz⟩ := rg_dvd (List.mem_map_of_mem (f := (k * ·)) hq)
+    refine ⟨z * Int.sign (k.num), ?_⟩
+    have hk' : q = (k * q) / k := by field_simp
+    rw [hk', hz]
+    rcases lt_or_gt_of_ne hk with hneg | hpos
+    · rw [abs_of_neg hneg, Int.sign_eq_neg_one_of_neg (Rat.num_neg.2 hneg)]; push_cast
+      field_simp
+    · rw [abs_of_pos hpos, Int.sign_eq_one_of_pos (Rat.num_pos.2 hpos)]; push_cast
+      field_simp)
+  -- so `z1 * z2 = 1` with both positive
+  have hz1 : (0 : ℚ) < z1 := by
+    have hm := mul_pos hka hp
+    by_contra hneg
+    have : (z1 : ℚ) * (|k| * rg qs) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hneg) hm.le
+    linarith
+  have hz12 : (z1 : ℚ) * z2 = 1 := by
+    have e : rg qs = z2 * ((z1 * (|k| * rg qs)) / |k|) := by rw [← h1]; exact h2
+    field_simp at e
+    linear_combination -e
+  have hz1' : z1 = 1 := by
+    have h1z : (1 : ℤ) ≤ z1 := by exact_mod_cast (show (0:ℚ) < z1 from hz1)
+    have hz12' : z1 * z2 = 1 := by exact_mod_cast hz12
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one hz12' with h | h
+    · exact h
+    · omega
+  rw [h1, hz1']; simp
+
+theorem qsOf_smul (k : ℚ) (hk : k ≠ 0) (c0 : ℚ) (ts : List (Tree × ℚ)) :
+    qsOf (k * c0) (ts.map fun x => (x.1, k * x.2)) = (qsOf c0 ts).map (k * ·) := by
+  unfold qsOf
+  by_cases h0 : c0 = 0 <;> simp [h0, hk, List.map_map, Function.comp_def]
+
+/-- `contentOf` is homogeneous, for a nonempty sum whose first coefficient is not `0`. -/
+theorem contentOf_smul (k : ℚ) (hk : k ≠ 0) (c0 : ℚ) (m : Tree) (c : ℚ) (hc : c ≠ 0)
+    (ts : List (Tree × ℚ)) :
+    contentOf (k * c0) (((m, c) :: ts).map fun x => (x.1, k * x.2))
+      = k * contentOf c0 ((m, c) :: ts) := by
+  rw [contentOf_eq, contentOf_eq, qsOf_smul k hk, rg_smul k hk]
+  simp only [List.map_cons, List.headD_cons]
+  rcases lt_or_gt_of_ne hk with hk' | hk' <;>
+  [rw [abs_of_neg hk']; rw [abs_of_pos hk']] <;>
+  by_cases h2 : c < 0 <;> by_cases h1 : k * c < 0 <;> simp only [h1, h2, ↓reduceIte] <;>
+  first | ring1 | (exfalso; rcases lt_or_gt_of_ne hc with hc' | hc' <;> nlinarith)
+
+/-- Two primitive coefficient lists that are multiples of each other are equal. -/
+theorem prim_unique {k c0 c : ℚ} {m : Tree} {ts : List (Tree × ℚ)} (hc : c ≠ 0)
+    (h1 : contentOf c0 ((m, c) :: ts) = 1)
+    (h2 : contentOf (k * c0) (((m, c) :: ts).map fun x => (x.1, k * x.2)) = 1) : k = 1 := by
+  by_cases hk : k = 0
+  · subst hk
+    have hz : rg (qsOf (0 * c0) (((m, c) :: ts).map fun x => (x.1, 0 * x.2))) = 0 := by
+      obtain ⟨z, hz⟩ := dvd_rg (r := 0) (qs := qsOf (0 * c0) (((m, c) :: ts).map
+        fun x => (x.1, 0 * x.2))) (fun q hq => ⟨0, by
+          simp only [qsOf, zero_mul, ne_eq, not_true_eq_false, ↓reduceIte, List.append_nil,
+            List.map_map, List.mem_map] at hq
+          obtain ⟨_, _, rfl⟩ := hq; simp⟩)
+      simpa using hz
+    rw [contentOf_eq, hz] at h2; simp at h2
+  rw [contentOf_smul k hk c0 m c hc ts, h1, mul_one] at h2; exact h2
 
 end FricasSymbolic.NestedCanon
