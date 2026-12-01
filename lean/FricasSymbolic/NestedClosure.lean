@@ -599,4 +599,102 @@ theorem primSum_sumT {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)} (s : SumO
     rw [e, linBuild_keys s' (by intro p hp; obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hp; exact hb q hq)]
     rfl
 
+/-! ## Bases -/
+
+theorem sum_shape {t : Tree} (h : isSum t = true) :
+    isNum t = false ∧ hd t ≠ "*" ∧ intExp t = none ∧ ∀ x k, t ≠ node (sym "^") [x, int k] := by
+  have hh : hd t = "+" ∨ hd t = "-" := by
+    simp only [isSum, Bool.or_eq_true, beq_iff_eq] at h; exact h
+  rcases hh with h1 | h1 <;> obtain ⟨hn, l, rfl⟩ := hd_spec h1 (by decide) <;>
+    exact ⟨hn, by rw [h1]; decide, by simp [intExp], fun x k e => by simp at e⟩
+
+/-- `pfac` of a primitive sum is the sum itself. -/
+theorem pfac_psum {b : Tree} (hs : isSum b = true) (hp : primSum A4 b = some (1, b)) :
+    pfac A4 b = some (1, [(b, 1)]) := by
+  obtain ⟨hn, hm, hi, _⟩ := sum_shape hs
+  rw [pfac.eq_1, ite_false' hn, ite_eq_right (by simpa using hm)]
+  simp only [A4_quor, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hi]
+  rw [pfacSum.eq_1, ite_eq_left (by simp [A4_linr, hs]), hp]
+  simp [hs]
+
+theorem prodBuild_single (a : Tree) : prodBuild 1 (castL [(a, 1)]) = a := by
+  have e1 : NestedMirror.mergeF (castL [(a, 1)]) = castL [(a, 1)] := by
+    rw [mergeF_castL, mergeN_self (by simp) (by simp)]
+  unfold prodBuild
+  simp only [one_ne_zero, ↓reduceIte, e1]
+  simp [castL, sortLt, RingMirror.insertLt, facNode, mulChain]
+
+theorem sumT_atom (a : Tree) : sumT 0 [([(a, 1)], 1)] = a := by
+  simp [sumT, sumOf, termT, prodBuild_single]
+
+/-- A sum with one positive term is the product. -/
+theorem sumT_pos {M : List (Tree × ℕ)} {c : ℚ} (hc : 0 < c) : sumT 0 [(M, c)] = termT M c := by
+  simp [sumT, sumOf, hc]
+
+theorem sumT_neg {M : List (Tree × ℕ)} {c : ℚ} (hc : c < 0) :
+    sumT 0 [(M, c)] = arith "-" [termT M c] := by
+  simp [sumT, sumOf, not_lt.2 hc.le]
+
+theorem isSum_psum {c0 : ℚ} {L : List (List (Tree × ℕ) × ℚ)}
+    (h2 : 2 ≤ L.length + (if c0 = 0 then 0 else 1)) : isSum (sumT c0 L) = true :=
+  isSum_sumOf (by simpa using h2)
+
+/-- Every base is one `pfac` keeps whole. -/
+theorem NF_base (n : ℕ) : ∀ b, NF n true b → BaseShape b := by
+  induction n with
+  | zero =>
+    intro b h; cases h
+    exact ⟨isNum_sym _, by simp [hd, isNum_sym], fun x k e => by simp at e,
+      pfac_atom (isNum_sym _) (by simp [hd, isNum_sym]) (by simp [intExp]) (isSum_sym _)⟩
+  | succ n ih =>
+    intro b h
+    cases h with
+    | sym _ s =>
+      exact ⟨isNum_sym _, by simp [hd, isNum_sym], fun x k e => by simp at e,
+        pfac_atom (isNum_sym _) (by simp [hd, isNum_sym]) (by simp [intExp]) (isSum_sym _)⟩
+    | div hx hy hxy hl =>
+      rename_i x y
+      have hn := isNum_div hxy
+      have hh : hd (arith "/" [x, y]) = "/" := by unfold hd; rw [ite_false' hn]; rfl
+      refine ⟨hn, by rw [hh]; decide, fun x k e => by simp [arith] at e, pfac_atom hn
+        (by rw [hh]; decide) (fun k e => by simp [intExp, arith] at e) (isSum_div hxy)⟩
+    | pow hx hn he =>
+      rename_i x e
+      have hn' := isNum_node2 (h := "^") (by decide) x (intNode e)
+      have hh : hd (arith "^" [x, intNode e]) = "^" := hd_node2 (by decide) _ _
+      refine ⟨hn', by rw [hh]; decide, fun y k h => ?_, pfac_atom hn' (by rw [hh]; decide)
+        (fun k h => ?_) (isSum_pow x e)⟩
+      · simp only [arith, node.injEq, List.cons.injEq, and_true, true_and] at h
+        obtain ⟨-, h⟩ := h
+        unfold intNode at h; rw [ite_eq_left he] at h; simp at h
+      · have : intExp (arith "^" [x, intNode e]) = some e := intExp_intNode x e
+        rw [this] at h; simp only [Option.some.injEq] at h; omega
+    | psum c0 L s hb h2 hc =>
+      have hs := isSum_psum h2
+      obtain ⟨hn, hm, _, hp⟩ := sum_shape hs
+      have hne : L ≠ [] := by rintro rfl; split_ifs at h2 <;> simp at h2
+      have hpr := primSum_sumT (c0 := c0) s hne (fun p hp => ⟨(s.2 p hp).2, fun f hf => ih _ (hb p hp f hf)⟩)
+      rw [hc] at hpr; simp only [↓reduceIte] at hpr
+      exact ⟨hn, hm, hp, pfac_psum hs hpr⟩
+
+theorem atom_nf {n : ℕ} {a : Tree} (h : NF n true a) (hs : isSum a = false) :
+    NF (n + 1) false a := by
+  have := NF.sum 0 [([(a, 1)], 1)] ⟨by simp, by
+    intro p hp; simp only [List.mem_singleton] at hp; subst hp
+    exact ⟨one_ne_zero, by simp, by simp, by simp, fun b e => by
+      simp only [List.cons.injEq, Prod.mk.injEq, and_true] at e; rw [← e]; exact hs⟩⟩
+    (by intro p hp f hf; simp only [List.mem_singleton] at hp; subst hp
+        simp only [List.mem_singleton] at hf; subst hf; exact h) (by simp)
+  rwa [sumT_atom] at this
+
+/-- A base is also a normal form. -/
+theorem NF_base_nf {n : ℕ} {b : Tree} (h : NF n true b) : NF (n + 1) false b := by
+  have h' := h
+  cases h with
+  | sym _ s => exact atom_nf h' (isSum_sym s)
+  | div _ _ hxy _ => exact atom_nf h' (isSum_div hxy)
+  | pow _ _ _ => exact atom_nf h' (isSum_pow _ _)
+  | psum c0 L s hb h2 _ =>
+    exact (NF.sum c0 L s hb (by rintro rfl; split_ifs at h2 <;> simp at h2)).mono
+
 end FricasSymbolic.NestedClosure
