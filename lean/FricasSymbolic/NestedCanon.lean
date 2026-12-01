@@ -1098,4 +1098,74 @@ theorem map_eq_of_forall2 {α β : Type*} {R : α → α → Prop} {f : α → �
   | _, _, .nil => rfl
   | _, _, .cons h t => by simp [hf _ _ h, map_eq_of_forall2 hf t]
 
+/-! ### Atoms and the shape of sums -/
+
+theorem isNum_sym (s : String) : isNum (sym s) = false := rfl
+
+theorem rv_sym (s : String) : rv (sym s) = Finsupp.single {Sum.inl s} 1 := by
+  unfold rv; rw [rdV, rd, ite_false' (isNum_sym s)]; rfl
+
+theorem isNum_div {x y : Tree} (h : ¬ (isNum x = true ∧ isNum y = true)) :
+    isNum (arith "/" [x, y]) = false := by
+  cases x <;> cases y <;> simp_all [arith, isNum, numeralForm]
+
+theorem rv_div {x y : Tree} (h : ¬ (isNum x = true ∧ isNum y = true)) :
+    rv (arith "/" [x, y]) = divV (rv x) (rv y) := by
+  have hn := isNum_div h
+  unfold rv; rw [arith] at hn ⊢; rw [rdV, rd, ite_false' hn]; rfl
+
+theorem rv_pow (x : Tree) {e : ℤ} (he : e < 1) :
+    rv (arith "^" [x, intNode e]) = zpowV e (rv x) := by
+  unfold rv; rw [rdV, arith, rd, ite_false' (isNum_node2 (h := "^") (by decide) _ _)]
+  simp [intExp_intNode, atomsV, show ¬ 1 ≤ e by omega]
+
+theorem hd_node2 {h : String} (hh : h ≠ "/") (a b : Tree) : hd (arith h [a, b]) = h := by
+  unfold hd; rw [arith, ite_false' (isNum_node2 hh a b)]
+
+theorem isSum_div {x y : Tree} (h : ¬ (isNum x = true ∧ isNum y = true)) :
+    isSum (arith "/" [x, y]) = false := by
+  unfold isSum hd; rw [ite_false' (isNum_div h)]; simp [arith]
+
+theorem isSum_pow (x : Tree) (e : ℤ) : isSum (arith "^" [x, intNode e]) = false := by
+  unfold isSum; rw [hd_node2 (by decide)]; decide
+
+theorem isSum_sym (s : String) : isSum (sym s) = false := by
+  simp [isSum, hd, isNum_sym]
+
+theorem isSum_sumOf {c0 : ℚ} {ms : List (Tree × ℚ)} (h : 2 ≤ ms.length + (if c0 = 0 then 0 else 1)) :
+    isSum (sumOf c0 ms) = true := by
+  have hp : ∀ a t : Tree, isSum (arith "+" [a, t]) = true := fun a t => by
+    unfold isSum; rw [hd_node2 (by decide)]; decide
+  have hm : ∀ a t : Tree, isSum (arith "-" [a, t]) = true := fun a t => by
+    unfold isSum; rw [hd_node2 (by decide)]; decide
+  unfold sumOf
+  rcases ms with _ | ⟨⟨t, c⟩, rest⟩
+  · split_ifs at h <;> simp at h
+  dsimp only
+  by_cases hc : c0 = 0
+  · simp only [hc, ↓reduceIte, add_zero, List.length_cons] at h ⊢
+    rcases rest with _ | ⟨y, rest'⟩
+    · simp at h
+    rw [List.foldl_cons]
+    have key : ∀ (l : List (Tree × ℚ)) (a : Tree), isSum a = true →
+        isSum (l.foldl (fun a (x : Tree × ℚ) => if 0 < x.2 then arith "+" [a, x.1]
+          else arith "-" [a, x.1]) a) = true := by
+      intro l; induction l with
+      | nil => intro a h; exact h
+      | cons z l ih => intro a _; rw [List.foldl_cons]; apply ih; split_ifs <;> simp [hp, hm]
+    apply key; split_ifs <;> simp [hp, hm]
+  · simp only [hc, ↓reduceIte]; split_ifs <;> simp [hp, hm]
+
+theorem baseOK_single {b : Tree} {a : Atom} (ha : PA a) (h : rv b = Finsupp.single {a} 1) :
+    BaseOK b := by
+  have hm : mono (rv b) = (1, {a}) := by rw [h]; exact mono_single one_ne_zero
+  refine ⟨by rw [h]; exact nonconst_single (by simp) one_ne_zero, ⟨a, by simp [bet, hm], ha⟩,
+    fun _ => by rw [h]; simp [bet, kap, hm]⟩
+
+theorem rb_ne_div (v : V) (a b : Term) : rb v ≠ .div a b := by
+  unfold rb; cases (v.support.toList.map fun m => Term.mul (.num (v m)) (monoT m)) <;> simp
+
+theorem rb_ne_pow (v : V) (a : Term) (n : ℤ) : rb v ≠ .pow a n := by
+  unfold rb; cases (v.support.toList.map fun m => Term.mul (.num (v m)) (monoT m)) <;> simp
+
 end FricasSymbolic.NestedCanon
