@@ -20,3 +20,4 @@ import FricasSymbolic.Nested
 import FricasSymbolic.NestedQuo
 import FricasSymbolic.NestedLin
 import FricasSymbolic.NestedMirror
+import FricasSymbolic.NestedSound
