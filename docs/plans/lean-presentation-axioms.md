@@ -386,6 +386,21 @@ Definedness enters the proof as well as the statement: over all terms the rules 
 
 What is left of nested atoms: the rungs without `linear` (P1–P3 with M1–M5), operator applications as atoms, and the mirror of the Spad trees, which would show that the Spad normaliser computes `Nv` (its sign rule, `-(z*(x+y))`, is the tree for the coefficient $`-1`$).
 
+### 5.9 The mirror of the nested rungs (2026-12-01)
+
+**The mirror** (`NestedMirror.lean`, branch `claude/lean-nested-mirror`, commit `9c7b3e4`). The constructors `+`, `-`, `*`, `/`, `^` of `GeneralSymbolicExpression(Integer, A)` for `A` within `identities`, `numerals`, `associativity`, `commutativity`, `linear`, `powers`, `quotients`, followed clause by clause on the trees of part 2, with the helpers they call: `lfac`, `linBuild`, `mergeT`, `pfac`, `prodBuild`, `mergeF`, `mulNormal`, `scaled`, `primSum`, `snorm`, `coefMono`, `acNormal`, `chain`. A node's head is read off its form (a numeral is a leaf); the `value` field is not mirrored. The functions are `partial`, as the Spad code is mutually recursive (`linBuild` calls `*` without `powers`): they evaluate, but nothing can be proved about them yet.
+
+**Differential test.** `NestedMirror.Check` runs the generator of `lean/crosscheck/ringcheck.spad` (which works for any `A`). For P4, P4 + M4 and P4 + M5, seeds 20261126, 7 and 42, 300 terms of depth 3 and 150 of depth 4, all 18 checksums of the printed forms agree: 4,050 terms (FriCAS run `20261201-114347-nestedcheck-fricas` at `main` `67cce9c`; Lean run `20261201-114527-nestedmirror-crosscheck`, `lean_build` log `20261201-114517-build-fricas-symbolic`). The decision-0015 examples give `(* (* 2 z) (+ x y))` for both `(2x+2y)·z` and `2·((x+y)·z)`, and `(- (* z (+ x y)))` for `(-x-y)·z`.
+
+**What it covers.** The mirror agrees with the Spad code on these terms; it is not yet proved to compute the normal forms `Nv` of §5.8. Tying the two together is the remaining work, in four steps:
+
+1. A total mirror: the same functions with a termination measure (or fuel and a lemma that enough fuel gives the same result), so that they can be reasoned about.
+2. The normal-form trees, `NFtree`, and their reading as values, $`\alpha`$: sorted, merged, sum factors primitive with the sign of the first term positive (decision 0015). The theorems of §5.8 use an arbitrary representative `prim` of each class of nonzero multiples; they need to be stated for any such choice, so that the Spad choice (integer coefficients with no common factor, first term positive) can be plugged in.
+3. Each constructor computes the operation on values: $`\alpha(x \oplus y) = \alpha(x) \oplus \alpha(y)`$ for normal-form trees, so $`\alpha(\mathrm{nf}\,t) = \mathrm{Nv}\,t`$. This is where the list algorithms (`mergeT`, `mergeF`, sorting by the term order of part 2) are shown to implement finitely supported functions, and `primSum` the content of decision 0015.
+4. Canonicity: $`\alpha`$ is injective on normal-form trees. With R2/R3 of §5.8 this gives (N1) and (N2) for the code: $`\mathrm{nf}\,s = \mathrm{nf}\,t \iff s =_A t`$.
+
+Steps 3 and 4 are the bulk; they are the nested analogue of the Ring rung's read-back theorems (§5.5), with recursion through sum atoms.
+
 ## 6. Part 4: soundness and the bridge
 
 These theorems are short once the definitions of parts 1 and 3 exist, and they carry the most weight for users.
