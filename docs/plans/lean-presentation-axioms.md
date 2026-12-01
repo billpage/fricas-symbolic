@@ -382,7 +382,9 @@ Definedness enters the proof as well as the statement: over all terms the rules 
 | `unwrap_example` | $`(x+y)^2\cdot(x+y)^{-1} = x+y`$, the reason for unwrapping |
 | `zero_ne_one_P4M5` | must fail: $`0 \ne 1`$ between defined terms |
 
-What is left: P4 alone (without `powers`, where a power is an atom), and the mirror of the Spad trees, which would show that the Spad normaliser computes `Nv` (its sign rule, `-(z*(x+y))`, is the tree for the coefficient $`-1`$).
+**Lean, P4 (2026-12-01).** `NestedLin.lean`, branch `claude/lean-nested-p4`, commit `33c1aa1`. `lean_build` status `ok` (log `20261201-111459-build-fricas-symbolic`); `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound` (run `20261201-111512-axioms-nested-p4`). Without `powers`, the values and the product are those of P4 + M4 (`Nested.mulV`), and a power is an atom, except $`x^0 \to 1`$, $`x^1 \to x`$ and a numeral to a power. `R_P4`: two defined terms are equal under the rules of `[identities, numerals, associativity, commutativity, linear]`, by steps between defined terms, exactly when `Nv` gives them the same value; `R6_P4` for the read-back; `P4_mul_self_ne_sq` (must fail): $`x\cdot x \ne x^2`$. FriCAS agrees: `x*x` and `x^2` differ, `(x+x)^2` and `(2*x)^2` agree, `(x^2)^3` and `x^6` differ (run `20261201-111437-p4-powers-atoms-probe`, `main` at `6466ecb`).
+
+What is left of nested atoms: the rungs without `linear` (P1–P3 with M1–M5), operator applications as atoms, and the mirror of the Spad trees, which would show that the Spad normaliser computes `Nv` (its sign rule, `-(z*(x+y))`, is the tree for the coefficient $`-1`$).
 
 ## 6. Part 4: soundness and the bridge
 
@@ -513,7 +515,7 @@ Work cycle: edit, commit, push a `claude/<topic>` branch, `lean_build("fricas-sy
 
    (a) matches how FriCAS works: a term with an undefined subterm is never built. Under `quotients`, `0^(-1)`, `1/0` and `(x-x)^(-1)` stop with "division by zero" in both `GeneralSymbolicExpression` and `SymbolicTerm` (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`, `main` at `744b4fd`). Spec §2.3 now defines $`=_A`$ this way, and the new §2.5 explains why.
 
-7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Resolved by decision [0015](../decisions/0015-primitive-sum-atoms.md) (Bill, 2026-11-29), option 1, implemented in `gsexpr.spad`** (move the content and sign of each sum factor into the product's coefficient, and store a product with a negative coefficient as the negation of the positive one). Option 2 (restate the rungs) would give up that equality is $`=_A`$ on these rungs (the free algebra, decision 0011), or `linear` without `ring`; the record gives the reasons. In Lean, `R_P4M4` and `R_P4M5` prove the structure of decision 0015 is the free algebra of P4 + M4 and of P4 + M5 (§5.8); P4 alone and the mirror of the Spad trees are still to do.
+7. **Nested atoms and (N2)** (§5.8, `N2_counterexample`). For P4, P4 + M4 and P4 + M5 the Spad normaliser gives different normal forms to terms equal under the rules, such as `z*(2*x+2*y)` and `2*z*(x+y)`. **Resolved by decision [0015](../decisions/0015-primitive-sum-atoms.md) (Bill, 2026-11-29), option 1, implemented in `gsexpr.spad`** (move the content and sign of each sum factor into the product's coefficient, and store a product with a negative coefficient as the negation of the positive one). Option 2 (restate the rungs) would give up that equality is $`=_A`$ on these rungs (the free algebra, decision 0011), or `linear` without `ring`; the record gives the reasons. In Lean, `R_P4`, `R_P4M4` and `R_P4M5` prove the structure of decision 0015 is the free algebra of P4, P4 + M4 and P4 + M5 (§5.8); the mirror of the Spad trees is still to do.
 
 ## 9. Done when
 
