@@ -587,4 +587,153 @@ theorem rb_inj {u v : V} (hu : PG u) (hv : PG v) (h : rb u = rb v) : u = v := by
   · have hm' : m ∉ v.support := hs ▸ hm
     rw [Finsupp.notMem_support_iff.1 hm, Finsupp.notMem_support_iff.1 hm']
 
+/-! ## Normal-form trees
+
+A normal form is a numeral or a sum `sumT c0 L`: a constant and terms `c·m`, where each
+monomial `m` is given by its factors `M` (bases with positive exponents, `monoTree M`). The
+bases are atoms (symbols, quotients, powers with a negative exponent) or primitive sums.
+`NF n k t` says that `t` is a normal form (`k = false`) or a base (`k = true`) whose bases are
+built in at most `n` levels; the level makes the canonicity proof an induction on `n`. -/
+
+theorem pg_rdV (t : Tree) : PG (rdV t) := by
+  induction t using rd.induct with
+  | case1 t h => rw [rdV_num h]; exact pg_cst _
+  | case2 s h => rw [rdV, rd, ite_false' (by simpa using h)]; exact pg_single (by simp [PA])
+  | case3 a h iha => rw [rdV, rd, ite_false' (by simpa using h)]; exact iha
+  | case4 a b tail h iha ihb => rw [rdV, rd, ite_false' (by simpa using h)]; exact pg_add iha ihb
+  | case5 a b h iha ihb => rw [rdV, rd, ite_false' (by simpa using h)]; exact pg_sub iha ihb
+  | case6 a tail ht h iha =>
+    rw [rdV, rd, ite_false' (by simpa using h)]
+    · exact pg_neg iha
+    · exact ht
+  | case7 a b h iha ihb => rw [rdV, rd, ite_false' (by simpa using h)]; exact pg_mulV iha ihb
+  | case8 a b h iha ihb => rw [rdV, rd, ite_false' (by simpa using h)]; exact pg_divV iha
+  | case9 b e k he hk h ihb =>
+    rw [rdV, rd, ite_false' (by simpa using h)]; simp only [he, hk, ↓reduceIte]
+    exact pg_powV ihb _
+  | case10 b e k he hk h ihb =>
+    rw [rdV, rd, ite_false' (by simpa using h)]; simp only [he, hk, ↓reduceIte]
+    exact pg_zpowV ihb _
+  | case11 b e he h => rw [rdV, rd, ite_false' (by simpa using h)]; simp only [he]; exact pg_zero
+  | case12 t h h1 h2 h3 h4 h5 h6 h7 h8 =>
+    rw [rdV, rd, ite_false' (by simpa using h)]
+    all_goals first | exact pg_zero | simp_all
+
+/-- The tree of a monomial: its factors, sorted. -/
+noncomputable def monoTree (M : List (Tree × ℕ)) : Tree := prodBuild 1 (castL M)
+
+/-- The tree of a term `c·m` of a sum, without its sign. -/
+noncomputable def termT (M : List (Tree × ℕ)) (c : ℚ) : Tree := prodBuild |c| (castL M)
+
+/-- The tree of a sum: `sumOf` of its terms. -/
+noncomputable def sumT (c0 : ℚ) (L : List (List (Tree × ℕ) × ℚ)) : Tree :=
+  sumOf c0 (L.map fun p => (termT p.1 p.2, p.2))
+
+/-- The terms of a sum as `lfac` returns them. -/
+noncomputable def keysL (L : List (List (Tree × ℕ) × ℚ)) : List (Tree × ℚ) :=
+  L.map fun p => (monoTree p.1, p.2)
+
+/-- The factors of a monomial: not empty, distinct bases, positive exponents, and not a single
+sum (which would be a sum, not a monomial). -/
+def MonoOK (M : List (Tree × ℕ)) : Prop :=
+  M ≠ [] ∧ (M.map (·.1)).Nodup ∧ (∀ f ∈ M, f.2 ≠ 0) ∧ ∀ b, M = [(b, 1)] → isSum b = false
+
+/-- The terms of a sum: monomials strictly increasing, coefficients not `0`. -/
+def SumOK (L : List (List (Tree × ℕ) × ℚ)) : Prop :=
+  (L.map fun p => monoTree p.1).Pairwise (fun a b => lt a b = true) ∧
+    ∀ p ∈ L, p.2 ≠ 0 ∧ MonoOK p.1
+
+/-- Normal forms (`false`) and bases (`true`), with bases built in at most `n` levels. -/
+inductive NF : ℕ → Bool → Tree → Prop
+  | num (n : ℕ) (q : ℚ) : NF n false (numNode q)
+  | sym (n : ℕ) (s : String) : NF n true (sym s)
+  | div {n : ℕ} {x y : Tree} : NF n false x → NF n false y → ¬ (isNum x = true ∧ isNum y = true) →
+      lit y 1 = false → NF (n + 1) true (arith "/" [x, y])
+  | pow {n : ℕ} {x : Tree} {e : ℤ} : NF n false x → isNum x = false → e < 0 →
+      NF (n + 1) true (arith "^" [x, intNode e])
+  | sum {n : ℕ} (c0 : ℚ) (L : List (List (Tree × ℕ) × ℚ)) : SumOK L →
+      (∀ p ∈ L, ∀ f ∈ p.1, NF n true f.1) → L ≠ [] → NF (n + 1) false (sumT c0 L)
+  | psum {n : ℕ} (c0 : ℚ) (L : List (List (Tree × ℕ) × ℚ)) : SumOK L →
+      (∀ p ∈ L, ∀ f ∈ p.1, NF n true f.1) → 2 ≤ L.length + (if c0 = 0 then 0 else 1) →
+      contentOf c0 (keysL L) = 1 → NF (n + 1) true (sumT c0 L)
+
+theorem NF.mono {n k t} (h : NF n k t) : NF (n + 1) k t := by
+  induction h with
+  | num n q => exact .num _ q
+  | sym n s => exact .sym _ s
+  | div _ _ h1 h2 ih1 ih2 => exact .div ih1 ih2 h1 h2
+  | pow _ h1 h2 ih => exact .pow ih h1 h2
+  | sum c0 L h1 _ h3 ih => exact .sum c0 L h1 ih h3
+  | psum c0 L h1 _ h3 h4 ih => exact .psum c0 L h1 ih h3 h4
+
+theorem NF.le {n m k t} (h : NF n k t) (hm : n ≤ m) : NF m k t := by
+  induction hm with
+  | refl => exact h
+  | step _ ih => exact ih.mono
+
+/-! ### Reading sums and monomials -/
+
+theorem sortLt_eq_of_perm {l1 l2 : List Tree} (h : l1.Perm l2) : sortLt l1 = sortLt l2 := by
+  rw [RingMirror.sortLt_eq, RingMirror.sortLt_eq]
+  exact RingMirror.eq_of_perm_sorted
+    (((RingMirror.foldr_insBy_perm id l1).trans h).trans (RingMirror.foldr_insBy_perm id l2).symm)
+    (RingMirror.foldr_insBy_sorted id l1) (RingMirror.foldr_insBy_sorted id l2)
+
+/-- `mergeN` keeps a list with distinct bases and positive exponents. -/
+theorem mergeN_self {M : List (Tree × ℕ)} (hk : (M.map (·.1)).Nodup) (he : ∀ f ∈ M, f.2 ≠ 0) :
+    RingMirror.mergeN M = M := by
+  have key : ∀ (L acc : List (Tree × ℕ)), (acc.map (·.1) ++ L.map (·.1)).Nodup →
+      L.foldl (fun acc x => RingMirror.mins id x acc) acc = acc ++ L := by
+    intro L
+    induction L with
+    | nil => simp
+    | cons x L ih =>
+      intro acc h
+      have hx : x.1 ∉ acc.map (·.1) := by
+        intro hm; rw [List.nodup_append] at h
+        exact h.2.2 _ hm _ (by simp) rfl
+      have hm : RingMirror.mins id x acc = acc ++ [x] := by
+        clear h ih
+        induction acc with
+        | nil => rfl
+        | cons y acc ih2 =>
+          simp only [List.map_cons, List.mem_cons, not_or] at hx
+          simp only [RingMirror.mins, id, Ne.symm hx.1, ↓reduceIte, List.cons_append,
+            ih2 hx.2]
+      simp only [List.foldl_cons, hm]
+      rw [ih _ (by simpa using h)]; simp
+  unfold RingMirror.mergeN
+  rw [key M [] (by simpa using hk), List.nil_append, List.filter_eq_self]
+  intro x hx; simpa using he x hx
+
+/-- `prodBuild` depends only on the factors, not their order. -/
+theorem prodBuild_perm (c : ℚ) {M1 M2 : List (Tree × ℕ)} (h : M1.Perm M2)
+    (hk : (M1.map (·.1)).Nodup) (he : ∀ f ∈ M1, f.2 ≠ 0) :
+    prodBuild c (castL M1) = prodBuild c (castL M2) := by
+  have hk2 : (M2.map (·.1)).Nodup := (h.map _).nodup_iff.1 hk
+  have he2 : ∀ f ∈ M2, f.2 ≠ 0 := fun f hf => he f (h.symm.subset hf)
+  unfold prodBuild
+  simp only [mergeF_castL, mergeN_self hk he, mergeN_self hk2 he2]
+  have hp : ∀ (q : Tree × ℤ → Bool), ((castL M1).filter q).Perm ((castL M2).filter q) :=
+    fun q => (h.map _).filter q
+  rw [sortLt_eq_of_perm ((hp _).map _), sortLt_eq_of_perm ((hp _).map _)]
+
+theorem rdV_prodBuild (c : ℚ) (M : List (Tree × ℕ)) :
+    rdV (prodBuild c (castL M)) = c • fprod atomsV M := rd_prodBuild c M
+
+theorem rdV_sumT (c0 : ℚ) (L : List (List (Tree × ℕ) × ℚ)) :
+    rdV (sumT c0 L) = c0 • (1 : W) + (L.map fun p => p.2 • fprod atomsV p.1).sum := by
+  unfold sumT
+  rw [rdV, rd_sumOf]
+  congr 1
+  simp only [List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  simp only [Function.comp_apply, sv, termT]
+  rw [← rdV, rdV_prodBuild]
+  split_ifs with h
+  · rw [abs_of_pos h]
+  · rw [abs_of_nonpos (le_of_not_gt h), neg_smul, neg_neg]
+
 end FricasSymbolic.NestedCanon
