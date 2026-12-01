@@ -736,4 +736,94 @@ theorem rdV_sumT (c0 : ℚ) (L : List (List (Tree × ℕ) × ℚ)) :
   · rw [abs_of_pos h]
   · rw [abs_of_nonpos (le_of_not_gt h), neg_smul, neg_neg]
 
+/-! ### Monomials as values -/
+
+/-- The reading as an element of `V`. -/
+noncomputable def rv (t : Tree) : V := rdV t
+
+/-- A product of factors as an element of `V`. -/
+noncomputable def fpV (M : List (Tree × ℕ)) : V := (show W from fprod atomsV M)
+
+/-- The coefficient and the atom a base contributes to a monomial. -/
+noncomputable def kap (b : Tree) : ℚ := (mono (rv b)).1
+noncomputable def bet (b : Tree) : Multiset Atom := (mono (rv b)).2
+
+/-- The atoms of a monomial, and its coefficient. -/
+noncomputable def muM (M : List (Tree × ℕ)) : Multiset Atom := (M.map fun f => f.2 • bet f.1).sum
+noncomputable def kapM (M : List (Tree × ℕ)) : ℚ := (M.map fun f => kap f.1 ^ f.2).prod
+
+/-- What canonicity needs of a base: its value is not constant, it contributes one atom, and
+an atom (not a sum) is that atom. -/
+def BaseOK (b : Tree) : Prop :=
+  ¬ IsConst (rv b) ∧ (∃ a, bet b = {a} ∧ PA a) ∧
+    (isSum b = false → rv b = Finsupp.single (bet b) (kap b))
+
+theorem fpV_cons (b : Tree) (e : ℕ) (M : List (Tree × ℕ)) :
+    fpV ((b, e) :: M) = mulV (powV (rv b) e) (fpV M) := by
+  show (fprod atomsV ((b, e) :: M) : W) = _
+  simp only [fprod, List.map_cons, List.prod_cons]; rfl
+
+theorem fpV_nil : fpV [] = cst 1 := by
+  show (fprod atomsV [] : W) = _
+  simp only [fprod, List.map_nil, List.prod_nil]; rfl
+
+theorem fpV_mono {M : List (Tree × ℕ)} (hM : M ≠ []) (he : ∀ f ∈ M, f.2 ≠ 0)
+    (hb : ∀ f ∈ M, BaseOK f.1) : ¬ IsConst (fpV M) ∧ mono (fpV M) = (kapM M, muM M) := by
+  induction M with
+  | nil => exact absurd rfl hM
+  | cons f M ih =>
+    obtain ⟨b, e⟩ := f
+    have hb0 : ¬ IsConst (rv b) := (hb (b, e) (by simp)).1
+    have hp := powV_nonconst hb0 (he (b, e) (by simp))
+    rw [fpV_cons]
+    by_cases hM' : M = []
+    · subst hM'
+      rw [fpV_nil, mulV_cst_right, one_smul]
+      refine ⟨hp.1, ?_⟩
+      rw [hp.2]; simp [kapM, muM, kap, bet]
+    obtain ⟨h1, h2⟩ := ih hM' (fun f hf => he f (by simp [hf])) (fun f hf => hb f (by simp [hf]))
+    obtain ⟨n1, n2⟩ := mulV_nonconst' hp.1 h1
+    refine ⟨n1, ?_⟩
+    rw [n2, hp.2, h2]
+    simp [kapM, muM, kap, bet]
+
+theorem fpV_single {M : List (Tree × ℕ)} (hM : MonoOK M) (hb : ∀ f ∈ M, BaseOK f.1) :
+    fpV M = Finsupp.single (muM M) (kapM M) := by
+  obtain ⟨hne, _, he, hs⟩ := hM
+  rcases M with _ | ⟨⟨b, e⟩, _ | ⟨f, M⟩⟩
+  · exact absurd rfl hne
+  · have hb' : BaseOK b := hb (b, e) (by simp)
+    rw [fpV_cons, fpV_nil, mulV_cst_right, one_smul]
+    by_cases he1 : e = 1
+    · subst he1
+      rw [powV_one, hb'.2.2 (hs b rfl)]; simp [kapM, muM]
+    · have he2 : 2 ≤ e := by have := he (b, e) (by simp); omega
+      rw [powV_eq hb'.1 he2]; simp [kapM, muM, kap, bet]
+  · have hb' : BaseOK b := hb (b, e) (by simp)
+    have hp := powV_nonconst hb'.1 (he (b, e) (by simp))
+    obtain ⟨h1, h2⟩ := fpV_mono (M := f :: M) (by simp) (fun g hg => he g (by simp [hg]))
+      (fun g hg => hb g (by simp [hg]))
+    rw [fpV_cons, mulV_nonconst hp.1 h1, hp.2, h2]
+    simp [kapM, muM, kap, bet]
+
+theorem kapM_ne {M : List (Tree × ℕ)} (hb : ∀ f ∈ M, BaseOK f.1) : kapM M ≠ 0 := by
+  unfold kapM
+  induction M with
+  | nil => simp
+  | cons f M ih =>
+    simp only [List.map_cons, List.prod_cons]
+    exact mul_ne_zero (pow_ne_zero _ (mono_ne (hb f (by simp)).1).1)
+      (ih fun g hg => hb g (by simp [hg]))
+
+theorem muM_ne {M : List (Tree × ℕ)} (hM : M ≠ []) (he : ∀ f ∈ M, f.2 ≠ 0)
+    (hb : ∀ f ∈ M, BaseOK f.1) : muM M ≠ 0 := by
+  rcases M with _ | ⟨⟨b, e⟩, M⟩
+  · exact absurd rfl hM
+  · obtain ⟨a, ha, _⟩ := (hb (b, e) (by simp)).2.1
+    simp only [muM, List.map_cons, List.sum_cons, ne_eq, add_eq_zero, not_and]
+    intro h; rw [ha] at h
+    have := congrArg Multiset.card h
+    simp only [Multiset.card_nsmul, Multiset.card_singleton, mul_one, Multiset.card_zero] at this
+    exact absurd this (he (b, e) (by simp))
+
 end FricasSymbolic.NestedCanon
