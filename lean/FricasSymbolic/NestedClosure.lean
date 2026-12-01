@@ -120,4 +120,117 @@ theorem sortM_id {l : List (Tree × ℚ)} (h : (l.map (·.1)).Pairwise (fun a b 
   exact eq_of_perm_strict (fun a b hab hba => absurd (lt_asymm' hab) (by simp [hba]))
     (sortM_perm l) h1 h2
 
+/-! ## `pfac` on products -/
+
+theorem A4_quor : A4.quor = false := rfl
+theorem A4_linr : A4.linr = true := rfl
+theorem A4_powr : A4.powr = true := rfl
+theorem A4_num : A4.num = true := rfl
+theorem A4_id : A4.id = true := rfl
+
+theorem pfac_num {t : Tree} (h : isNum t = true) : pfac A4 t = some (Tree.val t, []) := by
+  rw [pfac.eq_1, ite_eq_left h]; rfl
+
+/-- An atom is its own factor. -/
+theorem pfac_atom {b : Tree} (hn : isNum b = false) (hm : hd b ≠ "*")
+    (he : ∀ k, intExp b = some k → k < 1) (hs : isSum b = false) :
+    pfac A4 b = some (1, [(b, 1)]) := by
+  rw [pfac.eq_1, ite_false' hn, ite_eq_right (by simpa using hm)]
+  simp only [A4_quor, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Bool.or_false]
+  have hS : pfacSum A4 b = some (1, [(b, 1)]) := by
+    rw [pfacSum.eq_1]; simp [A4_linr, hs]
+  cases hk : intExp b with
+  | none => exact hS
+  | some k =>
+    have := he k hk
+    simp only [decide_eq_true_eq]; rw [ite_eq_right (by omega)]; exact hS
+
+theorem intNode_nat (e : ℕ) : intNode (e : ℤ) = int e := by simp [intNode]
+
+theorem facNode_ge2 (b : Tree) {e : ℕ} (he : 2 ≤ e) :
+    facNode b (e : ℤ) = node (sym "^") [b, int e] := by
+  unfold facNode; rw [ite_eq_right (by omega), arith, intNode_nat]
+
+theorem facNode_one (b : Tree) : facNode b ((1 : ℕ) : ℤ) = b := by simp [facNode]
+
+theorem pfac_facNode {b : Tree} {e : ℕ} (he : 2 ≤ e) (hb : pfac A4 b = some (1, [(b, 1)])) :
+    pfac A4 (facNode b (e : ℤ)) = some (1, [(b, (e : ℤ))]) := by
+  rw [facNode_ge2 b he, pfac.eq_1,
+    ite_false' (isNum_node2 (h := "^") (by decide) b (int e)),
+    ite_eq_right (by rw [show node (sym "^") [b, int e] = arith "^" [b, int e] from rfl,
+      hd_node2 (by decide)]; decide)]
+  simp only [A4_quor, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Bool.or_false]
+  have hi : intExp (arith "^" [b, intNode (e : ℤ)]) = some e := intExp_intNode b e
+  rw [show node (sym "^") [b, int e] = arith "^" [b, intNode e] by rw [intNode_nat]; rfl, hi]
+  simp [arith, kids, first, hb, show (1 : ℤ) ≤ e by omega]
+
+theorem hd_foldl_mul {r : Tree} {rs : List Tree} (h : rs ≠ []) :
+    hd (rs.foldl (fun acc t => arith "*" [acc, t]) r) = "*" := by
+  induction rs generalizing r with
+  | nil => exact absurd rfl h
+  | cons t rs ih =>
+    rw [List.foldl_cons]
+    by_cases h' : rs = []
+    · subst h'; exact hd_node2 (by decide) _ _
+    · exact ih h'
+
+theorem isNum_foldl_mul (r : Tree) {rs : List Tree} (h : rs ≠ []) :
+    isNum (rs.foldl (fun acc t => arith "*" [acc, t]) r) = false := by
+  induction rs generalizing r with
+  | nil => exact absurd rfl h
+  | cons t rs ih =>
+    rw [List.foldl_cons]
+    by_cases h' : rs = []
+    · subst h'; exact isNum_node2 (by decide) _ _
+    · exact ih _ h'
+
+theorem chain_ne {t : Tree} (h : hd t ≠ "*") : chain "*" t = [t] := by
+  unfold chain; split
+  · rw [ite_eq_right (by simpa using h)]
+  · rfl
+
+theorem chain_foldl (r : Tree) (rs : List Tree) :
+    chain "*" (rs.foldl (fun acc t => arith "*" [acc, t]) r) = chain "*" r ++ rs := by
+  induction rs generalizing r with
+  | nil => simp
+  | cons t rs ih =>
+    rw [List.foldl_cons, ih, arith, chain, ite_eq_left (by
+      rw [show node (sym "*") [r, t] = arith "*" [r, t] from rfl, hd_node2 (by decide)]; rfl)]
+    simp
+
+theorem pfacChain_ones {g : Tree → Tree × ℤ} :
+    ∀ {l : List Tree}, (∀ f ∈ l, pfac A4 f = some (1, [g f])) →
+      pfacChain A4 l = some (1, l.map g)
+  | [], _ => by rw [pfacChain.eq_1]; rfl
+  | f :: l, h => by
+    rw [pfacChain.eq_2, h f (by simp), pfacChain_ones (fun x hx => h x (by simp [hx]))]
+    simp
+
+/-- `pfac` of a product built by `mulChain` gives back the numeral and the factors. -/
+theorem pfac_mulChain {c : ℚ} (hc : c ≠ 0) {pl : List Tree} {g : Tree → Tree × ℤ}
+    (h : ∀ f ∈ pl, hd f ≠ "*" ∧ pfac A4 f = some (1, [g f])) :
+    pfac A4 (mulChain c pl) = some (c, pl.map g) := by
+  have hnum : hd (numNode c) ≠ "*" := by
+    unfold hd; rw [ite_eq_left (isNum_numNode c)]; decide
+  unfold mulChain
+  by_cases h1 : c ≠ 1 ∨ pl = []
+  · simp only [h1, ↓reduceIte]
+    by_cases hp : pl = []
+    · subst hp; simp only [List.foldl_nil, List.map_nil]
+      rw [pfac_num (isNum_numNode c), val_numNode]
+    · rw [pfac.eq_1, ite_false' (isNum_foldl_mul _ hp), ite_eq_left (by rw [hd_foldl_mul hp]; rfl),
+        chain_foldl, chain_ne hnum, List.singleton_append]
+      rw [pfacChain.eq_2, pfac_num (isNum_numNode c), val_numNode,
+        pfacChain_ones (fun f hf => (h f hf).2)]
+      simp
+  · simp only [h1, ↓reduceIte]
+    push Not at h1
+    obtain ⟨rfl, hp⟩ := h1
+    obtain ⟨f, rs, rfl⟩ := List.exists_cons_of_ne_nil hp
+    by_cases hr : rs = []
+    · subst hr; simp [(h f (by simp)).2]
+    · rw [pfac.eq_1, ite_false' (isNum_foldl_mul _ hr), ite_eq_left (by rw [hd_foldl_mul hr]; rfl),
+        chain_foldl, chain_ne (h f (by simp)).1, List.singleton_append]
+      rw [pfacChain_ones (fun x hx => (h x (by simpa using hx)).2)]
+
 end FricasSymbolic.NestedClosure
