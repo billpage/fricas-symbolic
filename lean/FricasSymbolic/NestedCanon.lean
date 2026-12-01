@@ -423,4 +423,168 @@ theorem prim_unique {k c0 c : ℚ} {m : Tree} {ts : List (Tree × ℚ)} (hc : c 
     rw [contentOf_eq, hz] at h2; simp at h2
   rw [contentOf_smul k hk c0 m c hc ts, h1, mul_one] at h2; exact h2
 
+/-! ## `rb` is injective on values whose atoms are not variables -/
+
+/-- An atom that `rb` can be read back from: not a variable in disguise. -/
+def PA : Atom → Prop
+  | .inl _ => True
+  | .inr τ => ∀ a, τ ≠ .var a
+
+/-- Every atom of every monomial is `PA`. -/
+def PG (v : V) : Prop := ∀ m ∈ v.support, ∀ a ∈ m, PA a
+
+theorem pg_of_support {u v : V} (h : u.support ⊆ v.support) (hv : PG v) : PG u :=
+  fun m hm => hv m (h hm)
+
+theorem pg_cst (c : ℚ) : PG (cst c) := by
+  intro m hm a ha
+  have := isConst_cst c hm
+  rw [Finset.mem_singleton] at this; subst this; simp at ha
+
+theorem pg_zero : PG 0 := by intro m hm; simp at hm
+
+theorem pg_add {u v : V} (hu : PG u) (hv : PG v) : PG (u + v) := by
+  intro m hm
+  rcases Finset.mem_union.1 (Finsupp.support_add hm) with h | h
+  · exact hu m h
+  · exact hv m h
+
+theorem pg_neg {v : V} (hv : PG v) : PG (-v) := by
+  intro m hm; rw [Finsupp.support_neg] at hm; exact hv m hm
+
+theorem pg_sub {u v : V} (hu : PG u) (hv : PG v) : PG (u - v) := by
+  rw [sub_eq_add_neg]; exact pg_add hu (pg_neg hv)
+
+theorem pg_smul (c : ℚ) {v : V} (hv : PG v) : PG (c • v) :=
+  pg_of_support Finsupp.support_smul hv
+
+theorem pg_single {m : Multiset Atom} {c : ℚ} (h : ∀ a ∈ m, PA a) : PG (Finsupp.single m c) := by
+  intro m' hm'
+  have := Finsupp.support_single_subset hm'
+  rw [Finset.mem_singleton] at this; subst this; exact h
+
+/-- `rb` of a value is a sum, never a variable. -/
+theorem rb_ne_var (v : V) (a : String) : rb v ≠ .var a := by
+  unfold rb
+  cases (v.support.toList.map fun m => Term.mul (.num (v m)) (monoT m)) <;> simp
+
+theorem pg_mono {v : V} (hv : PG v) : ∀ a ∈ (mono v).2, PA a := by
+  unfold mono
+  split_ifs with h
+  · exact hv _ (Finsupp.mem_support_iff.2 (Finsupp.support_eq_singleton.1 h.choose_spec).1)
+  · intro a ha
+    rw [Multiset.mem_singleton] at ha; subst ha
+    exact rb_ne_var _
+
+theorem pg_mulV {u v : V} (hu : PG u) (hv : PG v) : PG (mulV u v) := by
+  unfold mulV
+  split_ifs with h1 h2
+  · exact pg_smul _ hv
+  · exact pg_smul _ hu
+  · refine pg_single fun a ha => ?_
+    rcases Multiset.mem_add.1 ha with ha | ha
+    · exact pg_mono hu a ha
+    · exact pg_mono hv a ha
+
+theorem pg_powV {v : V} (hv : PG v) (k : ℕ) : PG (powV v k) := by
+  unfold powV
+  split_ifs with h0 h1 h2
+  · exact pg_cst _
+  · exact hv
+  · exact pg_cst _
+  · exact pg_single fun a ha => pg_mono hv a (Multiset.mem_of_mem_nsmul ha)
+
+theorem pg_divV {u w : V} (hu : PG u) : PG (divV u w) := by
+  unfold divV
+  split_ifs
+  · exact hu
+  · exact pg_cst _
+  · exact pg_single (by intro a ha; rw [Multiset.mem_singleton] at ha; subst ha; intro b; simp)
+
+theorem pg_zpowV {u : V} (hu : PG u) (n : ℤ) : PG (zpowV n u) := by
+  unfold zpowV
+  split_ifs
+  · exact pg_powV hu _
+  · exact pg_cst _
+  · exact pg_single (by intro a ha; rw [Multiset.mem_singleton] at ha; subst ha; intro b; simp)
+
+theorem foldr_mul_inj : ∀ {l1 l2 : List Term},
+    l1.foldr Term.mul (Term.num 1) = l2.foldr Term.mul (Term.num 1) → l1 = l2
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | a :: l1, b :: l2, h => by
+    simp only [List.foldr_cons, Term.mul.injEq] at h
+    rw [h.1, foldr_mul_inj h.2]
+
+theorem foldr_add_inj : ∀ {l1 l2 : List Term},
+    l1.foldr Term.add (Term.num 0) = l2.foldr Term.add (Term.num 0) → l1 = l2
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | a :: l1, b :: l2, h => by
+    simp only [List.foldr_cons, Term.add.injEq] at h
+    rw [h.1, foldr_add_inj h.2]
+
+theorem atomT_inj {a b : Atom} (ha : PA a) (hb : PA b) (h : atomT a = atomT b) : a = b := by
+  rcases a with a | τ <;> rcases b with b | σ <;> simp only [atomT] at h
+  · rw [Term.var.injEq] at h; rw [h]
+  · exact absurd h.symm (hb a)
+  · exact absurd h (ha b)
+  · rw [h]
+
+theorem map_inj_on {α β : Type*} (f : α → β) (P : α → Prop)
+    (hf : ∀ a b, P a → P b → f a = f b → a = b) :
+    ∀ {l1 l2 : List α}, (∀ a ∈ l1, P a) → (∀ a ∈ l2, P a) → l1.map f = l2.map f → l1 = l2
+  | [], [], _, _, _ => rfl
+  | [], _ :: _, _, _, h => by simp at h
+  | _ :: _, [], _, _, h => by simp at h
+  | a :: l1, b :: l2, h1, h2, h => by
+    simp only [List.map_cons, List.cons.injEq] at h
+    rw [hf a b (h1 a (by simp)) (h2 b (by simp)) h.1,
+      map_inj_on f P hf (fun x hx => h1 x (by simp [hx])) (fun x hx => h2 x (by simp [hx])) h.2]
+
+theorem monoT_inj {m1 m2 : Multiset Atom} (h1 : ∀ a ∈ m1, PA a) (h2 : ∀ a ∈ m2, PA a)
+    (h : monoT m1 = monoT m2) : m1 = m2 := by
+  unfold monoT at h
+  have e := map_inj_on atomT PA (fun a b ha hb => atomT_inj ha hb)
+    (fun a ha => h1 a (Multiset.mem_toList.1 ha)) (fun a ha => h2 a (Multiset.mem_toList.1 ha))
+    (foldr_mul_inj h)
+  rw [← Multiset.coe_toList m1, ← Multiset.coe_toList m2, e]
+
+/-- `rb` is injective on values whose atoms are `PA`. -/
+theorem rb_inj {u v : V} (hu : PG u) (hv : PG v) (h : rb u = rb v) : u = v := by
+  unfold rb at h
+  have e := foldr_add_inj h
+  have key : ∀ (l1 l2 : List (Multiset Atom)), (∀ m ∈ l1, m ∈ u.support) →
+      (∀ m ∈ l2, m ∈ v.support) →
+      l1.map (fun m => Term.mul (.num (u m)) (monoT m))
+        = l2.map (fun m => Term.mul (.num (v m)) (monoT m)) →
+      l1 = l2 ∧ ∀ m ∈ l1, u m = v m := by
+    intro l1
+    induction l1 with
+    | nil => intro l2 _ _ h; cases l2 <;> simp_all
+    | cons m l1 ih =>
+      intro l2 h1 h2 h
+      cases l2 with
+      | nil => simp at h
+      | cons m' l2 =>
+        simp only [List.map_cons, List.cons.injEq, Term.mul.injEq, Term.num.injEq] at h
+        have hm : m = m' := monoT_inj (hu m (h1 m (by simp))) (hv m' (h2 m' (by simp))) h.1.2
+        subst hm
+        obtain ⟨r1, r2⟩ := ih l2 (fun x hx => h1 x (by simp [hx])) (fun x hx => h2 x (by simp [hx])) h.2
+        refine ⟨by rw [r1], ?_⟩
+        intro x hx
+        rcases List.mem_cons.1 hx with rfl | hx
+        · exact h.1.1
+        · exact r2 x hx
+  obtain ⟨l, hl⟩ := key _ _ (fun m hm => Finset.mem_toList.1 hm) (fun m hm => Finset.mem_toList.1 hm) e
+  have hs : u.support = v.support := by
+    ext m; rw [← Finset.mem_toList, ← Finset.mem_toList, l]
+  ext m
+  by_cases hm : m ∈ u.support
+  · exact hl m (Finset.mem_toList.2 hm)
+  · have hm' : m ∉ v.support := hs ▸ hm
+    rw [Finsupp.notMem_support_iff.1 hm, Finsupp.notMem_support_iff.1 hm']
+
 end FricasSymbolic.NestedCanon
