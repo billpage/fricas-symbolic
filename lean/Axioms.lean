@@ -111,3 +111,5 @@ import FricasSymbolic
 #print axioms FricasSymbolic.NestedSound.sound4
 #print axioms FricasSymbolic.NestedSound.nf_sound
 #print axioms FricasSymbolic.NestedSound.nf_eq_imp
+#print axioms FricasSymbolic.NestedCanon.nf_soundV
+#print axioms FricasSymbolic.NestedCanon.nf_rdV_eq
