@@ -1,56 +1,56 @@
 status: ok
 variant: release, output: 1d
-script: /home/wspage/fricas-work/host-runs/20261211-222839-tut-rename-walkthrough2/20261211-222839-tut-rename-walkthrough2.input
+script: /home/wspage/fricas-work/host-runs/20261212-103446-tut-0017-walkthrough/20261212-103446-tut-0017-walkthrough.input
 ---
-)lib )dir /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile
+)lib )dir /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile
 
    SymbolicTermOrder is now explicitly exposed in frame initial 
    SymbolicTermOrder will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMORD.NRLIB/SYMORD
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMORD.NRLIB/SYMORD
    SymbolicNumeral is now explicitly exposed in frame initial 
    SymbolicNumeral will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMNUM.NRLIB/SYMNUM
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMNUM.NRLIB/SYMNUM
    SymbolicAxiomGroups is now explicitly exposed in frame initial 
    SymbolicAxiomGroups will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMGRP.NRLIB/SYMGRP
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMGRP.NRLIB/SYMGRP
    SymbolicExpression is now explicitly exposed in frame initial 
    SymbolicExpression will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMEXPR.NRLIB/SYMEXPR
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMEXPR.NRLIB/SYMEXPR
    SymbolicEvaluation is now explicitly exposed in frame initial 
    SymbolicEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMEVAL.NRLIB/SYMEVAL
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMEVAL.NRLIB/SYMEVAL
    Symbolic is now explicitly exposed in frame initial 
    Symbolic will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMB.NRLIB/SYMB
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMB.NRLIB/SYMB
    InputFormEvaluation is now explicitly exposed in frame initial 
    InputFormEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/INFEVAL.NRLIB/INFEVAL
-)lib )dir /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/INFEVAL.NRLIB/INFEVAL
+)lib )dir /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile
 
    SymbolicTermOrder is already explicitly exposed in frame initial 
    SymbolicTermOrder will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMORD.NRLIB/SYMORD
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMORD.NRLIB/SYMORD
    SymbolicNumeral is already explicitly exposed in frame initial 
    SymbolicNumeral will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMNUM.NRLIB/SYMNUM
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMNUM.NRLIB/SYMNUM
    SymbolicAxiomGroups is already explicitly exposed in frame initial 
    SymbolicAxiomGroups will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMGRP.NRLIB/SYMGRP
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMGRP.NRLIB/SYMGRP
    SymbolicExpression is already explicitly exposed in frame initial 
    SymbolicExpression will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMEXPR.NRLIB/SYMEXPR
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMEXPR.NRLIB/SYMEXPR
    SymbolicEvaluation is already explicitly exposed in frame initial 
    SymbolicEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMEVAL.NRLIB/SYMEVAL
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMEVAL.NRLIB/SYMEVAL
    Symbolic is already explicitly exposed in frame initial 
    Symbolic will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/SYMB.NRLIB/SYMB
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/SYMB.NRLIB/SYMB
    InputFormEvaluation is already explicitly exposed in frame initial 
    InputFormEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261211-222823-tut-rename-compile/INFEVAL.NRLIB/INFEVAL
-)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/f342a949102c4e3c48e6704ec1f44d2dc29b16e9/docs/tutorial/tutorial.input && sha256sum s.input
+      /home/fricas/work/runs/ASUS-20261212-103436-tut-0017-compile/INFEVAL.NRLIB/INFEVAL
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/a5ae864cbdfe24eb67cad5156ac049937a2187b0/docs/tutorial/tutorial.input && sha256sum s.input
 
-1c8bbb2f2c1a1fbf7940b281606bd6fe3db316df52ae666db510ff1586dfc74b  s.input
+71f2f3d28e3242c6bea169be2aae0a2d8564db61c55339f29e60c7591661e86a  s.input
 )read s.input
 
 -- Interpreter transcript behind docs/tutorial/tutorial.md.
@@ -1199,32 +1199,63 @@ v
 
    Type: Symbolic(Integer,[polynomial])
 
--- ==== sum-division
+-- ==== removable
 )clear all
 
    All user variables and function definitions have been cleared.
-x : SymbolicExpression(Integer, [basic]) := 'x
+SE ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+x : SE := 'x
 
 x
 
    Type: SymbolicExpression(Integer,[basic])
-sum(x^2, 'x=1..3)
-
-   >> Error detected within library code:
-   catdef: division by zero
-
-   Continuing to read the file...
-
-y : Expression Integer := 'y
+y : SE := 'y
 
 y
 
-   Type: Expression(Integer)
-sum(y^2, 'y=1..3)
+   Type: SymbolicExpression(Integer,[basic])
+n : SE := 'n
+
+n
+
+   Type: SymbolicExpression(Integer,[basic])
+t := (x^2-1)/(x-1)
+
+(x^2-1)/(x-1)
+
+   Type: SymbolicExpression(Integer,[basic])
+eval(t, x = y)
+
+(y^2-1)/(y-1)
+
+   Type: SymbolicExpression(Integer,[basic])
+eval(t, x = 1)
+
+2
+
+   Type: SymbolicExpression(Integer,[basic])
+g := sum(x^2, 'x)
+
+(x-1)^2*((1/6+1/2*(x-1)+1/3*((x-1)*(x-1)))/(x-1))
+
+   Type: SymbolicExpression(Integer,[basic])
+sum(x^2, 'x=1..3)
 
 14
 
-   Type: Expression(Integer)
+   Type: SymbolicExpression(Integer,[basic])
+s := sum(x^2, 'x=1..n)
+
+(1+n-1)^2*((1/6+1/2*(1+n-1)+1/3*((1+n-1)*(1+n-1)))/(1+n-1))
+
+   Type: SymbolicExpression(Integer,[basic])
+zero?(s - n*(n+1)*(2*n+1)/6)
+
+true
+
+   Type: Boolean
 
 -- ==== admissibility
 )clear all
