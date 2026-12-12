@@ -1,7 +1,7 @@
 # fricas-symbolic: build and test against an installed FriCAS (1.4.0 or later).
 #
 #   make check        compile each package and run its unit tests
-#   make check-gsexpr / make check-symterm   one package only
+#   make check-symexpr / make check-symbolic   one package only
 #   make tutorial     run docs/tutorial/tutorial.input; the log is build/tutorial/run.log
 #   make tutorial-md  regenerate docs/tutorial/tutorial.md from its template and transcripts
 #   make tutorial-md-check   fail if tutorial.md is out of date (needs no FriCAS)
@@ -18,9 +18,9 @@ FRICAS ?= fricas
 BUILD  := build
 TOP    := $(CURDIR)
 
-.PHONY: check check-gsexpr check-symterm tutorial tutorial-md tutorial-md-check lint clean
+.PHONY: check check-symexpr check-symbolic tutorial tutorial-md tutorial-md-check lint clean
 
-check: check-gsexpr check-symterm
+check: check-symexpr check-symbolic
 
 # $(1) = name, $(2) = spad files (compiled in order), $(3) = test file
 define fricas_check
@@ -31,19 +31,19 @@ define fricas_check
 	python3 tools/check_summary.py $(BUILD)/$(1)/run.log
 endef
 
-check-gsexpr:
-	$(call fricas_check,gsexpr,src/algebra/gsexpr.spad,src/input/gsexpr.input)
+check-symexpr:
+	$(call fricas_check,symexpr,src/algebra/symexpr.spad,src/input/symexpr.input)
 
-check-symterm:
-	$(call fricas_check,symterm,src/algebra/gsexpr.spad src/algebra/symterm.spad,src/input/symterm.input)
+check-symbolic:
+	$(call fricas_check,symbolic,src/algebra/symexpr.spad src/algebra/symbolic.spad,src/input/symbolic.input)
 
 
 # The tutorial is a walk-through, not a test: it is judged by reading the log.
 # Five library errors are intended (docs/tutorial/tutorial.md, use cases 7 and 9).
 tutorial:
 	rm -rf $(BUILD)/tutorial && mkdir -p $(BUILD)/tutorial
-	( printf ')compile %s\n' $(TOP)/src/algebra/gsexpr.spad; \
-	  printf ')compile %s\n' $(TOP)/src/algebra/symterm.spad; \
+	( printf ')compile %s\n' $(TOP)/src/algebra/symexpr.spad; \
+	  printf ')compile %s\n' $(TOP)/src/algebra/symbolic.spad; \
 	  printf ')read %s\n)quit\n' $(TOP)/docs/tutorial/tutorial.input ) > $(BUILD)/tutorial/run.input
 	cd $(BUILD)/tutorial && $(FRICAS) -nosman < run.input > run.log 2>&1 || true
 	@echo "log: $(BUILD)/tutorial/run.log"

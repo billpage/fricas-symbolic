@@ -1,22 +1,22 @@
-)abbrev domain SYMTERM SymbolicTerm
+)abbrev domain SYMB Symbolic
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
 ++ Design (II) of the fricas-symbolic specification (docs/spec/sexpr-spec.md,
-++ sections 3.2 and 3.4; decisions 0008 and 0009): SymbolicTerm(R, A) is the
+++ sections 3.2 and 3.4; decisions 0008 and 0009): Symbolic(R, A) is the
 ++ algebra of terms modulo the axiom groups A.  Every element is kept in the
 ++ normal form of A, and two elements are equal exactly when their normal
 ++ forms are identical, so equality is equality modulo A (no evaluation).
-++ The normal forms are those of GeneralSymbolicExpression(R, A), which uses
+++ The normal forms are those of SymbolicExpression(R, A), which uses
 ++ the same groups as presentation axioms.  With A empty no rewriting takes
 ++ place.  No algebraic category is claimed: with the groups implemented so
 ++ far the ring laws do not hold modulo A.
-SymbolicTerm(R, A) : Exports == Implementation where
-  -- the same requirements as GeneralSymbolicExpression (gsexpr.spad)
+Symbolic(R, A) : Exports == Implementation where
+  -- the same requirements as SymbolicExpression (symexpr.spad)
   R : Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
            RetractableTo Integer, ConvertibleTo InputForm)
   A : List Symbol
-  G  ==> GeneralSymbolicExpression(R, A)
+  G  ==> SymbolicExpression(R, A)
   E  ==> Expression R
   RN ==> Fraction Integer
 
@@ -75,9 +75,10 @@ SymbolicTerm(R, A) : Exports == Implementation where
     rp(x : %) : G == x pretend G
     pr(g : G) : % == g pretend %
 
-    -- admissibility of A (spec 3.4, decision 0009), at instantiation
+    -- admissibility and spelling of A (spec 3.4, decisions 0009, 0016), at
+    -- instantiation
     IMPL ==> ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
-    checkGroups("SymbolicTerm", A, IMPL)$SymbolicAxiomGroups
+    checkGroups("Symbolic", A, IMPL)$SymbolicAxiomGroups
 
     -- equality modulo A: identity of normal forms
     x = y == (form(rp x)$G = form(rp y)$G)@Boolean
@@ -109,23 +110,23 @@ SymbolicTerm(R, A) : Exports == Implementation where
     convert(f : InputForm) : % ==
         pr evalForm(f, (s : Symbol) : G +-> s::G)$InputFormEvaluation(G)
 
-)abbrev package SYMTF2 SymbolicTermFunctions2
+)abbrev package SYMEVAL SymbolicEvaluation
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
-++ The bridge of decision 0011: SymbolicTerm(R, A) is the free algebra over
+++ The bridge of decision 0011: Symbolic(R, A) is the free algebra over
 ++ the symbols in the variety of algebras satisfying A, so every map phi of
 ++ the symbols into a ring D satisfying A extends to exactly one
 ++ homomorphism eval(., phi) into D.  The package refuses, when it is
 ++ instantiated, a D that lacks the category asserting the axioms of a
 ++ group in A: commutativity, linear, powers and ring need a commutative
 ++ ring, quotients and field a field, and numerals Fraction Integer in D.
-SymbolicTermFunctions2(R, A, D) : Exports == Implementation where
+SymbolicEvaluation(R, A, D) : Exports == Implementation where
   R : Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
            RetractableTo Integer, ConvertibleTo InputForm)
   A : List Symbol
   D : Ring
-  ST ==> SymbolicTerm(R, A)
+  ST ==> Symbolic(R, A)
   Exports ==> with
     eval : (ST, Symbol -> D) -> D
       ++ eval(t, phi) is the image of t under the homomorphism extending
@@ -135,10 +136,10 @@ SymbolicTermFunctions2(R, A, D) : Exports == Implementation where
       ++ eval(t, phi, psi) is the same, with operators other than the
       ++ arithmetic applied by psi.
   Implementation ==> add
-    who ==> "SymbolicTermFunctions2"
+    who ==> "SymbolicEvaluation"
     needs(g : Symbol, what : String) : Void ==
         error concat([who, ": axiom group ", string g, " needs ", what])
-    for g in A repeat
+    for g in expand(A)$SymbolicAxiomGroups repeat
         if member?(g, ['commutativity, 'linear, 'powers, 'ring]) and not (D has CommutativeRing) then
             needs(g, "a commutative ring D")
         if member?(g, ['quotients, 'field]) and not (D has Field) then
