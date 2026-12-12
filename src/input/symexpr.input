@@ -454,4 +454,38 @@ xftestEquals("unparse(form(0*x))", "_"0_"")
 z : SymbolicExpression(Integer, [identities, annihilation, numerals, associativity, commutativity, powers]) := 'z
 testEquals("unparse(form(0*z))", "_"0_"")
 
+testcase "eval is a function of the element (spec 3.3, Sub; decision 0017)"
+(x, y, n) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y; n := 'n
+-- a removable singularity of the written form: the value is substituted
+testTrue("(eval((x^2-1)/(x-1), x = 1) = 2)@Boolean")
+testEquals("unparse(form(eval((x^2-1)/(x-1), x = 1)))", "_"2_"")
+testTrue("(eval(x/x, x = 0) = 1)@Boolean")
+testTrue("(eval(x*(1/x), x = 0) = 1)@Boolean")
+testTrue("(eval(y*(x^2-1)/(x-1), x = 1) = 2*y)@Boolean")
+testTrue("(eval(x^2*x^(-1), x = 0) = 0)@Boolean")
+testTrue("check(eval(y*(x^2-1)/(x-1), x = 1))")
+-- equal elements have equal images
+testTrue("(eval((x^2-1)/(x-1), x = 1) = eval(x+1, x = 1))@Boolean")
+-- where every node stays defined, the written form is kept
+testEquals("unparse(form(eval((x^2-1)/(x-1), x = y)))", "_"(y^2-1)/(y-1)_"")
+testEquals("unparse(form(eval((x^2-1)/(x-1), x = 2)))", "_"3_"")
+testEquals("unparse(form(eval((x+1)^2, x = y+1)))", "_"(y+1+1)^2_"")
+-- sums whose antidifference has a removable singularity at the lower bound
+testTrue("(sum(x^2, 'x=1..3) = 14)@Boolean")
+testTrue("(sum(x^3, 'x=1..3) = 36)@Boolean")
+testTrue("(sum(x*x, 'x=1..3) = 14)@Boolean")
+testTrue("(sum(x^2, 'x=0..3) = 14)@Boolean")
+testTrue("zero?(sum(x^2, 'x=1..n) - n*(n+1)*(2*n+1)/6)")
+testTrue("check(sum(x^2, 'x=1..n))")
+u : SymbolicExpression(Integer, [identities]) := 'u
+testTrue("(sum(u^2, 'u=1..3) = 14)@Boolean")
+v : SymbolicExpression(Integer, [polynomial]) := 'v
+testTrue("(sum(v^2, 'v=1..3) = 14)@Boolean")
+-- a pole is still an error, as in Expression Integer
+testLibraryError("eval(1/(x-1), x = 1)")
+testLibraryError("eval(y/(x^2-1), x = 1)")
+xftestTrue("(eval((x^2-1)/(x-1), x = 1) = 3)@Boolean")
+xftestEquals("unparse(form(eval((x^2-1)/(x-1), x = y)))", "_"y+1_"")
+
 statistics()

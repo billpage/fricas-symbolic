@@ -45,3 +45,4 @@ What this commits the package to, and what it rules out.
 | [0014](0014-equality-on-defined-terms.md) | Equality modulo the axioms is taken on defined terms | Accepted, 2026-11-28 |
 | [0015](0015-primitive-sum-atoms.md) | Sum factors are primitive, and a negative product is a negated product | Accepted, 2026-11-29 |
 | [0016](0016-one-name-per-domain.md) | Names for the first release: `Symbolic(R, A)`, `SymbolicExpression(R, A)`, presets, and one spelling for each axiom set | Accepted, 2026-12-11 |
+| [0017](0017-eval-is-a-function-of-the-element.md) | `eval` is a function of the element: substitute into the value when the written form becomes undefined | Accepted, 2026-12-12 |

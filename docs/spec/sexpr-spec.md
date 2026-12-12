@@ -152,6 +152,12 @@ Note that **(I) needs only (S) and (T), not (CR)**. Equality comes from the valu
 - *Structural* (`isPlus`, `isTimes`, `isPower`, the kernel of an operator node) read the form, for G4. The `FunctionSpace` contract only asks for a valid decomposition: $`\mathrm{isPlus}(p) = [p_1,\ldots,p_k] \Rightarrow \sum \mathrm{val}(p_i) = \mathrm{val}(p)`$. This holds because each $`p_i`$ is a subterm with value $`[\![p_i]\!]`$.
 - Each node answers only the question matching its written shape; constants and results of library algorithms answer like their value. (Without this restriction, the 2026-11-25 prototype runs showed the integrator taking wrong paths.)
 
+**Substitution (Sub)** (decision [0017](../decisions/0017-eval-is-a-function-of-the-element.md)). Let $`\sigma`$ substitute elements $`(t_i, v_i)`$ for symbols $`x_i`$, and write $`\sigma_E`$ for the substitution $`x_i \mapsto v_i`$ in $`E`$. Then
+```math
+\mathrm{eval}\big((t, v), \sigma\big) = \begin{cases} \big(\mathrm{nf}_A(t\sigma),\ v\sigma_E\big) & \text{if every node of } t\sigma \text{ is defined (Section 2.5)},\\ \big(\mathrm{nf}_A(\mathrm{form}(v\sigma_E)),\ v\sigma_E\big) & \text{otherwise,} \end{cases}
+```
+where $`t\sigma`$ replaces each $`x_i`$ by $`t_i`$ and is rebuilt node by node through the operations, and $`\mathrm{form}`$ is the conversion $`E \to P_A`$ below. If $`v\sigma_E`$ is undefined in $`E`$ (a pole), so is $`\mathrm{eval}`$, as in $`E`$. In both cases the value is $`v\sigma_E`$: in the first because each rebuilt node keeps (Val) (Proposition 2), and evaluating a term node by node agrees with substituting into its value wherever every node is defined. So (Val) holds, and $`\mathrm{eval}`$ respects $`\equiv`$: equal elements have equal images. The written substitution alone does not: $`(x^2-1)/(x-1) \equiv x+1`$, but $`t\sigma`$ for $`x \mapsto 1`$ divides by zero. Such forms arise from library algorithms as well as from users: the antidifference that `sum` builds for $`x^2`$ has the form $`(x-1)^2\cdot\big(\tfrac16+\tfrac12(x-1)+\tfrac13(x-1)^2\big)/(x-1)`$, which a definite sum from $`1`$ evaluates at $`x = 1`$. Substitution for a kernel that is not a symbol always uses the second case.
+
 **Root-collapsing rules.** If every rule's right side is a variable of its left side, a numeral, or $`-x`$, then normalising a new node never restructures its children. Each node can therefore store its children together with their values, and no re-evaluation of subterms is needed. All the rules in $`A_P`$ (§4.1) have this property.
 
 **Conversions:**
