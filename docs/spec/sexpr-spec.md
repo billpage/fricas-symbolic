@@ -1,6 +1,6 @@
 # Symbolic expressions in FriCAS: goals, mathematical specification and axiom selection
 
-*Draft for review, 2026-11-25; names as decided in [0016](../decisions/0016-one-name-per-domain.md) (2026-12-11). Supersedes the informal design notes [`docs/notes/2026-11-24-design-review.md`](../notes/2026-11-24-design-review.md) and [`docs/notes/2026-11-25-q2-functionspace.md`](../notes/2026-11-25-q2-functionspace.md) wherever they differ. The implementation is to follow this document; a change of design is a change to this document first.*
+*Draft for review, 2026-11-25, revised to 2026-12-12; names as decided in [0016](../decisions/0016-one-name-per-domain.md) (2026-12-11). Supersedes the informal design notes [`docs/notes/2026-11-24-design-review.md`](../notes/2026-11-24-design-review.md) and [`docs/notes/2026-11-25-q2-functionspace.md`](../notes/2026-11-25-q2-functionspace.md) wherever they differ. The implementation is to follow this document; a change of design is a change to this document first.*
 
 ## 0. Notation
 
@@ -439,16 +439,16 @@ The same pairs with $`\cdot`$, $`1`$ and Ann are joined in the same way. Inv rew
 4. ~~Formal verification: start with Lean for $`A_P`$ (V5-I)?~~ Decided: yes, in a separate conversation (Bill, 2026-11-26); the [plan](../plans/lean-presentation-axioms.md) was revised the same day to cover the ladder and the bridge.
 5. ~~Clean-up of `Symbolic(R, A)` for (II)~~ Hidden rewrites done (decision 0007); AC strategy decided: canonical forms of free algebras, the ladder of §3.4 (decision 0008).
 
-## 8. Implementation status (2026-11-25)
+## 8. Implementation status (2026-12-12)
 
-The runs named below were made on the project's FriCAS server before this repository had CI; `make check` (see the README) reproduces them.
-
-| Item | Branch / run | Result |
-|---|---|---|
-| `GeneralSymbolicExpression(R, A)` with `A` any subset of `[identities, annihilation, involutions, numerals]`; `check` (V1); display from the tree | commit `f634bde`; run `ASUS-20261125-163109-sympair-axioms-recorded2` | 55 tests: 0 unexpected failures, 8 expected failures, 0 unexpected passes |
-| `sum(x, 'x=1..10)` with $`A_P`$ | same | form `55` |
-| `GeneralSymbolicExpression(Integer, [identities])` keeps `1+2`, `0*x`, `-(-x)` (G3) | same | as specified |
-| Doubles: coefficient on either side (§4.2) | commit `b4dff36`; run `ASUS-20261125-163304-sexpr-doubles-recorded` | `2*x+3*x` → `5*x`; 53 tests, 0 unexpected failures |
+| Item | State |
+|---|---|
+| `SymbolicExpression(R, A)`, design (I), §3.3 | every axiom group and preset of §3.4; (Val), (Disp) and (Sub) hold in the tests; `R` may be `Float` or `DoubleFloat` (decision 0010) |
+| `Symbolic(R, A)`, design (II), §3.2 | every rung of the ladder; `eval` into a ring satisfying $`A`$ by `SymbolicEvaluation`, and read-back from forms (decision 0011) |
+| Tests | `make check`: `symexpr.input` 236 tests and `symbolic.input` 407 tests, 0 unexpected failures or passes. CI runs them on every pull request with the official FriCAS 1.4.0 release binary |
+| FriCAS versions | 1.4.0 (release) and a development build of upstream master at `f6c146ab` (2026-11-05); Linux |
+| Proofs | the Lean 4 / Mathlib development in `lean/`; `lean/README.md` lists what is proved. No CI job builds it |
+| Known problems | none (tutorial §7) |
 
 Display (§5.4) needed explicit parentheses for two reasons. First, FriCAS 1.4.0's 1-D formatter prints `a-(b+c)` as `a-b+c` (run `ASUS-20261125-163021-format1d-minus-paren`); 2-D output is correct. Second, `OutputForm`'s unary minus cancels `-(-a)`, which would hide the written form in `GeneralSymbolicExpression(R, [identities])`.
 

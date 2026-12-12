@@ -1,37 +1,15 @@
--- The requirements on R (also those of SymbolicNumeral and Symbolic) and
--- the exports of SymbolicExpression.
--- Pattern matching is exported over Integer and over Float as R allows,
--- as in Expression R (decision 0010).
+-- The requirements on R, shared by SymbolicNumeral and SymbolicExpression
+-- (and restated by Symbolic in symbolic.spad).
 SYMEXPRRING ==> Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
                     RetractableTo Integer, ConvertibleTo InputForm)
-SYMEXPRCAT ==> Join(AlgebraicallyClosedFunctionSpace R,
-                 TranscendentalFunctionCategory, PrimitiveFunctionCategory,
-                 CombinatorialOpsCategory, ConvertibleTo InputForm) with
-  if R has PatternMatchable Integer and R has ConvertibleTo Pattern Integer then
-    PatternMatchable Integer
-    ConvertibleTo Pattern Integer
-  if R has PatternMatchable Float and R has ConvertibleTo Pattern Float then
-    PatternMatchable Float
-    ConvertibleTo Pattern Float
-  value : % -> Expression R
-    ++ value(x) is the element of Expression R that x denotes.
-  form : % -> InputForm
-    ++ form(x) is the written form of x.
-  coerce : Expression R -> %
-    ++ coerce(e) takes e with its own form (built structurally,
-    ++ without calling the interpreter).
-  check : % -> Boolean
-    ++ check(x) tests the invariant of the specification: the written
-    ++ form of x, evaluated structurally in Expression R, equals the
-    ++ value of x.
 
 )abbrev package SYMORD SymbolicTermOrder
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
 ++ The structural term order of the fricas-symbolic specification
-++ (docs/spec/sexpr-spec.md, section 3.5): a strict total order on terms,
-++ i.e. InputForm trees, used to sort the operands of commutative
+++ (section 3.5): a strict total order on terms, that is on InputForm
+++ trees, used to sort the operands of commutative
 ++ operators in canonical forms.  Exact numerals (integers, quotients of
 ++ integers and their negations) come first, ordered by value with ties
 ++ broken by shape; then float numerals (float literals, float atoms and
@@ -379,8 +357,7 @@ SymbolicNumeral(R : SYMEXPRRING) : Exports == Implementation where
 ++ Author: Bill Page, Claude
 ++ Date Created: 25 November 2026
 ++ Description:
-++ Design (I) in the specification docs/spec/sexpr-spec.md of
-++ fricas-symbolic: SymbolicExpression(R, A) is a presentation of
+++ Design (I) in the specification of fricas-symbolic: SymbolicExpression(R, A) is a presentation of
 ++ Expression R.  A lists the axiom groups applied when a node is built
 ++ (spec section 3.4), or presets of them: SymbolicExpression(R, [basic])
 ++ applies the presentation axioms of spec section 4.1 (identities,
@@ -414,7 +391,28 @@ SymbolicExpression(R, A) : Exports == Implementation where
   POW  ==> Record(val : %, exponent : Integer)
   POWE ==> Record(val : E, exponent : Integer)
 
-  Exports ==> SYMEXPRCAT
+  -- Pattern matching is exported over Integer and over Float as R allows,
+  -- as in Expression R (decision 0010).
+  Exports ==> Join(AlgebraicallyClosedFunctionSpace R,
+                   TranscendentalFunctionCategory, PrimitiveFunctionCategory,
+                   CombinatorialOpsCategory, ConvertibleTo InputForm) with
+    if R has PatternMatchable Integer and R has ConvertibleTo Pattern Integer then
+      PatternMatchable Integer
+      ConvertibleTo Pattern Integer
+    if R has PatternMatchable Float and R has ConvertibleTo Pattern Float then
+      PatternMatchable Float
+      ConvertibleTo Pattern Float
+    value : % -> Expression R
+      ++ value(x) is the element of Expression R that x denotes.
+    form : % -> InputForm
+      ++ form(x) is the written form of x.
+    coerce : Expression R -> %
+      ++ coerce(e) takes e with its own form (built structurally,
+      ++ without calling the interpreter).
+    check : % -> Boolean
+      ++ check(x) tests the invariant of the specification: the written
+      ++ form of x, evaluated structurally in Expression R, equals the
+      ++ value of x.
 
   Implementation ==> add
     -- admissibility and spelling of A (spec 3.4, decisions 0009, 0016), at
