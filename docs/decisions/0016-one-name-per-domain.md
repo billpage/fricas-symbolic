@@ -1,8 +1,8 @@
 # 0016. Names for the first release: `Symbolic(R, A)`, `SymbolicExpression(R, A)`, presets, and one spelling for each axiom set
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
-- Decided by: Bill Page, 2026-12-11, for the names `Symbolic`, `SymbolicExpression` and `SymbolicEvaluation`, and for warnings on redundant groups; the name of the first preset is open (question 1)
+- Decided by: Bill Page, 2026-12-11: the names `Symbolic`, `SymbolicExpression` and `SymbolicEvaluation`, the preset name `basic`, warnings on redundant groups, and that the code follows the spec for `powers` (finding below)
 - Spec: §3.2 and §3.3 (names), §3.4 (axiom groups, admissible sets), §5; amends decisions [0006](0006-name.md), [0007](0007-symbolic-hidden-rewrites.md), [0009](0009-symbolic-term-groups.md) and [0011](0011-bridge-by-evaluation.md)
 
 ## Context
@@ -13,7 +13,7 @@ Before a first release the package should have short, consistent names, and no h
 2. **The names.** `GeneralSymbolicExpression` is long, and "General" suggests a more general version of a simpler domain, which after (1) need not exist. `SymbolicTerm` is accurate but longer than it needs to be beside `SymbolicExpression`. `SymbolicTermFunctions2` does not follow FriCAS's meaning of `…Functions2` (question 3 of the first draft of this record).
 3. **Spellings.** FriCAS identifies a domain by its arguments as written, so `[identities, numerals]` and `[numerals, identities]` are two domains that do not interoperate, though they have the same axioms. A long list such as $`A_P`$ is also tedious to write and to read in every `Type:` line.
 
-Bill proposed (2026-11-30) renaming the domain of design (I) to `SymbolicExpression`, and adding names in the axiom list for well-behaved collections of groups. On 2026-12-11 he chose `Symbolic` for design (II), `SymbolicEvaluation` for the bridge package, and a warning, not an error, for redundant groups.
+Bill proposed (2026-11-30) renaming the domain of design (I) to `SymbolicExpression`, and adding names in the axiom list for well-behaved collections of groups. On 2026-12-11 he chose `Symbolic` for design (II), `SymbolicEvaluation` for the bridge package, `basic` for the preset of $`A_P`$ (`presentation` was unclear without explanation), and a warning, not an error, for redundant groups.
 
 ## Checks (FriCAS 1.4.0, release, 2026-12-11)
 
@@ -23,7 +23,7 @@ Bill proposed (2026-11-30) renaming the domain of design (I) to `SymbolicExpress
 - **Presets in a `List Symbol` work.** A toy domain with the presets and the spelling rule below (`preset-warning-toy`; earlier `sexpr-rename-preset-toy1`, `-toy2`, `-toy4`):
   - `[basic]`, `[polynomial]` and `[rational]` expand to their groups; `[basic]` and `['basic]` are the same domain and print as `[basic]`.
   - `[polynomial, rational]` is rejected with "write the axiom groups as [rational]", the groups of `polynomial` written out with "… as [polynomial]", and `[associativity, basic]` with "… as [basic,associativity]".
-  - `[basic, polynomial]` prints "warning: annihilation is redundant with linear or powers" and is created; `[basic, rational]` prints that and "involutions is redundant with linear and quotients". A second use of the same domain prints nothing: the check runs once, when the domain is instantiated.
+  - `[basic, polynomial]` prints "warning: annihilation is redundant with linear or powers" (the toy's wording, before the finding below was decided) and is created; `[basic, rational]` prints that and "involutions is redundant with linear and quotients". A second use of the same domain prints nothing: the check runs once, when the domain is instantiated.
   - As for group names today, a user variable named like a preset breaks the unquoted form ("Cannot convert … List(Polynomial(Integer)) to List(Symbol)"); the quoted form still works.
 - **Which groups are redundant** (`redundancy-probe`, `main` at `73bb9b7`). 215 terms: 15 chosen ones (`0*x`, `x*0`, `-(-x)`, `1/(1/x)`, `1/(1/(x+y))`, `(x+y)/(1/(x+y))`, …) and 200 random ones of depth 2 to 4 over `x`, `y`, `sin(x)` and the numerals $`0, \pm1, 2`$, with no division by a term that can be zero. Each is read into `SymbolicTerm(Integer, B)` and into $`B`$ plus one group, and the forms are compared. Number of terms whose forms differ:
 
@@ -38,13 +38,13 @@ Bill proposed (2026-11-30) renaming the domain of design (I) to `SymbolicExpress
   | `linear`, `powers`, `ring` | 0 | 55 (`1/(1/x)`) |
   | `linear`, `powers`, `quotients`, `ring`, `field` | 0 | 0 |
 
-  For `linear` and `quotients` this follows from the rules (spec §3.4): `linear` contains $`0\cdot x \to 0`$ and gives $`-(-x) = (-1)\cdot((-1)\cdot x) = x`$, and `quotients` gives $`1/(1/x) = (x^{-1})^{-1} = x`$. For `powers` it does not: see the finding below.
+  For `linear` and `quotients` this follows from the rules (spec §3.4): `linear` contains $`0\cdot x \to 0`$ and gives $`-(-x) = (-1)\cdot((-1)\cdot x) = x`$, and `quotients` gives $`1/(1/x) = (x^{-1})^{-1} = x`$. The zeros in the `annihilation` column for `powers` and for `powers`, `quotients` come from a defect of the code: see the finding below. Once it is fixed those two rows differ.
 
 ## Finding: `powers` collapses $`0\cdot x`$ without `annihilation`
 
 Under `[commutativity, associativity, identities, numerals, powers]`, `0*x`, `x*0`, `0*x*y` and `(0*x)^2` all have the form `0`, and so does `0*x` with `quotients` added (`powers-annihilation-check`). No rule of `powers` or `quotients` in spec §3.4 rewrites $`0\cdot x`$, and the Lean plan (§5.6) takes the free algebra of M4 to be $`\mathbb{Q} \times`$ power products, where $`0\cdot x \neq 0`$, and excludes `annihilation` from M4 and M5 because it "changes the free algebra". So for these two rungs the Spad normaliser identifies more than $`=_A`$, and (N1) fails: $`N_A(0\cdot x) = 0`$ but $`0\cdot x \neq_A 0`$. Values are unaffected, since $`0\cdot x`$ and $`0`$ have the same value. The flat theorems R3/R6 for M4 and M5 are about the free algebra, not the Spad code, so no proved theorem is wrong.
 
-This is a defect on `main`, independent of the names. It is left to a decision of its own (0017): either `powers` gets the rule $`0\cdot x \to 0`$ in the spec and Lean (then `annihilation` is redundant with `powers` by the rules), or the normaliser keeps $`0\cdot x`$ under `powers` without `annihilation`. Until then the warning below names `powers` only as the code behaves.
+This is a defect on `main`, independent of the names. **Decided (Bill, 2026-12-11): the code follows the current spec.** `powers` alone does not contain $`0\cdot x \to 0`$; that rule belongs to `annihilation` and `linear`. The spec and Lean are unchanged, and the fix is a code change with its own tests, on a branch of its own.
 
 ## Options
 
@@ -74,7 +74,7 @@ The pair reads as the spec's two equalities: `Symbolic(R, A)` is equality modulo
 
 | Preset | Groups | Rung |
 |---|---|---|
-| `basic` (question 1) | `identities`, `annihilation`, `involutions`, `numerals` | $`A_P`$ (§4.1): remove identity elements, zero factors, double negations and reciprocals, and evaluate numerals; nothing is reordered |
+| `basic` | `identities`, `annihilation`, `involutions`, `numerals` | $`A_P`$ (§4.1): remove identity elements, zero factors, double negations and reciprocals, and evaluate numerals; nothing is reordered |
 | `polynomial` | `identities`, `numerals`, `associativity`, `commutativity`, `linear`, `powers`, `ring` | Ring: the axioms of a commutative ring with numerals |
 | `rational` | those of `polynomial`, and `quotients`, `field` | Field: reduced fractions |
 
@@ -84,7 +84,7 @@ So the old `SymbolicExpression(Integer)` is `SymbolicExpression(Integer, [basic]
 
 **Redundant groups.** A group of $`S`$ is *redundant* if the other groups of $`S`$ already identify every pair of terms it identifies. The constructor creates the domain and prints a warning, once, when it is instantiated:
 
-- `annihilation` is redundant if $`S`$ contains `linear` (by the rule $`0\cdot x \to 0`$ of `linear`), or `powers` (as the code behaves; see the finding);
+- `annihilation` is redundant if $`S`$ contains `linear` (by the rule $`0\cdot x \to 0`$ of `linear`);
 - `involutions` is redundant if $`S`$ contains both `linear` and `quotients`.
 
 No other group can be redundant: `identities`, `numerals`, `associativity` and `commutativity` are required by every rung above P3/M3, and `ring` and `field` are each required by a rung. The two conditions are lemmas for the spec (§3.4) and for Lean (plan part 3), with the probe above as their regression test.
@@ -96,8 +96,3 @@ No other group can be redundant: `identities`, `numerals`, `associativity` and `
 - A redundant group makes a domain distinct from, but with the same terms as, the one without it; the warning says so, and does not stop the user.
 - Code: the renames in both `.spad` files, both `.input` files, `Makefile`, `lean/crosscheck/*.spad`; `SymbolicAxiomGroups` gains `presets`, `expand`, `canonical` and `redundant`, and `checkGroups` the spelling check and the warnings. New tests: the expansion of each preset, must-fail tests for a non-canonical spelling of each preset and for an unsorted list, and the redundancy probe as a recorded test (both conditions, and `xftest` cases where a group is not redundant). Existing tests that write $`A_P`$ out in full use `[basic]`.
 - Docs: spec §3.2, §3.3, §3.4 (presets, spelling, redundancy), §5; ORIENTATION, GLOSSARY, README, INDEX, the plans; the tutorial is regenerated from new runs. Decision records keep the names of their date. The Lean files mention `GeneralSymbolicExpression` and `SymbolicTerm` only in comments; no theorem changes.
-
-## Questions for Bill
-
-1. **The name of $`A_P`$'s preset.** You found `presentation` unclear without explanation. The four groups only remove or evaluate: identity elements, zero factors, double negations and reciprocals, numerals; they never reorder. Candidates: `basic` (used above), `elementary`, `trivial` (as in "trivial simplifications"), `cleanup`.
-2. **The finding on `powers`**: should $`0\cdot x \to 0`$ become a rule of `powers` (spec, Lean M4/M5 free algebras with an absorbing zero), or should the normaliser stop collapsing it? I'd write that up as decision 0017, before the rename is implemented, so the warning rule is stated once.
