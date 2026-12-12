@@ -2,8 +2,8 @@
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
-++ Design (II) of the fricas-symbolic specification (docs/spec/sexpr-spec.md,
-++ sections 3.2 and 3.4; decisions 0008 and 0009): Symbolic(R, A) is the
+++ Design (II) of the fricas-symbolic specification (sections 3.2 and
+++ 3.4; decisions 0008 and 0009): Symbolic(R, A) is the
 ++ algebra of terms modulo the axiom groups A.  Every element is kept in the
 ++ normal form of A, and two elements are equal exactly when their normal
 ++ forms are identical, so equality is equality modulo A (no evaluation).
@@ -22,9 +22,9 @@ Symbolic(R, A) : Exports == Implementation where
 
   Exports ==> Join(SetCategory, ConvertibleTo InputForm) with
     0 : constant -> %
-      ++ 0 is the numeral zero.
+      ++ \spad{0} is the numeral zero.
     1 : constant -> %
-      ++ 1 is the numeral one.
+      ++ \spad{1} is the numeral one.
     coerce : Symbol -> %
       ++ coerce(s) is the variable s.
     coerce : Integer -> %
