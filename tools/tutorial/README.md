@@ -24,7 +24,7 @@ Python 3 only; FriCAS is not needed. `make lint` also runs the check.
 
 The display rules are fixed in `build_tutorial.py` and listed at its head: `)clear`
 lines are dropped; macro definitions, declarations and function definitions show no
-result; the `Type:` line is dropped when it is `Boolean`, `Void`, `InputForm`,
+result; messages beginning `Warning:` are shown; the `Type:` line is dropped when it is `Boolean`, `Void`, `InputForm`,
 `String` or a `SymbolicExpression`-family type, because the text says what the type is.
 Nothing else is changed. A placeholder that names a missing transcript or section stops
 the build.
@@ -36,11 +36,10 @@ one-line form: the `run_fricas` tool (project skill `research:fricas`) does both
 plain log of `fricas -nosman < file` (what `make tutorial` writes) prints results in
 two-dimensional form with equation numbers, and the parser does not read it.
 
-1. Compile `src/algebra/gsexpr.spad` and `symterm.spad` in a run of their own, and
+1. Compile `src/algebra/symexpr.spad` and `symbolic.spad` in a run of their own, and
    note the run directory. (Or `)compile` them at the top of the script below.)
 2. Run this script, with `COMMIT` a pushed commit that contains the `.input` file,
-   `DIR` the compile run's directory, and `SCRIPT` one of `tutorial`,
-   `known-issue-integrate-first`, `known-issue-sum-first`:
+   `DIR` the compile run's directory, and `SCRIPT` the script, `tutorial`:
 
    ```
    )lib )dir DIR
@@ -57,7 +56,7 @@ two-dimensional form with equation numbers, and the parser does not read it.
    `-- ==== end` line, as `docs/tutorial/transcripts/NAME.out`. (A tool result over
    about 100 KB is saved to a file by the harness, which is a convenient way to get
    the text exactly; `head -c 100000 /dev/zero | tr '\000' '.'` after the end marker
-   makes a short run that long. Cut the dots off before saving.)
+   makes a short run that long; if the dots do not appear, `)system yes 'padding' | head -n 1500` does the same. Cut the padding off before saving.)
 4. `python3 tools/tutorial/build_tutorial.py`, read the diff of `tutorial.md`, and
    update the run names and commit in §8 of the template.
 

@@ -39,7 +39,7 @@ check-symbolic:
 
 
 # The tutorial is a walk-through, not a test: it is judged by reading the log.
-# Five library errors are intended (docs/tutorial/tutorial.md, use cases 7 and 9).
+# Eight library errors are intended (docs/tutorial/tutorial.md, use cases 7 and 9, known issue 1).
 tutorial:
 	rm -rf $(BUILD)/tutorial && mkdir -p $(BUILD)/tutorial
 	( printf ')compile %s\n' $(TOP)/src/algebra/symexpr.spad; \
@@ -47,7 +47,7 @@ tutorial:
 	  printf ')read %s\n)quit\n' $(TOP)/docs/tutorial/tutorial.input ) > $(BUILD)/tutorial/run.input
 	cd $(BUILD)/tutorial && $(FRICAS) -nosman < run.input > run.log 2>&1 || true
 	@echo "log: $(BUILD)/tutorial/run.log"
-	@echo "library errors in the log (5 are intended): $$(grep -c 'Error detected within library code' $(BUILD)/tutorial/run.log)"
+	@echo "library errors in the log (8 are intended): $$(grep -c 'Error detected within library code' $(BUILD)/tutorial/run.log)"
 
 tutorial-md:
 	python3 tools/tutorial/build_tutorial.py
