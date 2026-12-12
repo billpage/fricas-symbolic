@@ -1068,8 +1068,10 @@ SymbolicExpression(R, A) : Exports == Implementation where
         s = 'permutation => permutation(a, second l)
         elt(first(rp(x).opr), l)
 
-    -- substitution rebuilds the written tree
-    substT(x : %, ls : List SY, lv : List %) : % ==
+    -- substitution rebuilds the written tree; "failed" if a node of the
+    -- rebuilt tree is undefined (a zero divisor, or zero to a negative
+    -- power), although the value of the whole may be defined
+    substT(x : %, ls : List SY, lv : List %) : Union(%, "failed") ==
         h := hd x
         h = LIFT =>
             (s := retractIfCan(value x)@Union(SY, "failed")) case SY =>
@@ -1077,25 +1079,38 @@ SymbolicExpression(R, A) : Exports == Implementation where
                 x
             lift eval(value x, [kernel(t)$KE for t in ls],
                       [value w for w in lv])$E
-        l := [substT(a, ls, lv) for a in kids x]
+        l : List % := empty()
+        for a in kids x repeat
+            (u := substT(a, ls, lv)) case "failed" => return "failed"
+            l := concat(l, u::%)
         h = '_+ => first l + second l
         h = '_- =>
             #l = 1 => - first l
             first l - second l
         h = '_* => first l * second l
-        h = '_/ => first l / second l
-        h = '_^ => first l ^ second l
+        h = '_/ =>
+            zero? value second l => "failed"
+            first l / second l
+        h = '_^ =>
+            zero? value first l and
+              ((n := retractIfCan(value second l)@Union(Integer, "failed")) case Integer) and
+                n::Integer < 0 => "failed"
+            first l ^ second l
         reapply(x, l)
+    -- eval and subst are functions of the element, that is of its value
+    -- (design (I)): the written tree is substituted when every node of it
+    -- stays defined, and otherwise the value is substituted and lifted
     subst(x : %, lk : List K, lv : List %) : % ==
         empty? lk => x
+        byValue : % := lift eval(value x, [lowerK j for j in lk],
+                                 [value w for w in lv])$E
         ls : List SY := empty()
         for k in lk repeat
             u := symbolIfCan k
-            if u case "failed" then
-                return lift eval(value x, [lowerK j for j in lk],
-                                 [value w for w in lv])$E
+            u case "failed" => return byValue
             ls := concat(ls, u::SY)
-        substT(x, ls, lv)
+        (r := substT(x, ls, lv)) case % => r::%
+        byValue
     eval(x : %, lk : List K, lv : List %) : % == subst(x, lk, lv)
 
     -- elementary functions
