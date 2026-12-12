@@ -1,8 +1,8 @@
 # Symbolic expressions for FriCAS: introduction and tutorial
 
-*A re-introduction for fricas-devel readers and a starting point for new users. Written 2026-11-27 against `billpage/fricas-symbolic` at commit `54811c7` and FriCAS 1.4.0 (SBCL 2.6.10).*
+*A re-introduction for fricas-devel readers and a starting point for new users. Written 2026-11-27, revised 2026-12-11 for the names of decision 0016, against `billpage/fricas-symbolic` and FriCAS 1.4.0 (SBCL 2.6.10).*
 
-**Every transcript in this document is output of [`tutorial.input`](tutorial.input), or in §7 of the two `known-issue-*.input` scripts, copied from a run, not typed.** The runs are listed in [§8](#8-how-this-document-was-checked). Results are shown in FriCAS's one-line form, which can be pasted back as input; at a terminal you see the same values in two-dimensional form.
+**Every transcript in this document is output of [`tutorial.input`](tutorial.input), copied from a run, not typed.** The runs are listed in [§8](#8-how-this-document-was-checked). Results are shown in FriCAS's one-line form, which can be pasted back as input; at a terminal you see the same values in two-dimensional form.
 
 **Contents.** Part I (§1–§5) says where the work comes from, what was wrong with the first attempt and what the design is now. Part II (§6 and nine use cases) is the tutorial, each use case with code you can run. Part III (§7–§9) lists known problems, how this was checked and where the work can go.
 
@@ -70,7 +70,7 @@ The central observation (specification §3.1) is that **one equality cannot serv
 
 The decision (decision 0001, "Option (c)") was therefore two constructors with one equality each:
 
-| | `SymbolicTerm(R, A)` | `GeneralSymbolicExpression(R, A)` |
+| | `Symbolic(R, A)` | `SymbolicExpression(R, A)` |
 |---|---|---|
 | An element is | a term, modulo the axioms $`A`$ | a pair (written form, value in `Expression R`) |
 | `=` means | same normal form ($`=_A`$) | same value |
@@ -78,15 +78,15 @@ The decision (decision 0001, "Option (c)") was therefore two constructors with o
 | Requirements on $`A`$ | sound, terminating, confluent | sound and terminating |
 | Use it for | unification, term rewriting, $`1+2 \ne 3`$ | computing while keeping the written form |
 
-`SymbolicExpression(R)` is `GeneralSymbolicExpression(R, A_P)` with the default presentation axioms $`A_P`$ (below).
+The usual choice is `SymbolicExpression(R, [basic])`, with the presentation axioms $`A_P`$ (below). `Symbolic` was also the name of the 2017 domain with an axiom set as parameter; the new `Symbolic` is its successor, without the `FunctionSpace` claim it could not keep.
 
-An analogy for the pair: writing $`\tfrac68`$ on paper while knowing it is $`\tfrac34`$. The page keeps what you wrote; every *decision* (is it zero? are these equal? what is its integral?) is made with the value. A `SymbolicTerm` is different: it is like a word in a language whose only laws are the ones you chose, and two words are equal exactly when those laws prove them equal.
+An analogy for the pair: writing $`\tfrac68`$ on paper while knowing it is $`\tfrac34`$. The page keeps what you wrote; every *decision* (is it zero? are these equal? what is its integral?) is made with the value. A `Symbolic` term is different: it is like a word in a language whose only laws are the ones you chose, and two words are equal exactly when those laws prove them equal.
 
 ```mermaid
 flowchart LR
   I["InputForm<br/>(labelled tree)"]
-  T["SymbolicTerm(R, A)<br/>equality: same normal form"]
-  G["GeneralSymbolicExpression(R, A)<br/>(written form, value)<br/>equality: same value"]
+  T["Symbolic(R, A)<br/>equality: same normal form"]
+  G["SymbolicExpression(R, A)<br/>(written form, value)<br/>equality: same value"]
   E["Expression R"]
   D["any ring D satisfying A"]
   I -- "convert" --> T
@@ -97,18 +97,18 @@ flowchart LR
   T -- "eval (the bridge)" --> D
 ```
 
-**Axiom groups.** $`A`$ is a list of group names. The groups are `identities`, `annihilation`, `involutions`, `numerals`, `associativity`, `commutativity`, `linear`, `powers`, `quotients`, `ring` and `field`. A list that is not admissible (an unknown group, a group without what it requires) is rejected when the type is built ([use case 9](#use-case-9-asking-for-something-inadmissible)).
+**Axiom groups.** $`A`$ is a list of group names. The groups are `identities`, `annihilation`, `involutions`, `numerals`, `associativity`, `commutativity`, `linear`, `powers`, `quotients`, `ring` and `field`. Three *presets* stand for common sets: `basic` ($`A_P`$, below), `polynomial` (the axioms of a commutative ring) and `rational` (reduced fractions). Each set has one spelling: presets first, then the other groups in the order above. A list that is not admissible (an unknown group, a group without what it requires), or not spelled that way, is rejected when the type is built, and a group that the others already imply gets a warning ([use case 9](#use-case-9-choosing-and-checking-an-axiom-list)).
 
-**The default $`A_P`$** is `identities, annihilation, involutions, numerals`: drop $`+0`$ and $`\times 1`$, collapse $`0\times a`$, $`-(-a)`$ and $`1/(1/a)`$, and fold arithmetic on numerals. It is sound, terminating and confluent (specification Theorem 3). It does **not** include associativity or commutativity: $`(x+1)+2`$ stays as it is.
+**The preset `basic`**, the presentation axioms $`A_P`$, is `identities, annihilation, involutions, numerals`: drop $`+0`$ and $`\times 1`$, collapse $`0\times a`$, $`-(-a)`$ and $`1/(1/a)`$, and fold arithmetic on numerals. It is sound, terminating and confluent (specification Theorem 3). It does **not** include associativity or commutativity: $`(x+1)+2`$ stays as it is.
 
-**The ladder.** Adding groups moves up a ladder of normal forms (specification §3.4): associativity, then commutativity, then `linear` combinations, then `powers`, then `ring` (polynomials in the atoms), then `quotients` with `field` (reduced fractions). Each rung has a normaliser that is correct, canonical and value-preserving. [Use case 6](#use-case-6-purely-syntactic-work-with-symbolicterm) walks up it.
+**The ladder.** Adding groups moves up a ladder of normal forms (specification §3.4): associativity, then commutativity, then `linear` combinations, then `powers`, then `ring` (polynomials in the atoms), then `quotients` with `field` (reduced fractions). Each rung has a normaliser that is correct, canonical and value-preserving. [Use case 6](#use-case-6-purely-syntactic-work-with-symbolic) walks up it.
 
-**The bridge.** `SymbolicTerm(R, A)` is the *free algebra* in the variety defined by $`A`$. So any assignment of the symbols to elements of a ring $`D`$ that satisfies the axioms extends to exactly one evaluation `eval` of the whole term algebra into $`D`$ (decision 0011). Matrices, polynomials, fractions and floats are all instances ([use case 7](#use-case-7-interpreting-a-term-in-a-structure-the-bridge)).
+**The bridge.** `Symbolic(R, A)` is the *free algebra* in the variety defined by $`A`$. So any assignment of the symbols to elements of a ring $`D`$ that satisfies the axioms extends to exactly one evaluation `eval` of the whole term algebra into $`D`$ (decision 0011). Matrices, polynomials, fractions and floats are all instances ([use case 7](#use-case-7-interpreting-a-term-in-a-structure-the-bridge)).
 
 **Two properties you can rely on.**
 
 - **(Disp)**: the one-line display reads back as the stored form. What you see is what is stored ([use case 5](#use-case-5-a-display-you-can-paste-back)).
-- **(Val)**: in `GeneralSymbolicExpression`, the value is what the written form evaluates to. The exported `check` tests this.
+- **(Val)**: in `SymbolicExpression`, the value is what the written form evaluates to. The exported `check` tests this.
 
 ## 5. 2017 and now, at a glance
 
@@ -117,10 +117,10 @@ flowchart LR
 | Representation | `InputForm` tree | tree plus value (design I); canonical term (design II) |
 | Equality | `=` semantic, `zero?` syntactic | one equality per constructor |
 | Categories claimed | `FunctionSpace`, unconditionally | `FunctionSpace` only where the value is carried (design I) |
-| Axioms | hand-made list of categories | named groups, each checked sound; admissibility checked at instantiation |
+| Axioms | hand-made list of categories | named groups and presets, each group checked sound; admissibility and spelling checked at instantiation |
 | Term order | `smaller?`, "not yet proven" total (code comment); rule set did not terminate under some orders tried | structural order, proved a strict total order (Prop. 4) |
 | Rewrites | some outside the axiom system | removed or tied to a group (decision 0007) |
-| Tests | Kurt Pagani's `sexpr2.input` | FriCAS unit tests: 199 and 239 tests, with must-fail cases |
+| Tests | Kurt Pagani's `sexpr2.input` | FriCAS unit tests: 213 and 407 tests, with must-fail cases |
 | Verification | none recorded | `check` invariant, random-term properties, Lean 4 development in `lean/` |
 
 ---
@@ -141,20 +141,20 @@ make tutorial     # runs docs/tutorial/tutorial.input and leaves build/tutorial/
 To work interactively, start FriCAS in the repository directory and compile the two files:
 
 ```
-)compile src/algebra/gsexpr.spad
-)compile src/algebra/symterm.spad
+)compile src/algebra/symexpr.spad
+)compile src/algebra/symbolic.spad
 ```
 
-`gsexpr.spad` defines `SymbolicExpression`, `GeneralSymbolicExpression`, `SymbolicTermOrder`, `SymbolicAxiomGroups`, `SymbolicNumeral` and `InputFormEvaluation`. `symterm.spad` defines `SymbolicTerm` and `SymbolicTermFunctions2`. If you load compiled libraries with `)lib` instead, load the directory twice (a FriCAS 1.4.0 ordering issue with `)lib )dir`).
+`symexpr.spad` defines `SymbolicExpression`, `SymbolicTermOrder`, `SymbolicAxiomGroups`, `SymbolicNumeral` and `InputFormEvaluation`. `symbolic.spad` defines `Symbolic` and `SymbolicEvaluation`. If you load compiled libraries with `)lib` instead, load the directory twice (a FriCAS 1.4.0 ordering issue with `)lib )dir`).
 
-In the transcripts below, `SE` stands for `SymbolicExpression Integer` and is introduced with a macro, `==>`. A `Type:` line is shown only when the type of a result is itself informative; results in the domain being demonstrated are not annotated.
+In the transcripts below, `SE` stands for `SymbolicExpression(Integer, [basic])` and is introduced with a macro, `==>`. A `Type:` line is shown only when the type of a result is itself informative; results in the domain being demonstrated are not annotated.
 
 ## Use case 1. Keep what you typed, know what it means
 
 You build an expression. It prints as you wrote it. Asking whether it is zero uses its value.
 
 ```text
-SE ==> SymbolicExpression Integer
+SE ==> SymbolicExpression(Integer, [basic])
 x : SE := 'x
 y : SE := 'y
 e := (x+1)^2 - (x^2+2*x+1)
@@ -185,7 +185,7 @@ Things to notice:
 
 - `e` prints exactly as entered; `form e` is the `InputForm` tree that is stored; `value e` is the `Expression Integer` it means. `zero? e` is `true` because the value is $`0`$.
 - `b` is *not* zero, and its value is `2*x+1`, but it still prints as `(x+1)^2-x^2`.
-- Substitution rebuilds the tree: `eval((x+1)^2, x = y+1)` gives `(y+1+1)^2`. Nothing is folded, because associativity and numeral arithmetic across brackets are not in $`A_P`$.
+- Substitution rebuilds the tree: `eval((x+1)^2, x = y+1)` gives `(y+1+1)^2`. Nothing is folded, because associativity and numeral arithmetic across brackets are not in `basic`.
 
 Equality follows the value:
 
@@ -204,7 +204,7 @@ a := (x+1)^2
 
 ## Use case 2. Calculus on expressions that remember their form
 
-`GeneralSymbolicExpression` is an honest `FunctionSpace`: `D`, `integrate`, `limit` and `sum` are the library's own algorithms, run on the *value*. The results come back as pairs that carry a form.
+`SymbolicExpression` is an honest `FunctionSpace`: `D`, `integrate`, `limit` and `sum` are the library's own algorithms, run on the *value*. The results come back as pairs that carry a form.
 
 ```text
 F := integrate((x+1)^2, 'x)
@@ -219,7 +219,11 @@ check(F) and check(H)
    true
 limit(sin(x)/x, x = 0)
    1
-   Type: Union(OrderedCompletion(SymbolicExpression(Integer)),...)
+   Type: Union(OrderedCompletion(SymbolicExpression(Integer,[basic])),...)
+integrate(1/(x^2+1), 'x)
+   atan(x)
+sum(x, 'x=1..10)
+   55
 n : SE := 'n
 D(x^n, 'x)
    n*x^(n-1)
@@ -229,9 +233,9 @@ zero? %
    true
 ```
 
-`check` tests the invariant (Val) on a result. The last three lines show the derivative of a symbolic power, `D(x^n, 'x)`, which the 2017 prototype could not do.
+`check` tests the invariant (Val) on a result. $`\int dx/(x^2+1)`$ and $`\sum_{x=1}^{10} x`$ are the two results the 2017 prototype got wrong (§3). The last three lines show the derivative of a symbolic power, `D(x^n, 'x)`, which the prototype could not do.
 
-> **Caution.** On `SymbolicExpression(Integer)` some integrals and sums were wrong in runs that began differently, for example $`\int dx/(x^2+1)`$ returned `0`. `GeneralSymbolicExpression(Integer, A_P)` gave correct integrals and sums in every run (apart from the error in known issue 2). See [§7](#7-known-issues), and verify a result by differentiating back (as above) until this is fixed.
+Until decision 0016, `SymbolicExpression(Integer)` was an alias of the two-argument domain, and in some sessions it gave wrong integrals and sums (an earlier version of this document, known issue 1). The alias is gone, and so is the problem: in fresh sessions with integrals first and with sums first the results are right (decision 0016, runs `sexpr-rename-defect1-integrate-first` and `-sum-first`). One summation problem remains ([§7](#7-known-issues), issue 1).
 
 ## Use case 3. Rewrite rules that act on what was written
 
@@ -241,18 +245,18 @@ This is the use case from the trigonometric thread. The rules are the two additi
 t1 := cos(x)*sin(y) - cos(y)*sin(x)
    cos(x)*sin(y)-cos(y)*sin(x)
 rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
-   %O+(cos(x)*sin(y)-sin(x)*cos(y))==%O+sin(y-x)
-   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer))
+   %W+(cos(x)*sin(y)-sin(x)*cos(y))==%W+sin(y-x)
+   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer,[basic]))
 rc := _rule(cos(x)*cos(y)-sin(x)*sin(y), cos(x+y))
-   %P+(cos(x)*cos(y)-sin(x)*sin(y))==%P+cos(x+y)
-   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer))
+   %X+(cos(x)*cos(y)-sin(x)*sin(y))==%X+cos(x+y)
+   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer,[basic]))
 rs t1
    sin(y-x)
 (rs t1 = sin(y-x))@Boolean
    true
 t1 = sin(y-x)
    cos(x)*sin(y)-cos(y)*sin(x)=sin(y-x)
-   Type: Equation(SymbolicExpression(Integer))
+   Type: Equation(SymbolicExpression(Integer,[basic]))
 t2 := - sin(x)*sin(y) + cos(x)*cos(y)
    -sin(x)*sin(y)+cos(x)*cos(y)
 rc t2
@@ -285,10 +289,10 @@ t2 := - sin(x)*sin(y) + cos(x)*cos(y)
    -sin(x)*sin(y)+cos(x)*cos(y)
    Type: Expression(Integer)
 rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
-   cos(x)*sin(y)-cos(y)*sin(x)+%Q==sin(y-x)+%Q
+   cos(x)*sin(y)-cos(y)*sin(x)+%Y==sin(y-x)+%Y
    Type: RewriteRule(Integer,Integer,Expression(Integer))
 rc := _rule(cos(x)*cos(y)-sin(x)*sin(y), cos(x+y))
-   -sin(x)*sin(y)+cos(x)*cos(y)+%R==cos(y+x)+%R
+   -sin(x)*sin(y)+cos(x)*cos(y)+%Z==cos(y+x)+%Z
    Type: RewriteRule(Integer,Integer,Expression(Integer))
 rs t1
    sin(y-x)
@@ -311,7 +315,7 @@ A single product is fine, but in `big` the pattern is gone before the rule sees 
 The axiom list decides what is rewritten as you build. With only `identities`, numbers are not folded:
 
 ```text
-GI ==> GeneralSymbolicExpression(Integer, [identities])
+GI ==> SymbolicExpression(Integer, [identities])
 u : GI := 'u
 form(u+0)
    u
@@ -328,13 +332,13 @@ form(-(-u))
    (- (- u))
 ```
 
-`1*u` and `u+0` are dropped, but `1+2`, `0*u` and `-(-u)` are kept (the value of `(1::GI)+2` is `3`). With the default $`A_P`$ everything on the list is applied:
+`1*u` and `u+0` are dropped, but `1+2`, `0*u` and `-(-u)` are kept (the value of `(1::GI)+2` is `3`). With `basic` everything on the list is applied:
 
 ```text
-u : SymbolicExpression Integer := 'u
+u : SymbolicExpression(Integer, [basic]) := 'u
 form(u+0)
    u
-form((1::SymbolicExpression Integer)+2)
+form((1::SymbolicExpression(Integer, [basic]))+2)
    3
 form(0*u)
    0
@@ -354,14 +358,14 @@ zero?(u+u-2*u)
 An axiom list changes what is *displayed*, never what is *meant*. Equality is still by value:
 
 ```text
-GE ==> GeneralSymbolicExpression(Integer, [identities, annihilation, involutions, numerals])
+GE ==> SymbolicExpression(Integer, [basic])
 u : GE := 'u
 v : GE := 'v
 (u+v = v+u)@Boolean
    true
 zero?(u+v-(v+u))
    true
-GC ==> GeneralSymbolicExpression(Integer, [identities, annihilation, involutions, numerals, commutativity])
+GC ==> SymbolicExpression(Integer, [basic, commutativity])
 s : GC := 'u
 t : GC := 'v
 form(t+s)
@@ -377,7 +381,7 @@ Without `commutativity`, `u+v = v+u` is true (same value) but the forms differ. 
 Property (Disp): the one-line display reads back as the stored form. Here is the round trip, with the reader written as a one-line function:
 
 ```text
-SE ==> SymbolicExpression Integer
+SE ==> SymbolicExpression(Integer, [basic])
 x : SE := 'x
 y : SE := 'y
 rt(t : SE) : Boolean == (parse(unparse form t)$InputForm = form t)@Boolean
@@ -395,14 +399,14 @@ unparse form(x - (y - 1))
 
 `rt` parses the text of `form t` and compares it with `form t`. Parentheses are printed where the structure needs them: `x-(y-1)` is *not* `x-y-1`. The test suite checks it on 28 shapes and 12 mixed integer cases (specification §5).
 
-## Use case 6. Purely syntactic work with `SymbolicTerm`
+## Use case 6. Purely syntactic work with `Symbolic`
 
-`SymbolicTerm(R, A)` is the domain for term-level work: equality is "same normal form under $`A`$". Each transcript below uses a different axiom list, and each answers the same kind of question.
+`Symbolic(R, A)` is the domain for term-level work: equality is "same normal form under $`A`$". Each transcript below uses a different axiom list, and each answers the same kind of question.
 
 **No axioms.** Nothing is rewritten:
 
 ```text
-T0 ==> SymbolicTerm(Integer, [])
+T0 ==> Symbolic(Integer, [])
 x : T0 := 'x
 y : T0 := 'y
 (x+0 = x)@Boolean
@@ -423,10 +427,10 @@ v0
 
 `x+0` is not `x`, `1+1+1` keeps its shape, and the *value* (`(x+0)::Expression Integer`) is `x`. This is Kurt Pagani's 2017 use case.
 
-**$`A_P`$.** Identities, annihilation, involutions, numerals:
+**`basic`.** Identities, annihilation, involutions, numerals:
 
 ```text
-TP ==> SymbolicTerm(Integer, [identities, annihilation, involutions, numerals])
+TP ==> Symbolic(Integer, [basic])
 x : TP := 'x
 y : TP := 'y
 (x+0 = x)@Boolean
@@ -446,7 +450,7 @@ y : TP := 'y
 **Add associativity.** Sums are bracketed to the left and numerals gathered at the end, so `x+(y+1)+2` is stored as `(x+y)+3`:
 
 ```text
-TA ==> SymbolicTerm(Integer, [identities, annihilation, involutions, numerals, associativity])
+TA ==> Symbolic(Integer, [basic, associativity])
 x : TA := 'x
 y : TA := 'y
 ((x+1)+2 = x+3)@Boolean
@@ -462,7 +466,7 @@ form(x+(y+1)+2)
 **Add commutativity and `linear`.** Sums become linear combinations of their atoms, in the structural order (`y-2*x+1` is stored as `-2*x+y+1`):
 
 ```text
-TL ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear])
+TL ==> Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
 x : TL := 'x
 y : TL := 'y
 (x+y = y+x)@Boolean
@@ -481,10 +485,10 @@ form(y-2*x+1)
    false
 ```
 
-**Add `powers` and `ring`.** Terms are polynomials in their atoms; function applications such as `sin(x)` are atoms:
+**`polynomial`: add `powers` and `ring`.** Terms are polynomials in their atoms; function applications such as `sin(x)` are atoms:
 
 ```text
-TR ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, ring])
+TR ==> Symbolic(Integer, [polynomial])
 x : TR := 'x
 y : TR := 'y
 ((x+y)^2 = x^2+2*x*y+y^2)@Boolean
@@ -503,10 +507,10 @@ form((x+1)*(x-1))
 
 Note the last two lines: `sin(x)^2+cos(x)^2 = 1` is `false` because no axiom says it is true, and `x/y*y = x` is `false` because there are no quotients yet.
 
-**Add `quotients` and `field`.** Reduced fractions:
+**`rational`: add `quotients` and `field`.** Reduced fractions:
 
 ```text
-TF ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients, ring, field])
+TF ==> Symbolic(Integer, [rational])
 x : TF := 'x
 y : TF := 'y
 (x/y*y = x)@Boolean
@@ -529,24 +533,24 @@ Summary of what each rung identifies (only the cells that were run are filled):
 | Axiom list | `x+0 = x` | `(x+1)+2 = x+3` | `x+y = y+x` | `2*x+3*x = 5*x` | `x*(y+1) = x*y+x` | `(x+y)^2 = x^2+2*x*y+y^2` | `x/y*y = x` |
 |---|---|---|---|---|---|---|---|
 | none | no | | no | | | | |
-| $`A_P`$ | yes | no | no | | | | |
-| $`A_P`$ + associativity | | yes | no | | | | |
-| + commutativity, `linear` | | | yes | yes | no | | |
-| + `powers`, `ring` | | | | | | yes | no |
-| + `quotients`, `field` | | | | | | | yes |
+| `basic` | yes | no | no | | | | |
+| `basic`, associativity | | yes | no | | | | |
+| identities, numerals, associativity, commutativity, `linear` | | | yes | yes | no | | |
+| `polynomial` | | | | | | yes | no |
+| `rational` | | | | | | | yes |
 
 ## Use case 7. Interpreting a term in a structure: the bridge
 
-Because `SymbolicTerm(R, A)` is the free algebra for $`A`$, a term can be interpreted in *any* ring that satisfies the axioms, once you say what each symbol stands for. This is the point of keeping `x+y` and `y+x` apart when commutativity is not assumed: matrices.
+Because `Symbolic(R, A)` is the free algebra for $`A`$, a term can be interpreted in *any* ring that satisfies the axioms, once you say what each symbol stands for. This is the point of keeping `x+y` and `y+x` apart when commutativity is not assumed: matrices.
 
 ```text
-TN ==> SymbolicTerm(Integer, [associativity, identities])
+TN ==> Symbolic(Integer, [identities, associativity])
 M2 ==> SquareMatrix(2, Fraction Integer)
 p : TN := 'p
 q : TN := 'q
 mp : M2 := matrix [[1, 2], [3, 4]]
 mq : M2 := matrix [[0, 1], [1, 0]]
-ev(t : TN) : M2 == eval(t, (s : Symbol) : M2 +-> (s = 'p => mp; mq))$SymbolicTermFunctions2(Integer, [associativity, identities], M2)
+ev(t : TN) : M2 == eval(t, (s : Symbol) : M2 +-> (s = 'p => mp; mq))$SymbolicEvaluation(Integer, [identities, associativity], M2)
 (p*q = q*p)@Boolean
    false
 ev(p*q)
@@ -563,22 +567,22 @@ ev((p+q)^2)
    Type: SquareMatrix(2,Fraction(Integer))
 ```
 
-`p*q` and `q*p` are different terms, and they evaluate to different matrices; `(p+q)^2` evaluates to the matrix square of the sum. The function `ev` is `SymbolicTermFunctions2(Integer, [associativity, identities], M2)` applied with a map of symbols to matrices.
+`p*q` and `q*p` are different terms, and they evaluate to different matrices; `(p+q)^2` evaluates to the matrix square of the sum. The function `ev` is `SymbolicEvaluation(Integer, [identities, associativity], M2)` applied with a map of symbols to matrices.
 
-Fractions and floats as targets (here for the rung with `field`):
+Fractions and floats as targets (here for `rational`):
 
 ```text
-TF ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients, ring, field])
+TF ==> Symbolic(Integer, [rational])
 FP ==> Fraction Polynomial Integer
 x : TF := 'x
 y : TF := 'y
 t := (x^2-1)/(x-1) + y/2
    x+1/2*y+1
-toFP(t : TF) : FP == eval(t, (s : Symbol) : FP +-> s::FP)$SymbolicTermFunctions2(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients, ring, field], FP)
+toFP(t : TF) : FP == eval(t, (s : Symbol) : FP +-> s::FP)$SymbolicEvaluation(Integer, [rational], FP)
 toFP t
    (y+2*x+2)/2
    Type: Fraction(Polynomial(Integer))
-eval(t, (s : Symbol) : Float +-> (s = 'x => 2.0; 0.5))$SymbolicTermFunctions2(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients, ring, field], Float)
+eval(t, (s : Symbol) : Float +-> (s = 'x => 2.0; 0.5))$SymbolicEvaluation(Integer, [rational], Float)
    3.25
    Type: Float
 ```
@@ -590,24 +594,24 @@ The bridge refuses targets that do not satisfy the axioms:
 ```text
 AC ==> [identities, numerals, associativity, commutativity]
 M2 ==> SquareMatrix(2, Fraction Integer)
-q : SymbolicTerm(Integer, AC) := 'q
-eval(q, (s : Symbol) : M2 +-> 1)$SymbolicTermFunctions2(Integer, AC, M2)
+q : Symbolic(Integer, AC) := 'q
+eval(q, (s : Symbol) : M2 +-> 1)$SymbolicEvaluation(Integer, AC, M2)
    >> Error detected within library code:
-   SymbolicTermFunctions2: axiom group commutativity needs a commutative ring D
-TS ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear])
+   SymbolicEvaluation: axiom group commutativity needs a commutative ring D
+TS ==> Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
 r : TS := 'r
-eval(sin(r), (s : Symbol) : Polynomial Fraction Integer +-> 1)$SymbolicTermFunctions2(Integer, [commutativity, associativity, identities, numerals, linear], Polynomial Fraction Integer)
+eval(sin(r), (s : Symbol) : Polynomial Fraction Integer +-> 1)$SymbolicEvaluation(Integer, [identities, numerals, associativity, commutativity, linear], Polynomial Fraction Integer)
    >> Error detected within library code:
    InputFormEvaluation: no interpretation in D of the operator sin
 ```
 
 A commutative list cannot be evaluated in a noncommutative ring, and `sin` has no interpretation in `Polynomial`. Both errors are intended.
 
-Terms also move between axiom lists by *reading back*: take the form of a term and `convert` it into another `SymbolicTerm`.
+Terms also move between axiom lists by *reading back*: take the form of a term and `convert` it into another `Symbolic` domain.
 
 ```text
-T0 ==> SymbolicTerm(Integer, [])
-TL ==> SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear])
+T0 ==> Symbolic(Integer, [])
+TL ==> Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
 a : T0 := 'x
 b : T0 := 'y
 w := (a + a) + 0*b
@@ -631,7 +635,7 @@ Adding axioms normalises `x+x+0*y` to `2*x`; dropping them again keeps the norma
 `Expression` to `SymbolicExpression` and back, and what the conversion does *not* do: it does not read interpreter variables.
 
 ```text
-SE ==> SymbolicExpression Integer
+SE ==> SymbolicExpression(Integer, [basic])
 z := 5
    5
    Type: PositiveInteger
@@ -660,7 +664,7 @@ value sx
 `z` was assigned `5` in the interpreter, but the symbol `'z` in the converted expression stays a symbol: `z+1`. Floats are *decimal numerals* in the written form (decision 0010):
 
 ```text
-GF ==> GeneralSymbolicExpression(Float, [identities, annihilation, involutions, numerals])
+GF ==> SymbolicExpression(Float, [basic])
 x : GF := 'x
 form(x + 1.5)
    (+ x (($elt (Float) float) 15 -1 10))
@@ -677,25 +681,59 @@ form(-(-x))
 
 The form `($elt (Float) float) 15 -1 10` is mantissa 15, exponent $`-1`$, base 10, i.e. $`1.5`$. `1.5 + 2.25` is folded to the numeral $`3.75`$; `0.0*x` is annihilated.
 
-## Use case 9. Asking for something inadmissible
+## Use case 9. Choosing and checking an axiom list
 
-An axiom list is checked when the type is built, so a mistake is an error at once, with a message that says what is missing:
+The presets expand to their groups, and each set of groups has one spelling (decision 0016). `SymbolicAxiomGroups` shows both:
 
 ```text
-0 :: GeneralSymbolicExpression(Integer, [linear])
+expand([basic])$SymbolicAxiomGroups
+   [identities, annihilation, involutions, numerals]
+   Type: List(Symbol)
+expand([polynomial])$SymbolicAxiomGroups
+   [identities, numerals, associativity, commutativity, linear, powers, ring]
+   Type: List(Symbol)
+expand([rational])$SymbolicAxiomGroups
+   [identities, numerals, associativity, commutativity, linear, powers, quotients, ring, field]
+   Type: List(Symbol)
+canonical([commutativity, associativity, identities, numerals, linear, powers, ring])$SymbolicAxiomGroups
+   [polynomial]
+   Type: List(Symbol)
+canonical([numerals, identities, involutions])$SymbolicAxiomGroups
+   [identities, involutions, numerals]
+   Type: List(Symbol)
+0 :: Symbolic(Integer, [numerals, identities])
    >> Error detected within library code:
-   GeneralSymbolicExpression: axiom group linear requires commutativity
-0 :: GeneralSymbolicExpression(Integer, [foo])
+   Symbolic: write the axiom groups as [identities,numerals]
+0 :: SymbolicExpression(Integer, [identities, annihilation, involutions, numerals])
    >> Error detected within library code:
-   GeneralSymbolicExpression: unknown axiom group foo
-0 :: SymbolicTerm(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients, ring])
+   SymbolicExpression: write the axiom groups as [basic]
+redundant([basic, polynomial])$SymbolicAxiomGroups
+   [annihilation]
+   Type: List(Symbol)
+u : Symbolic(Integer, [basic, polynomial]) := 'u
+   Warning: in the axiom groups [basic,polynomial], annihilation is redundant: linear implies it.
+v : Symbolic(Integer, [polynomial]) := 'v
+```
+
+The two errors are intended: `[numerals, identities]` must be written `[identities, numerals]`, and the four groups of `basic` written out must be written `[basic]`. Without this rule they would be different domains with the same terms, which do not mix. `[basic, polynomial]` is accepted, but `annihilation` adds nothing once `linear` is there, so the domain is built with a warning, printed once.
+
+An axiom list is also checked for admissibility when the type is built, so a mistake is an error at once, with a message that says what is missing:
+
+```text
+0 :: SymbolicExpression(Integer, [linear])
    >> Error detected within library code:
-   GeneralSymbolicExpression: axiom groups ring and quotients together require field
-0 :: SymbolicTerm(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients, ring, field])
+   SymbolicExpression: axiom group linear requires commutativity
+0 :: SymbolicExpression(Integer, [foo])
+   >> Error detected within library code:
+   SymbolicExpression: unknown axiom group foo
+0 :: Symbolic(Integer, [polynomial, quotients])
+   >> Error detected within library code:
+   Symbolic: axiom groups ring and quotients together require field
+0 :: Symbolic(Integer, [rational])
    0
 ```
 
-The first three lines are errors (`linear` needs `commutativity`; `foo` is not a group; `ring` and `quotients` together need `field`); the fourth, with `field`, is accepted.
+The first three lines are errors (`linear` needs `commutativity`; `foo` is not a group; `ring` and `quotients` together need `field`); the fourth, `rational`, is accepted.
 
 ---
 
@@ -703,89 +741,38 @@ The first three lines are errors (`linear` needs `commutativity`; `foo` is not a
 
 ## 7. Known issues
 
-These are the problems found while preparing this document. None is hidden by the examples above. Items 1 and 2 reproduce with the scripts `known-issue-*.input` in this folder; item 3 is visible in use case 3.
+These are the problems known when this document was revised. None is hidden by the examples above.
 
-**1. Wrong integrals and sums on `SymbolicExpression(Integer)`, depending on session history.** `SymbolicExpression(R)` is defined to be `GeneralSymbolicExpression(R, A_P)`, and the specification's tests use the latter. But the alias gave wrong answers in some sessions. In the transcripts below `x` is a `SymbolicExpression Integer` and `y` a `GeneralSymbolicExpression(Integer, A_P)`, the control. In a fresh session whose first library call is `integrate` (`known-issue-integrate-first.input`):
-
-```text
-integrate(1/(x^2+1), 'x)
-   0
-integrate(1/(y^2+1), 'y)
-   atan(y)
-integrate(1/(x^2+2), 'x)
-   0
-integrate(1/(y^2+2), 'y)
-   atan((y*nthRoot(2, 2))/2)/nthRoot(2, 2)
-integrate(x/(x^2+1), 'x)
-   log(x^2+1)/2
-integrate(y/(y^2+1), 'y)
-   log(y^2+1)/2
-sum(x, 'x=1..10)
-   100
-sum(x, 'x)
-   (x-1)*(x-1)
-sum(y, 'y=1..10)
-   55
-sum(y, 'y)
-   (y-1)*(1/2+1/2*(y-1))
-```
-
-The integrals of $`1/(x^2+1)`$ and $`1/(x^2+2)`$ are `0`, and the sums are `100` and `(x-1)*(x-1)`; the `y` lines are right. In a fresh session that starts with the sums (`known-issue-sum-first.input`) the sums are right and the integrals are wrong again:
+**1. `sum(x^2, 'x=1..3)` fails.**
 
 ```text
-sum(x, 'x=1..10)
-   55
-sum(x, 'x)
-   (x-1)*(1/2+1/2*(x-1))
-sum(y, 'y=1..10)
-   55
-sum(y, 'y)
-   (y-1)*(1/2+1/2*(y-1))
-integrate(1/(x^2+1), 'x)
-   0
-integrate(1/(y^2+1), 'y)
-   atan(y)
-integrate(1/(x^2+2), 'x)
-   0
-integrate(1/(y^2+2), 'y)
-   atan((y*nthRoot(2, 2))/2)/nthRoot(2, 2)
-integrate(x/(x^2+1), 'x)
-   log(x^2+1)/2
-integrate(y/(y^2+1), 'y)
-   log(y^2+1)/2
-```
-
-A third run (`tut-known-issues-v1`, commit `383ea5b`) did only the two definite sums first and then got `atan(x)` right, and its later sums were right too. So the result depends on the history of the process.
-
-The tests (`make check`) did not see it, because the integration and summation tests use `GeneralSymbolicExpression(Integer, [identities, annihilation, involutions, numerals])` explicitly. What was ruled out: the same integration package (`FunctionSpaceIntegration`) is selected for both domains, and `numer`, `denom`, `kernels`, `isTimes` and `isPlus` agree between them on the samples tried (runs `tut-int-probe`, `tut-se-vs-ga-selection`, `tut-se-vs-ga-numer`). The problem also appears in a session that compiled `gsexpr.spad` itself (`tut-se-compiled-in-session-3`), so it is not an effect of `)lib`. The cause is not known.
-
-**2. `sum(x^2, 'x=1..3)` fails.** In the sum-first run:
-
-```text
+x : SymbolicExpression(Integer, [basic]) := 'x
 sum(x^2, 'x=1..3)
-   81/5
-sum(y^2, 'y=1..3)
    >> Error detected within library code:
    catdef: division by zero
+y : Expression Integer := 'y
+sum(y^2, 'y=1..3)
+   14
+   Type: Expression(Integer)
 ```
 
-On `GeneralSymbolicExpression` it raises `catdef: division by zero`. The value of the antidifference is right; the diagnosis is that its written form divides by zero when evaluated at the lower bound. On the alias the same call gave `81/5` here, where the correct value is $`1+4+9=14`$ (the first problem again), and the error in a fresh session that started with it (`tut-sum-K2c-x2-and-ga`).
+On `SymbolicExpression(Integer, [basic])` it raises `catdef: division by zero`, where `Expression Integer` gives $`1+4+9=14`$. The value of the antidifference is right; the diagnosis is that its written form divides by zero when evaluated at the lower bound.
 
-**3. Display order.** Results of rewrite rules print in the structural order (`cos(y+x)`, `sin(y+(-1)*x)`); the values are what you wrote. This is by design (property (Disp)), but it may surprise.
+**2. Display order.** Results of rewrite rules print in the structural order (`cos(y+x)`, `sin(y+(-1)*x)`); the values are what you wrote. This is by design (property (Disp)), but it may surprise.
+
+The wrong integrals and sums of the alias `SymbolicExpression(Integer)`, issue 1 in the first version of this document, are gone with the alias (decision 0016).
 
 ## 8. How this document was checked
 
-All runs: FriCAS 1.4.0 (release), SBCL 2.6.10, 2026-11-27. The libraries are those compiled from `src/algebra/gsexpr.spad` and `symterm.spad` at commit `54811c7` (compile run `ASUS-20261127-145024-fs-compile`). The scripts are fetched from GitHub at a commit hash, so the record is exact.
+All runs: FriCAS 1.4.0 (release), SBCL 2.6.10, 2026-12-11. The libraries are those compiled from `src/algebra/symexpr.spad` and `symbolic.spad` at commit `f342a94` (compile run `ASUS-20261211-222823-tut-rename-compile`). The scripts are fetched from GitHub at a commit hash, so the record is exact.
 
 | What | Run | Result |
 |---|---|---|
-| `src/input/gsexpr.input` | `tut-record-gsexpr` | 199 tests, unexpected failures 0, expected failures 19, unexpected passes 0 |
-| `src/input/symterm.input` | `tut-record-symterm` | 239 tests, unexpected failures 0, expected failures 16, unexpected passes 0 |
-| `docs/tutorial/tutorial.input` at `e06c23c` | `tut-regen-walkthrough` | every transcript above; 5 intended library errors (use cases 7 and 9) |
-| `known-issue-integrate-first.input` at `e06c23c` | `tut-regen-integrate-first` | known issue 1 |
-| `known-issue-sum-first.input` at `e06c23c` | `tut-regen-sum-first` | known issues 1 and 2 |
+| `src/input/symexpr.input` at `e3bcd21` | `rename-make-check2` | 213 tests, unexpected failures 0, expected failures 21, unexpected passes 0 |
+| `src/input/symbolic.input` at `e3bcd21` | `rename-make-check2` | 407 tests, unexpected failures 0, expected failures 33, unexpected passes 0 |
+| `docs/tutorial/tutorial.input` at `f342a94` | `tut-rename-walkthrough2` | every transcript above; 8 intended library errors (use cases 7 and 9, known issue 1) |
 
-The three transcripts are kept in [`transcripts/`](transcripts/), and this document is generated from them by [`tools/tutorial/build_tutorial.py`](../../tools/tutorial/build_tutorial.py) (see [`tools/tutorial/README.md`](../../tools/tutorial/README.md)): edit `tutorial.src.md`, not `tutorial.md`. Re-recording from `e06c23c` gave this document byte for byte, as the earlier runs on which the first draft was based had done. `make tutorial` runs the walk-through in a fresh session that compiles the source itself (the 5 intended library errors appear and the true/false results agree), but its log is in FriCAS's two-dimensional form with equation numbers and is not what the generator reads.
+The transcript is kept in [`transcripts/`](transcripts/), and this document is generated from them by [`tools/tutorial/build_tutorial.py`](../../tools/tutorial/build_tutorial.py) (see [`tools/tutorial/README.md`](../../tools/tutorial/README.md)): edit `tutorial.src.md`, not `tutorial.md`. `make tutorial` runs the walk-through in a fresh session that compiles the source itself (the 8 intended library errors appear), but its log is in FriCAS's two-dimensional form with equation numbers and is not what the generator reads.
 
 A CI job would need FriCAS installed; this repository's CI is not set up for that, so these runs are the record. The generator itself needs no FriCAS: `make tutorial-md-check` fails if `tutorial.md` no longer matches its template and transcripts.
 
@@ -793,11 +780,11 @@ A CI job would need FriCAS installed; this repository's CI is not set up for tha
 
 What follows is for discussion, not a plan.
 
-1. **Fix known issue 1 first**, with a test on `SymbolicExpression(Integer)` itself (the alias), not only on `GeneralSymbolicExpression`. Because a constructor's promises are specified in `docs/spec/`, the fix is a bug against the specification, not a design change.
+1. **Fix known issue 1**, the failing definite sum. Because a constructor's promises are specified in `docs/spec/`, the fix is a bug against the specification, not a design change.
 2. **Questions the 2017 thread left open.** Does it work for matrices (determinant, nullspace)? Do built-in functions work over it? Should any of it go into FriCAS proper? A design change to core algebra goes to fricas-devel for discussion before any code; this document is a step towards that discussion.
 3. **More rungs and axiom groups.** The ladder stops at `field`. Whether trigonometric identities such as $`\sin^2 + \cos^2 = 1`$ should be an axiom group is an open design question.
 4. **Verification.** `lean/` holds a Lean 4 / Mathlib development of the design; `lean/README.md` lists what is proved. No CI job builds it yet.
-5. **The `SymbolicTerm` side of rewrite rules** (G4 in the specification) is open: rules act on the written form in `GeneralSymbolicExpression`, but not yet on `SymbolicTerm`.
+5. **The `Symbolic` side of rewrite rules** (G4 in the specification) is open: rules act on the written form in `SymbolicExpression`, but not yet on `Symbolic`.
 
 ## References
 
@@ -814,4 +801,4 @@ The full list is in [`references/bibliography.md`](../../references/bibliography
 - F. Baader and T. Nipkow, *Term Rewriting and All That* (Cambridge University Press, 1998).
 - R. W. Gosper, "Decision procedure for indefinite hypergeometric summation", *Proc. Natl. Acad. Sci. USA* 75 (1978): the summation algorithm behind `sum`.
 - fricas-devel: "Symbolic (unevaluated) Expressions", 2016-11-14 to 2017-02-25; "fricas: trigonometric simplification.", 2017-01-25 to 2017-02-21.
-- In this repository: `docs/spec/sexpr-spec.md` (specification), `docs/decisions/` (decisions 0001–0012), `ORIENTATION.md`, `GLOSSARY.md`, `docs/notes/2026-11-24-design-review.md`.
+- In this repository: `docs/spec/sexpr-spec.md` (specification), `docs/decisions/` (decisions 0001–0016), `ORIENTATION.md`, `GLOSSARY.md`, `docs/notes/2026-11-24-design-review.md`.

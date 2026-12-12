@@ -10,9 +10,10 @@ Early development. The design is fixed by a mathematical specification, [`docs/s
 
 | Constructor | File | What it is | State |
 |---|---|---|---|
-| `GeneralSymbolicExpression(R, A)` | `src/algebra/gsexpr.spad` | A presentation of `Expression R`: every element carries its written form and its value. Spec §3.3, design (I). `R` may be `Float` or `DoubleFloat`, with decimal float numerals (decision 0010). | Prototype; passes its tests |
-| `SymbolicExpression(R)` | `src/algebra/gsexpr.spad` | `GeneralSymbolicExpression(R, A)` with the default axioms $`A_P`$ (decision 0002) | Passes its tests |
-| `SymbolicTerm(R, A)` | `src/algebra/symterm.spad` | Design (II): terms modulo the axiom groups $`A`$, equality by identity of normal forms (decisions 0008, 0009) | All groups, from $`A_P`$ to `ring` and `field` (plan steps 2–5); `eval` into any ring satisfying $`A`$, and read-back from forms (decision 0011) |
+| `SymbolicExpression(R, A)` | `src/algebra/symexpr.spad` | A presentation of `Expression R`: every element carries its written form and its value. Spec §3.3, design (I). `R` may be `Float` or `DoubleFloat`, with decimal float numerals (decision 0010). The usual choice is `A = [basic]`, the presentation axioms $`A_P`$ (decisions 0002, 0016). | Passes its tests |
+| `Symbolic(R, A)` | `src/algebra/symbolic.spad` | Design (II): terms modulo the axiom groups $`A`$, equality by identity of normal forms (decisions 0008, 0009) | All groups, from `basic` to `polynomial` and `rational` (plan steps 2–5); `eval` into any ring satisfying $`A`$ by `SymbolicEvaluation`, and read-back from forms (decision 0011) |
+
+$`A`$ is a list of axiom groups and presets (`basic`, `polynomial`, `rational`), written in one canonical spelling (spec §3.4, decision 0016).
 
 [`ORIENTATION.md`](ORIENTATION.md) explains the goals, what is settled and what is open, and where to start reading.
 
@@ -29,8 +30,8 @@ make check            # compiles each package and runs its unit tests
 In a FriCAS session started in the repository directory:
 
 ```
-)compile src/algebra/gsexpr.spad
-x : SymbolicExpression(Integer) := 'x   -- = GeneralSymbolicExpression(Integer, [identities, annihilation, involutions, numerals])
+)compile src/algebra/symexpr.spad
+x : SymbolicExpression(Integer, [basic]) := 'x
 (x+1)^2 - (x^2+2*x+1)          -- displayed as written
 zero? %                        -- true: equality is that of Expression Integer
 sum(x, 'x=1..10)               -- 55
@@ -46,7 +47,7 @@ integrate(sin(x)*cos(x), 'x)   -- correct, unlike the 2017 domain
 | `docs/notes/` | Analyses and design notes. Not normative; the specification wins where they differ. |
 | `docs/tutorial/` | A tutorial with interpreter transcripts: history, design, use cases, known issues. Start here to learn to use the package. It is generated: edit `tutorial.src.md`; see `tools/tutorial/README.md`. |
 | `docs/INDEX.md` | Every labelled goal, axiom and result in the specification, with its section, its standing and the tests that check it. |
-| `src/algebra/` | Spad source, as in FriCAS: `gsexpr.spad` (`GeneralSymbolicExpression`, `SymbolicExpression`, `SymbolicAxiomGroups`, `SymbolicTermOrder`), `symterm.spad` (`SymbolicTerm`, needs `gsexpr.spad` compiled first). |
+| `src/algebra/` | Spad source, as in FriCAS: `symexpr.spad` (`SymbolicExpression`, `SymbolicAxiomGroups`, `SymbolicTermOrder`, `SymbolicNumeral`, `InputFormEvaluation`), `symbolic.spad` (`Symbolic`, `SymbolicEvaluation`; needs `symexpr.spad` compiled first). |
 | `src/input/` | Tests, written with FriCAS's unit-test package, as in FriCAS's `src/input`. |
 | `references/` | Bibliography. |
 | `tools/` | `check_summary.py` (judges a test log), `check_md_math.py` (checks math in the markdown) and `tutorial/` (generates the tutorial from its template and recorded transcripts). |

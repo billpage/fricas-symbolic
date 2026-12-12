@@ -2,11 +2,11 @@ import FricasSymbolic.RingMirror
 import FricasSymbolic.Term
 
 /-!
-# The nested rungs of `GeneralSymbolicExpression`, mirrored from the Spad code
+# The nested rungs of `SymbolicExpression`, mirrored from the Spad code
 
 Plan §5.3 (option 2) and §5.8; decision 0015. The rungs P4, P4 + M4 and P4 + M5
 (`linear`, with `powers`, with `quotients`) normalise bottom-up: each arithmetic
-constructor of `GeneralSymbolicExpression(R, A)` (`src/algebra/gsexpr.spad`) takes the
+constructor of `SymbolicExpression(R, A)` (`src/algebra/symexpr.spad`) takes the
 normal forms of its operands apart into a linear combination (`lfac`) or a power product
 (`pfac`), combines the data, and rebuilds a tree (`linBuild`, `prodBuild`). A sum that is a
 factor is stored as content times primitive part (`primSum`), and a product with a negative

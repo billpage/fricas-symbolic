@@ -15,7 +15,8 @@ and SECTION is a "-- ==== SECTION" marker in the script that produced it.  Each
 placeholder is replaced by a ```text block holding the commands and results of
 that section, exactly as FriCAS printed them, with these display rules only:
 `)clear` lines, macro definitions, declarations and function definitions are
-shown without their (empty) result, and the Type line is dropped when it is
+shown without their (empty) result, warnings ("Warning: ...") are shown, and the
+Type line is dropped when it is
 Boolean, Void, InputForm or String, or a SymbolicExpression-family type (the
 text says what the type is).  No result is ever typed by hand.
 """
@@ -34,9 +35,8 @@ TUT = ROOT / 'docs' / 'tutorial'
 DECL = re.compile(r"^[A-Za-z0-9_]+ : .* := ")
 FUNDEF = re.compile(r"^[A-Za-z0-9_]+\(.*\) : .* == ")
 HIDE_TYPES = {'Boolean', 'Void', 'InputForm', 'String'}
-HIDE_PREFIXES = ('SymbolicExpression(', 'SymbolicTerm(',
-                 'GeneralSymbolicExpression(',
-                 'Union(SymbolicExpression(', 'Union(GeneralSymbolicExpression(')
+HIDE_PREFIXES = ('SymbolicExpression(', 'Symbolic(',
+                 'Union(SymbolicExpression(')
 
 
 def render(section):
@@ -46,6 +46,9 @@ def render(section):
         if inp.startswith(')clear'):
             continue
         out.append(inp)
+        for m in c['msgs']:
+            if m.startswith('Warning:'):
+                out.append('   ' + m)
         if '==>' in inp or DECL.match(inp) or FUNDEF.match(inp):
             continue
         for m in c['msgs']:

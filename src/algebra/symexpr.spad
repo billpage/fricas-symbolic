@@ -1,10 +1,10 @@
--- The requirements on R and the exports are shared by
--- GeneralSymbolicExpression and SymbolicExpression.
+-- The requirements on R (also those of SymbolicNumeral and Symbolic) and
+-- the exports of SymbolicExpression.
 -- Pattern matching is exported over Integer and over Float as R allows,
 -- as in Expression R (decision 0010).
-GSEXPRRING ==> Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
+SYMEXPRRING ==> Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
                     RetractableTo Integer, ConvertibleTo InputForm)
-GSEXPRCAT ==> Join(AlgebraicallyClosedFunctionSpace R,
+SYMEXPRCAT ==> Join(AlgebraicallyClosedFunctionSpace R,
                  TranscendentalFunctionCategory, PrimitiveFunctionCategory,
                  CombinatorialOpsCategory, ConvertibleTo InputForm) with
   if R has PatternMatchable Integer and R has ConvertibleTo Pattern Integer then
@@ -124,21 +124,52 @@ SymbolicTermOrder() : with
 )abbrev package SYMGRP SymbolicAxiomGroups
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
+++ Date Last Updated: 11 December 2026
 ++ Description:
-++ The axiom groups of fricas-symbolic (spec section 3.4, decision 0009):
-++ their names, the groups each requires, and the admissibility check that
-++ GeneralSymbolicExpression and SymbolicTerm run when instantiated.
+++ The axiom groups of fricas-symbolic (spec section 3.4, decisions 0009
+++ and 0016): their names, the groups each requires, the presets basic,
+++ polynomial and rational, the canonical spelling of a list of groups,
+++ redundant groups, and the check that SymbolicExpression and Symbolic
+++ run when instantiated.
 SymbolicAxiomGroups() : with
     groups : () -> List Symbol
-      ++ groups() lists all known axiom groups.
+      ++ groups() lists all known axiom groups, in the order of the
+      ++ vocabulary (spec 3.4).
+    presets : () -> List Symbol
+      ++ presets() lists the preset names: basic, polynomial, rational.
+    presetGroups : Symbol -> List Symbol
+      ++ presetGroups(p) lists the groups that the preset p stands for.
     requires : Symbol -> List Symbol
       ++ requires(g) lists the groups that must accompany g.
-    checkGroups : (String, List Symbol, List Symbol) -> Void
+    expand : List Symbol -> List Symbol
+      ++ expand(a) replaces each preset in a by its groups and returns the
+      ++ set of groups in the order of the vocabulary; names that are
+      ++ neither groups nor presets follow, in the order of a.
+    canonical : List Symbol -> List Symbol
+      ++ canonical(a) is the canonical spelling of the set expand(a): the
+      ++ maximal presets it contains, in the order basic, polynomial,
+      ++ rational, followed by its other groups in the order of the
+      ++ vocabulary (decision 0016).
+    redundant : List Symbol -> List Symbol
+      ++ redundant(a) lists the groups of expand(a) that the others
+      ++ already imply: annihilation if linear is present, involutions if
+      ++ linear and quotients are (decision 0016).
+    checkGroups : (String, List Symbol, List Symbol) -> List Symbol
       ++ checkGroups(who, a, impl) signals an error, naming who, if a
-      ++ contains an unknown group, a group not in impl (not implemented
-      ++ by who), or a group without one of the groups it requires.
+      ++ contains an unknown name, a group not in impl (not implemented by
+      ++ who), or a group without one of the groups it requires, or if a is
+      ++ not the canonical spelling of its set.  It prints a warning for
+      ++ each redundant group, once for each list a in a session, and
+      ++ returns expand(a).
   == add
+    warned : List List Symbol := empty()
     groups() == ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
+    presets() == ['basic, 'polynomial, 'rational]
+    presetGroups(p : Symbol) : List Symbol ==
+        p = 'basic => ['identities, 'annihilation, 'involutions, 'numerals]
+        p = 'polynomial => ['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'ring]
+        p = 'rational => ['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
+        error concat(["SymbolicAxiomGroups: unknown preset ", string p])
     requires(g : Symbol) : List Symbol ==
         g = 'linear or g = 'powers =>
             ['commutativity, 'associativity, 'identities, 'numerals]
@@ -146,18 +177,53 @@ SymbolicAxiomGroups() : with
         g = 'ring => ['linear, 'powers]
         g = 'field => ['ring, 'quotients]
         empty()
-    checkGroups(who : String, a : List Symbol, impl : List Symbol) : Void ==
-        known := groups()
+    subset?(a : List Symbol, b : List Symbol) : Boolean ==
+        every?((g : Symbol) : Boolean +-> member?(g, b), a)
+    expand(a : List Symbol) : List Symbol ==
+        s : List Symbol := empty()
+        other : List Symbol := empty()
         for g in a repeat
-            if not member?(g, known) then
+            if member?(g, presets()) then s := concat(s, presetGroups g)
+            else if member?(g, groups()) then s := concat(s, [g])
+            else if not member?(g, other) then other := concat(other, [g])
+        concat([g for g in groups() | member?(g, s)], other)
+    canonical(a : List Symbol) : List Symbol ==
+        s := expand a
+        ps := [p for p in presets() | subset?(presetGroups p, s)]
+        if member?('rational, ps) then ps := [p for p in ps | p ~= 'polynomial]
+        covered : List Symbol := empty()
+        for p in ps repeat covered := concat(covered, presetGroups p)
+        concat(ps, [g for g in s | not member?(g, covered)])
+    redundant(a : List Symbol) : List Symbol ==
+        s := expand a
+        r : List Symbol := empty()
+        if member?('annihilation, s) and member?('linear, s) then
+            r := concat(r, ['annihilation])
+        if member?('involutions, s) and member?('linear, s) and member?('quotients, s) then
+            r := concat(r, ['involutions])
+        r
+    spell(a : List Symbol) : String == unparse(convert(a)@InputForm)
+    checkGroups(who : String, a : List Symbol, impl : List Symbol) : List Symbol ==
+        s := expand a
+        for g in s repeat
+            if not member?(g, groups()) then
                 error concat([who, ": unknown axiom group ", string g])
             if not member?(g, impl) then
                 error concat([who, ": axiom group ", string g, " is not implemented yet"])
             for r in requires g repeat
-                if not member?(r, a) then
+                if not member?(r, s) then
                     error concat([who, ": axiom group ", string g, " requires ", string r])
-        if member?('ring, a) and member?('quotients, a) and not member?('field, a) then
+        if member?('ring, s) and member?('quotients, s) and not member?('field, s) then
             error concat([who, ": axiom groups ring and quotients together require field"])
+        c := canonical a
+        if a ~= c then
+            error concat([who, ": write the axiom groups as ", spell c])
+        if not member?(a, warned) then
+            warned := cons(a, warned)
+            for g in redundant a repeat
+                why : String := (g = 'annihilation => "linear implies"; "linear and quotients imply")
+                messagePrint(concat(["   Warning: in the axiom groups ", spell a, ", ", string g, " is redundant: ", why, " it."]))$OutputForm
+        s
 
 )abbrev domain SYMNUM SymbolicNumeral
 ++ Author: Bill Page, Claude
@@ -169,7 +235,7 @@ SymbolicAxiomGroups() : with
 ++ numerals are the rational numbers.  Arithmetic is exact; in a
 ++ floating-point domain each result is then rounded to digits() significant
 ++ digits.  A numeral has a canonical form, which its display reads back as.
-SymbolicNumeral(R : GSEXPRRING) : Exports == Implementation where
+SymbolicNumeral(R : SYMEXPRRING) : Exports == Implementation where
   RN ==> Fraction Integer
   E ==> Expression R
   INF ==> InputForm
@@ -309,16 +375,16 @@ SymbolicNumeral(R : GSEXPRRING) : Exports == Implementation where
             return (float(de.m, de.e, 10)$R)::E
         (numer a)::E / (denom a)::E
 
-)abbrev domain GSEXPR GeneralSymbolicExpression
+)abbrev domain SYMEXPR SymbolicExpression
 ++ Author: Bill Page, Claude
 ++ Date Created: 25 November 2026
 ++ Description:
-++ Prototype of design (I) in the specification docs/spec/sexpr-spec.md
-++ of fricas-symbolic: GeneralSymbolicExpression(R, A) is a presentation of Expression R.
-++ A lists the groups of presentation axioms applied when a node is built
-++ (spec section 4.1): identities, annihilation, involutions, numerals,
-++ and optionally associativity (spec section 4.1.1) and commutativity
-++ (spec section 3.4).
+++ Design (I) in the specification docs/spec/sexpr-spec.md of
+++ fricas-symbolic: SymbolicExpression(R, A) is a presentation of
+++ Expression R.  A lists the axiom groups applied when a node is built
+++ (spec section 3.4), or presets of them: SymbolicExpression(R, [basic])
+++ applies the presentation axioms of spec section 4.1 (identities,
+++ annihilation, involutions, numerals).
 ++ From Option (c) of the sexpr design review: a FunctionSpace
 ++ whose elements carry their written form together with their value in
 ++ Expression R.  Each element is a node (head, operands) with its form
@@ -329,9 +395,9 @@ SymbolicNumeral(R : GSEXPRRING) : Exports == Implementation where
 ++ follow the written tree, so rewrite rules act on the expression as
 ++ written.  Elements produced by library algorithms carry the form of
 ++ their value (head %lift) and decompose like Expression R.
-GeneralSymbolicExpression(R, A) : Exports == Implementation where
+SymbolicExpression(R, A) : Exports == Implementation where
   A : List Symbol
-  R : GSEXPRRING
+  R : SYMEXPRRING
   E    ==> Expression R
   K    ==> Kernel %
   KE   ==> Kernel E
@@ -348,12 +414,13 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
   POW  ==> Record(val : %, exponent : Integer)
   POWE ==> Record(val : E, exponent : Integer)
 
-  Exports ==> GSEXPRCAT
+  Exports ==> SYMEXPRCAT
 
   Implementation ==> add
-    -- admissibility of A (spec 3.4, decision 0009), at instantiation
+    -- admissibility and spelling of A (spec 3.4, decisions 0009, 0016), at
+    -- instantiation; AX is the set of groups, presets expanded
     IMPL ==> ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
-    checkGroups("GeneralSymbolicExpression", A, IMPL)$SymbolicAxiomGroups
+    AX : List Symbol := checkGroups("SymbolicExpression", A, IMPL)$SymbolicAxiomGroups
     -- hd: '+, '-, '*, '/, '^ for arithmetic nodes; the operator name for
     -- operator nodes (opr holds the operator); %lift for leaves and
     -- elements made from a value.
@@ -458,17 +525,17 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
     -- Presentation axioms (spec section 4.1), applied at the root of a new
     -- node.  Every rule returns an operand, a numeral or -x, so the stored
     -- operands of a node are never restructured.
-    ID  ==> member?('identities, A)
-    ANN ==> member?('annihilation, A)
-    INV ==> member?('involutions, A)
-    NUM ==> member?('numerals, A)
-    ASSOC ==> member?('associativity, A)
-    COMM ==> member?('commutativity, A)
-    LINR ==> member?('linear, A)
-    POWR ==> member?('powers, A)
-    QUOR ==> member?('quotients, A)
-    RING ==> member?('ring, A)
-    FLD ==> member?('field, A)
+    ID  ==> member?('identities, AX)
+    ANN ==> member?('annihilation, AX)
+    INV ==> member?('involutions, AX)
+    NUM ==> member?('numerals, AX)
+    ASSOC ==> member?('associativity, AX)
+    COMM ==> member?('commutativity, AX)
+    LINR ==> member?('linear, AX)
+    POWR ==> member?('powers, AX)
+    QUOR ==> member?('quotients, AX)
+    RING ==> member?('ring, AX)
+    FLD ==> member?('field, AX)
     -- a numeral is a leaf with a numeral's form (decision 0010)
     numeral?(x : %) : Boolean ==
         hd x = LIFT and not (numeralForm(form x)$SymbolicTermOrder case "failed")
@@ -740,7 +807,7 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
             toF(first ks, al, sy) ^ (n::Integer)
         for i in 1..#al repeat
             if sameForm?(al.i, t) then return (sy.i::PRN)::FPR
-        error "GeneralSymbolicExpression: atom not found"
+        error "SymbolicExpression: atom not found"
     toLin(p : PRN, al : List %, sy : List Symbol) : SLIN ==
         c0 : NM := 0
         ts : List STERM := empty()
@@ -1198,26 +1265,12 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
         patternMatch(x : %, p : Pattern Float, l : PatternMatchResult(Float, %)) : PatternMatchResult(Float, %) ==
             patternMatch(x, p, l)$PatternMatchFunctionSpace(Float, R, %)
 
-)abbrev domain SEXPR SymbolicExpression
-++ Author: Bill Page, Claude
-++ Date Created: 26 November 2026
-++ Description:
-++ SymbolicExpression(R) is GeneralSymbolicExpression(R, A) with A the
-++ presentation axioms [identities, annihilation, involutions, numerals]:
-++ expressions that keep their written form, apart from identity elements,
-++ products with zero, double negations and reciprocals, and arithmetic on
-++ numerals, and whose equality is that of Expression R.
-SymbolicExpression(R) : Exports == Implementation where
-  R : GSEXPRRING
-  Exports ==> GSEXPRCAT
-  Implementation ==> GeneralSymbolicExpression(R, ['identities, 'annihilation, 'involutions, 'numerals])
-
 )abbrev package INFEVAL InputFormEvaluation
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
 ++ Evaluation of the forms of terms (InputForm trees as built by
-++ GeneralSymbolicExpression and SymbolicTerm) in a ring D, by structural
+++ SymbolicExpression and Symbolic) in a ring D, by structural
 ++ recursion (spec section 2.2, decision 0011): symbols by a given map, the
 ++ arithmetic by D's own, numerals through Fraction Integer, and other
 ++ operators by a given map, or by default by D's elementary functions or,

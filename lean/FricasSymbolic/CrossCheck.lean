@@ -2,7 +2,7 @@ import FricasSymbolic.Normalize
 import FricasSymbolic.Form
 
 /-!
-# Differential testing of `nf` against `GeneralSymbolicExpression`
+# Differential testing of `nf` against `SymbolicExpression`
 
 The same pseudo-random terms are generated here and by the Spad package
 `LeanCrossCheck` (`lean/crosscheck/crosscheck.spad`), from the same linear

@@ -13,8 +13,11 @@ Terms as used in this repository, with where each is defined. Section numbers re
 | **sound** (S) | Every instance of every axiom holds in `Expression` where defined. | §2.3 |
 | **normal form** $`\mathrm{nf}_A`$ | The result of rewriting with $`A`$ oriented left to right until no rule applies. | §2.4 |
 | **terminating** (T), **confluent** (CR) | Rewriting always stops; and the normal form does not depend on the order of rewriting. | §2.4 |
-| **design (I)**, **presentation** | `GeneralSymbolicExpression(R, A)`: pairs (form, value); equality is semantic. | §3.3 |
-| **design (II)** | `SymbolicTerm(R, A)`: terms modulo $`A`$; equality is $`=_A`$. The 2017 implementation, `Symbolic(R, A)`, was retired on 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)). | §3.2 |
+| **design (I)**, **presentation** | `SymbolicExpression(R, A)`: pairs (form, value); equality is semantic. Named `GeneralSymbolicExpression` until 2026-12-11. | §3.3 |
+| **design (II)** | `Symbolic(R, A)`: terms modulo $`A`$; equality is $`=_A`$. Named `SymbolicTerm` from 2026-11-26 to 2026-12-11. The 2017 implementation of the same name was retired on 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)). | §3.2 |
+| **preset** | A name in an axiom list standing for several groups: `basic` ($`A_P`$), `polynomial`, `rational`. | §3.4 |
+| **canonical spelling** | The one accepted way to write an axiom list: maximal presets first, then the other groups in vocabulary order. | §3.4 |
+| **redundant group** | A group whose rules the others already imply (`annihilation` with `linear`; `involutions` with `linear` and `quotients`); accepted with a warning. | §3.4 |
 | **group**, **admissible** | An entry of the list $`A`$ (`identities`, `linear`, …), and a list whose groups are all known and whose requirements are all present. | §3.4 |
 | **normaliser** $`N_A`$ | A function on terms that is correct ($`N_A(t) =_A t`$) and canonical (equal under $`A`$ ⇒ identical results): (N1), (N2). | §3.4 |
 | **rung**, **ladder** | An admissible axiom set for one operator (P0–P4 for $`+`$, M0–M5 for $`\cdot`$), with its canonical form; the rungs and linking axioms form a lattice. | §3.4 |

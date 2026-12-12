@@ -1,10 +1,10 @@
 import FricasSymbolic.Order
 
 /-!
-# The Ring rung of `GeneralSymbolicExpression`, mirrored from the Spad code
+# The Ring rung of `SymbolicExpression`, mirrored from the Spad code
 
 Plan §5.3 (option 2) and §5.5. The Spad constructors of the rung `ring` are
-`fromF ∘ op ∘ toF` (`ring1`, `ring2` in `src/algebra/gsexpr.spad`): the atoms of the
+`fromF ∘ op ∘ toF` (`ring1`, `ring2` in `src/algebra/symexpr.spad`): the atoms of the
 operands (`ratoms`) are read as variables, the operands as polynomials (`toF`), and
 the result is rebuilt as a tree (`fromF`, which for the denominators of this rung is
 `linOf`: `toLin`, then `linBuild`, with monomials from `prodBuild`).

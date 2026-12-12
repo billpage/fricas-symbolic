@@ -1,0 +1,457 @@
+-- Tests for SymbolicExpression(R, A) (src/algebra/symexpr.spad): design (I) of the
+-- specification docs/spec/sexpr-spec.md.  A_P below is the default
+-- presentation axiom set [basic]
+-- of spec section 4.1; check(x) is the invariant test (Val), V1 in spec 6.
+--
+-- Run with `make check` (also run by CI), or in a FriCAS session:
+--   )compile src/algebra/symexpr.spad
+--   )read src/input/symexpr.input
+-- Judge the run by statistics(): "unexpected failures: 0" and
+-- "unexpected passes: 0".
+-- testsuite and testcase clear macros as well as variables, so each test
+-- case names SymbolicExpression(Integer, [basic]) in full.
+--
+-- Each test case states a property that the 2017 SymbolicExpression domain
+-- violated (docs/notes/2026-11-24-design-review.md, defects D1, D7, and
+-- docs/notes/2026-11-25-q2-functionspace.md).
+
+)set break resume
+)expose UnittestCount UnittestAux Unittest
+
+testsuite "SymbolicExpression"
+
+testcase "written form is kept"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+testTrue("(unparse(form((x+1)^2)) = _"(x+1)^2_")@Boolean")
+testTrue("(unparse(form(x+x)) = _"x+x_")@Boolean")
+testTrue("(unparse(form(eval((x+1)^2, x = y+1))) = _"(y+1+1)^2_")@Boolean")
+testTrue("(unparse(form((x+1)^2-(x^2+2*x+1))) = _"(x+1)^2-(x^2+2*x+1)_")@Boolean")
+
+testcase "equality and zero test agree"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+a := (x+1)^2 - (x^2+2*x+1)
+b := (x+1)^2 - x^2
+testTrue("zero? a")
+testTrue("(a = 0)@Boolean")
+testTrue("((zero? b) = ((b = 0)@Boolean))@Boolean")
+xftestTrue("zero? b")
+
+testcase "integration is correct"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+F := integrate((x+1)^2, 'x)
+G := integrate(1/(x^2+1), 'x)
+H := integrate(sin(x)*cos(x), 'x)
+testTrue("(D(F, 'x) = (x+1)^2)@Boolean")
+testTrue("(D(G, 'x) = 1/(x^2+1))@Boolean")
+testTrue("(D(H, 'x) = sin(x)*cos(x))@Boolean")
+testTrue("check(F) and check(G) and check(H)")
+-- the 2017 domain returned x*(x+1)^2 and 0 for the first two integrals
+xftestTrue("(D(x*(x+1)^2, 'x) = (x+1)^2)@Boolean")
+xftestTrue("(G = 0)@Boolean")
+
+testcase "summation and limits are correct"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+S := sum(x, 'x=1..10)
+A := sum(x, 'x)
+L := limit(sin(x)/x, x=0)
+testTrue("(retract(S)@Integer = 55)@Boolean")
+testTrue("(unparse(form(S)) = _"55_")@Boolean")
+testTrue("check(S) and check(A)")
+testTrue("(eval(A, x = x+1) - A = x)@Boolean")
+testTrue("(retract(L::OrderedCompletion(SymbolicExpression(Integer, [basic])))@SymbolicExpression(Integer, [basic]) = 1)@Boolean")
+-- the 2017 domain returned 100
+xftestTrue("(retract(S)@Integer = 100)@Boolean")
+
+testcase "conversion from Expression does not read interpreter variables"
+z := 5
+e := (('z)::Expression(Integer) + 1)::SymbolicExpression(Integer, [basic])
+testTrue("(value(e) = ('z)::Expression(Integer) + 1)@Boolean")
+testTrue("(unparse(form(e)) = _"z+1_")@Boolean")
+
+testcase "rewrite rules act on the expression as written"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+t1 := cos(x)*sin(y) - cos(y)*sin(x)
+t2 := - sin(x)*sin(y) + cos(x)*cos(y)
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+rc := _rule(cos(x)*cos(y)-sin(x)*sin(y), cos(x+y))
+expr := tan(q)*tan(w) + t1*cos(x3) + t2*w*cos(a) + r3*t1*t2 + 5
+testTrue("(rs t1 = sin(y-x))@Boolean")
+testTrue("(rc t2 = cos(x+y))@Boolean")
+testTrue("(rc rs expr = sin(y-x)*cos(x3) + cos(x+y)*w*cos(a) + r3*sin(y-x)*cos(x+y) + tan(q)*tan(w) + 5)@Boolean")
+-- Expression R does not identify sin(y-x) with its expansion, so a rule
+-- that did not fire would leave these false
+xftestTrue("(t1 = sin(y-x))@Boolean")
+xftestTrue("(rs t2 = cos(x+y))@Boolean")
+testTrue("check(rc rs expr)")
+
+testcase "presentation axioms A_P (spec 4.1)"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+-- identities
+testTrue("(unparse(form(x+0)) = _"x_")@Boolean")
+testTrue("(unparse(form(0+x)) = _"x_")@Boolean")
+testTrue("(unparse(form(x-0)) = _"x_")@Boolean")
+testTrue("(unparse(form(0-x)) = _"-(x)_")@Boolean")
+testTrue("(unparse(form(1*x)) = _"x_")@Boolean")
+testTrue("(unparse(form(x/1)) = _"x_")@Boolean")
+testTrue("(unparse(form(x^1)) = _"x_")@Boolean")
+testTrue("(unparse(form(x^0)) = _"1_")@Boolean")
+-- annihilation
+testTrue("(unparse(form(0*x)) = _"0_")@Boolean")
+testTrue("(unparse(form(x*0)) = _"0_")@Boolean")
+-- involutions
+testTrue("(unparse(form(-(-x))) = _"x_")@Boolean")
+testTrue("(unparse(form(1/(1/x))) = _"x_")@Boolean")
+-- numerals
+testTrue("(unparse(form(1+(2::SymbolicExpression(Integer, [basic])))) = _"3_")@Boolean")
+testTrue("(unparse(form((1::SymbolicExpression(Integer, [basic]))/2+5)) = _"11/2_")@Boolean")
+testTrue("(unparse(form((2::SymbolicExpression(Integer, [basic]))^10)) = _"1024_")@Boolean")
+-- nothing else is rewritten (G1): near misses keep their form
+testTrue("(unparse(form(x+x)) = _"x+x_")@Boolean")
+testTrue("(unparse(form(x-x)) = _"x-x_")@Boolean")
+testTrue("(unparse(form(y+x)) = _"y+x_")@Boolean")
+testTrue("(unparse(form(x*(y+1))) = _"x*(y+1)_")@Boolean")
+xftestTrue("(unparse(form(x+x)) = _"2*x_")@Boolean")
+-- invariant V1 on rule results
+testTrue("check(0-x) and check(1/(1/x)) and check(x^0) and check((1::SymbolicExpression(Integer, [basic]))/2+5)")
+
+testcase "identities only: numbers are not folded (G3)"
+(x, y) : SymbolicExpression(Integer, [identities])
+x := 'x; y := 'y
+testTrue("(unparse(form(1+(2::SymbolicExpression(Integer, [identities])))) = _"1+2_")@Boolean")
+testTrue("(unparse(form(0*x)) = _"0*x_")@Boolean")
+testTrue("(unparse(form(-(-x))) = _"-(-(x))_")@Boolean")
+testTrue("(unparse(form(x+0)) = _"x_")@Boolean")
+testTrue("((1+(2::SymbolicExpression(Integer, [identities]))) = 3)@Boolean")
+xftestTrue("(unparse(form(1+(2::SymbolicExpression(Integer, [identities])))) = _"3_")@Boolean")
+
+testcase "Disp: the displayed text reads back as the stored form (spec 5, G1)"
+(a, b, c) : SymbolicExpression(Integer, [identities])
+a := 'a; b := 'b; c := 'c
+rt(t : SymbolicExpression(Integer, [identities])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+testTrue("rt((a+b)+c)")
+testTrue("rt(a+(b+c))")
+testTrue("rt((a-b)-c)")
+testTrue("rt(a-(b-c))")
+testTrue("rt(a-(b+c))")
+testTrue("rt((a*b)*c)")
+testTrue("rt(a*(b*c))")
+testTrue("rt(a*(b/c))")
+testTrue("rt((a/b)/c)")
+testTrue("rt(a/(b/c))")
+testTrue("rt(a/(b*c))")
+testTrue("rt((a+b)/c)")
+testTrue("rt(a/(b+c))")
+testTrue("rt(a^(b^c))")
+testTrue("rt((a^b)^c)")
+testTrue("rt(-(a*b))")
+testTrue("rt((-a)*b)")
+testTrue("rt(-(a/b))")
+testTrue("rt(a+(-b))")
+testTrue("rt(a-(-b))")
+testTrue("rt(a*(-b))")
+testTrue("rt(-(a+b))")
+testTrue("rt(-(-a))")
+testTrue("rt((a+b)*c)")
+testTrue("rt(a^(b+c))")
+testTrue("rt((a*b)^c)")
+testTrue("rt((a/b)^c)")
+testTrue("rt(sin(a+b)*c)")
+-- mixed arithmetic with integers keeps the written order
+testTrue("rt(a*2) and rt(2*a) and rt(a+2) and rt(2+a) and rt(a-2) and rt(2-a)")
+testTrue("rt(a/2) and rt(2/a) and rt(a^2) and rt(2^a) and rt(a*(1/2)) and rt((1/2)*a)")
+testTrue("(unparse(form(a*2)) = _"a*2_")@Boolean")
+xftestTrue("(unparse(form(a*2)) = _"2*a_")@Boolean")
+-- must fail: a/(b/c) and (a/b)/c are different trees
+xftestTrue("(parse(_"a/b/c_")$InputForm = form(a/(b/c)))@Boolean")
+
+testcase "Assoc: rules (A) and (AN) (spec 4.1.1)"
+(w, x, y, z) : SymbolicExpression(Integer, [basic, associativity])
+w := 'w; x := 'x; y := 'y; z := 'z
+testTrue("(unparse(form(x+(y+z))) = _"x+y+z_")@Boolean")
+testTrue("(unparse(form(x*(y*z))) = _"x*y*z_")@Boolean")
+testTrue("(unparse(form(w+(x+(y+z)))) = _"w+x+y+z_")@Boolean")
+testTrue("(unparse(form((x+(y+z))*w)) = _"(x+y+z)*w_")@Boolean")
+-- (AN): adjacent numerals fold whatever the grouping
+testTrue("(unparse(form(x+(1+(2::SymbolicExpression(Integer, [basic, associativity]))))) = _"x+3_")@Boolean")
+testTrue("(unparse(form((x+1)+2)) = _"x+3_")@Boolean")
+testTrue("(unparse(form(1+((2::SymbolicExpression(Integer, [basic, associativity]))+x))) = _"3+x_")@Boolean")
+testTrue("(unparse(form((x*2)*3)) = _"x*6_")@Boolean")
+-- numerals separated by a term need commutativity: not folded
+testTrue("(unparse(form((1+x)+2)) = _"1+x+2_")@Boolean")
+-- only + and * are associative
+testTrue("(unparse(form(x-(y-z))) = _"x-(y-z)_")@Boolean")
+testTrue("(unparse(form(x+(y-z))) = _"x+(y-z)_")@Boolean")
+testTrue("(unparse(form(x*(y/z))) = _"x*(y/z)_")@Boolean")
+xftestTrue("(unparse(form(x+(y+z))) = _"x+(y+z)_")@Boolean")
+testTrue("check(w+(x+(y+z))) and check((x+1)+2) and check((x*2)*3) and check((1+x)+2)")
+rt(t : SymbolicExpression(Integer, [basic, associativity])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+testTrue("rt(w+(x+(y+z))) and rt((x+(y+z))*w) and rt((1+x)+2)")
+
+testcase "Assoc: not in A_P (decision 0005)"
+(x, y, z) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y; z := 'z
+testTrue("(unparse(form(x+(y+z))) = _"x+(y+z)_")@Boolean")
+testTrue("(unparse(form((x+1)+2)) = _"x+1+2_")@Boolean")
+
+testcase "Assoc: all bracketings agree (spec 4.1.1, confluence)"
+lv : List SymbolicExpression(Integer, [basic, associativity]) := ['x, 'y, 0, 1, 2]
+pl(u : SymbolicExpression(Integer, [basic, associativity]), v : SymbolicExpression(Integer, [basic, associativity])) : SymbolicExpression(Integer, [basic, associativity]) == u + v
+ml(u : SymbolicExpression(Integer, [basic, associativity]), v : SymbolicExpression(Integer, [basic, associativity])) : SymbolicExpression(Integer, [basic, associativity]) == u * v
+br(op : (SymbolicExpression(Integer, [basic, associativity]), SymbolicExpression(Integer, [basic, associativity])) -> SymbolicExpression(Integer, [basic, associativity]), a : SymbolicExpression(Integer, [basic, associativity]), b : SymbolicExpression(Integer, [basic, associativity]), c : SymbolicExpression(Integer, [basic, associativity]), d : SymbolicExpression(Integer, [basic, associativity])) : List SymbolicExpression(Integer, [basic, associativity]) == [op(op(op(a,b),c),d), op(op(a,op(b,c)),d), op(op(a,b),op(c,d)), op(a,op(op(b,c),d)), op(a,op(b,op(c,d)))]
+bad : List String := []
+nchk : Integer := 0
+for a in lv repeat
+  for b in lv repeat
+    for c in lv repeat
+      for d in lv repeat
+        for op in [pl, ml] repeat
+          ts := br(op, a, b, c, d)
+          fs := [unparse(form t) for t in ts]
+          if #removeDuplicates(fs) > 1 then bad := cons(first fs, bad)
+          for t in ts repeat
+            if not check(t) then nchk := nchk + 1
+#bad
+first(bad, min(#bad, 5))
+testTrue("empty? bad")
+testTrue("(nchk = 0)@Boolean")
+
+testcase "SymbolicExpression(R, [basic]): the preset basic is A_P (decisions 0002, 0016)"
+(x, y) : SymbolicExpression(Integer, [basic])
+x := 'x; y := 'y
+testTrue("(unparse(form(sum(x, 'x=1..10))) = _"55_")@Boolean")
+testTrue("(unparse(form(1+(2::SymbolicExpression(Integer, [basic])))) = _"3_")@Boolean")
+testTrue("(unparse(form((x+1)^2-(x^2+2*x+1))) = _"(x+1)^2-(x^2+2*x+1)_")@Boolean")
+testTrue("zero?((x+1)^2-(x^2+2*x+1))")
+testTrue("(D(integrate(x*sin(x), 'x), 'x) = x*sin(x))@Boolean")
+testTrue("(D(integrate(1/(x^2+1), 'x), 'x) = 1/(x^2+1))@Boolean")
+testTrue("(unparse(form(0*y + x/1 + (-(-y)))) = _"x+y_")@Boolean")
+-- associativity is not in basic (decision 0005)
+testTrue("(unparse(form(x+(y+1))) = _"x+(y+1)_")@Boolean")
+testTrue("check(sum(x, 'x)) and check(x+(y+1))")
+xftestTrue("(unparse(form(1+(2::SymbolicExpression(Integer, [basic])))) = _"1+2_")@Boolean")
+-- the groups of basic, written out, are not its canonical spelling (decision 0016)
+testLibraryError("('x)::SymbolicExpression(Integer, [identities, annihilation, involutions, numerals])")
+
+-------------------------------------------------------------
+testcase "Ord: the term order is a strict total order (spec 3.5)"
+-------------------------------------------------------------
+lt(a : InputForm, b : InputForm) : Boolean == smaller?(a, b)$SymbolicTermOrder
+ts : List InputForm := concat([parse(s)$InputForm for s in ["0", "1", "2", "-1", "1/2", "2/4", "3/2", "4/2", "x", "y", "z", "a1", "x+y", "y+x", "x+1", "1+x", "x*y", "y*x", "sin(x)", "sin(y)", "cos(x)", "f(x,y)", "f(x)", "f(y,x)", "x^2", "x^(1/2)", "-x", "-(x+y)", "(x+y)+z", "x+(y+z)", "1/x", "x/1", "1.5", "2.5"]], [convert(-3)@InputForm, convert(1.5::Float)@InputForm, convert("s")@InputForm])
+#ts
+nIrr := #[a for a in ts | lt(a, a)]
+nTot : Integer := 0
+for a in ts repeat
+  for b in ts repeat
+    if not (a = b)@Boolean and not (lt(a, b) or lt(b, a)) then nTot := nTot + 1
+    if lt(a, b) and lt(b, a) then nTot := nTot + 1
+nTrans : Integer := 0
+for a in ts repeat
+  for b in ts repeat
+    if lt(a, b) then
+      for c in ts repeat
+        if lt(b, c) and not lt(a, c) then nTrans := nTrans + 1
+testTrue("(nIrr = 0)@Boolean")
+testTrue("(nTot = 0)@Boolean")
+testTrue("(nTrans = 0)@Boolean")
+-- intended positions
+testTrue("lt(parse(_"1_")$InputForm, parse(_"x_")$InputForm)")
+testTrue("lt(parse(_"x_")$InputForm, parse(_"y_")$InputForm)")
+testTrue("lt(parse(_"x_")$InputForm, parse(_"sin(x)_")$InputForm)")
+testTrue("lt(parse(_"cos(x)_")$InputForm, parse(_"sin(x)_")$InputForm)")
+testTrue("lt(parse(_"sin(x)_")$InputForm, parse(_"sin(y)_")$InputForm)")
+testTrue("lt(parse(_"f(x)_")$InputForm, parse(_"f(x,y)_")$InputForm)")
+testTrue("lt(parse(_"1/2_")$InputForm, parse(_"1_")$InputForm)")
+testTrue("lt(parse(_"2_")$InputForm, parse(_"4/2_")$InputForm)")
+testTrue("lt(parse(_"1/2_")$InputForm, parse(_"2/4_")$InputForm)")
+testTrue("lt(convert(-3)@InputForm, parse(_"0_")$InputForm)")
+-- must fail: irreflexive
+xftestTrue("lt(parse(_"x_")$InputForm, parse(_"x_")$InputForm)")
+
+
+testcase "commutativity as a presentation group (spec 3.4): sorted display, value kept"
+(x, y) : SymbolicExpression(Integer, [commutativity])
+x := 'x; y := 'y
+testTrue("(unparse(form(y+x)) = _"x+y_")@Boolean")
+testTrue("(unparse(form(y*(x+1))) = _"y*(1+x)_")@Boolean")
+testTrue("check(y+x) and check(y*(x+1))")
+xftestTrue("(unparse(form(y+x)) = _"y+x_")@Boolean")
+pl(u : SymbolicExpression(Integer, [basic, associativity, commutativity]), v : SymbolicExpression(Integer, [basic, associativity, commutativity])) : SymbolicExpression(Integer, [basic, associativity, commutativity]) == u + v
+ml(u : SymbolicExpression(Integer, [basic, associativity, commutativity]), v : SymbolicExpression(Integer, [basic, associativity, commutativity])) : SymbolicExpression(Integer, [basic, associativity, commutativity]) == u * v
+brs(op : (SymbolicExpression(Integer, [basic, associativity, commutativity]), SymbolicExpression(Integer, [basic, associativity, commutativity])) -> SymbolicExpression(Integer, [basic, associativity, commutativity]), a : SymbolicExpression(Integer, [basic, associativity, commutativity]), b : SymbolicExpression(Integer, [basic, associativity, commutativity]), c : SymbolicExpression(Integer, [basic, associativity, commutativity]), d : SymbolicExpression(Integer, [basic, associativity, commutativity])) : List SymbolicExpression(Integer, [basic, associativity, commutativity]) == [op(op(op(a,b),c),d), op(op(a,op(b,c)),d), op(op(a,b),op(c,d)), op(a,op(op(b,c),d)), op(a,op(b,op(c,d)))]
+perms(l : List Integer) : List List Integer == if empty? l then [empty()$List(Integer)] else concat [[cons(l.i, q) for q in perms(delete(l, i))] for i in 1..#l]
+P := perms([1, 2, 3, 4])
+lv : List SymbolicExpression(Integer, [basic, associativity, commutativity]) := [('x)::SymbolicExpression(Integer, [basic, associativity, commutativity]), ('y)::SymbolicExpression(Integer, [basic, associativity, commutativity]), 1::SymbolicExpression(Integer, [basic, associativity, commutativity]), 2::SymbolicExpression(Integer, [basic, associativity, commutativity])]
+n := #lv
+nms : Integer := 0
+nbad : Integer := 0
+nchk : Integer := 0
+for i in 1..n repeat
+  for j in i..n repeat
+    for k in j..n repeat
+      for m in k..n repeat
+        ms := [lv.i, lv.j, lv.k, lv.m]
+        nms := nms + 1
+        for op in [pl, ml] repeat
+          ts := concat [brs(op, ms.(q.1), ms.(q.2), ms.(q.3), ms.(q.4)) for q in P]
+          if #removeDuplicates([unparse(form t) for t in ts]) > 1 then nbad := nbad + 1
+          for t in ts repeat
+            if not check(t) or not (t = first ts)@Boolean then nchk := nchk + 1
+testTrue("(nms = 35)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+testTrue("(nchk = 0)@Boolean")
+
+testcase "linear, powers, quotients in SymbolicExpression (spec 3.4): normal form, value kept (Val)"
+(x, y) : SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y
+testTrue("(unparse(form(x+x)) = _"2*x_")@Boolean")
+testTrue("(unparse(form(x*x)) = _"x^2_")@Boolean")
+testTrue("(unparse(form(x*y/x)) = _"y_")@Boolean")
+testTrue("(unparse(form(2*x*y+3*y*x)) = _"5*x*y_")@Boolean")
+testTrue("check(x+x) and check(x-x) and check(2*(x+y)) and check(x*x) and check((x*y)^2) and check(x/(2*y)) and check(x^(-1)*x) and check(2*x*y+3*y*x)")
+testTrue("((value(2*x*(y+1))) = 2*('x::Expression(Integer))*('y::Expression(Integer)) + 2*('x::Expression(Integer)))@Boolean")
+testTrue("((value(x/(2*y))) = ('x::Expression(Integer))/(2*('y::Expression(Integer))))@Boolean")
+testTrue("(x+x = 2*x)@Boolean")
+xftestTrue("(unparse(form(x+x)) = _"x+x_")@Boolean")
+-- decision 0015: a sum factor is primitive, a negative product is a negated product
+testTrue("(unparse(form(x*(2*x+2*y))) = _"2*x*(x+y)_")@Boolean")
+testTrue("(unparse(form((-1)*x)) = _"-(x)_")@Boolean")
+testTrue("(unparse(form((-2*x-2*y)^2)) = _"4*(x+y)^2_")@Boolean")
+testTrue("check(y*(2*x+2*y)) and check(y*(-x-y)) and check((-1)*x) and check((-2*x-2*y)^2) and check(y/(-x-y)) and check((2*x+2*y)^(-1))")
+testTrue("((value(y*(-x-y))) = -('y::Expression(Integer))*('x::Expression(Integer)+'y::Expression(Integer)))@Boolean")
+xftestTrue("(unparse(form(y*(2*x+2*y))) = _"y*(2*x+2*y)_")@Boolean")
+
+testcase "linear, powers, quotients: (N3) on random terms, value kept (Val)"
+atl : List SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]) := [('x)::SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), ('y)::SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), sin(('x)::SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])), 2::SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), (-1)::SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])]
+rt(d : Integer) : SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]) == (d <= 0 => atl.(random(#atl)$Integer + 1); a := rt(d - 1); b := rt(d - 1); r := random(5)$Integer; r = 0 => a + b; r = 1 => a - b; r = 2 => a * b; r = 3 and not zero? value b => a / b; n := random(5)$Integer - 2; zero? value a => a ^ abs(n); a ^ n)
+ntr : Integer := 0
+nbad : Integer := 0
+for trial in 1..300 repeat
+  t := rt(3)
+  ntr := ntr + 1
+  if not check(t) then nbad := nbad + 1
+testTrue("(ntr = 300)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+testcase "ring and field in SymbolicExpression (spec 3.4): reduced fraction shown, value kept (Val)"
+(x, y) : SymbolicExpression(Integer, [rational])
+x := 'x; y := 'y
+testTrue("(unparse(form((x^2-1)/(x-1))) = _"x+1_")@Boolean")
+testTrue("(unparse(form(x/y+y/x)) = _"(x^2+y^2)/(x*y)_")@Boolean")
+testTrue("check((x^2-1)/(x-1)) and check(x/y+y/x) and check(1/(1/x+1/y)) and check((x+y)^3)")
+-- design (I) equality is Expression's: finer than the Field rung
+testTrue("(unparse(form(sqrt(2::SymbolicExpression(Integer, [rational]))^2)) = _"sqrt(2)^2_")@Boolean")
+testTrue("(sqrt(2::SymbolicExpression(Integer, [rational]))^2 = 2)@Boolean")
+xftestTrue("(unparse(form((x^2-1)/(x-1))) = _"(x^2-1)/(x-1)_")@Boolean")
+
+testcase "ring and field: (N3) on random terms, value kept (Val)"
+atl : List SymbolicExpression(Integer, [rational]) := [('x)::SymbolicExpression(Integer, [rational]), ('y)::SymbolicExpression(Integer, [rational]), sin(('x)::SymbolicExpression(Integer, [rational])), 2::SymbolicExpression(Integer, [rational]), (-1)::SymbolicExpression(Integer, [rational])]
+rt(d : Integer) : SymbolicExpression(Integer, [rational]) == (d <= 0 => atl.(random(#atl)$Integer + 1); a := rt(d - 1); b := rt(d - 1); r := random(5)$Integer; r = 0 => a + b; r = 1 => a - b; r = 2 => a * b; r = 3 and not zero? value b => a / b; n := random(5)$Integer - 2; zero? value a => a ^ abs(n); a ^ n)
+ntr : Integer := 0
+nbad : Integer := 0
+for trial in 1..300 repeat
+  t := rt(3)
+  ntr := ntr + 1
+  if not check(t) then nbad := nbad + 1
+testTrue("(ntr = 300)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+testcase "negative numerals read back (Disp; decision 0010)"
+x : SymbolicExpression(Integer, [basic]) := 'x
+rt(t : SymbolicExpression(Integer, [basic])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+gs : List SymbolicExpression(Integer, [basic]) := [1 - 4::SymbolicExpression(Integer, [basic]), x + (1 - 4::SymbolicExpression(Integer, [basic])), (1 - 4::SymbolicExpression(Integer, [basic])) * x, (-1/2)::SymbolicExpression(Integer, [basic]), x^(1 - 4::SymbolicExpression(Integer, [basic])), sin(1 - 4::SymbolicExpression(Integer, [basic])), x - 3]
+testTrue("(#gs = 7)@Boolean")
+testTrue("every?(rt, gs)")
+testTrue("every?(check, gs)")
+testTrue("(unparse(form(1 - 4::SymbolicExpression(Integer, [basic]))) = _"-(3)_")@Boolean")
+
+testcase "floats as numerals in SymbolicExpression(Float, A_P) (decision 0010)"
+x : SymbolicExpression(Float, [basic]) := 'x
+a : SymbolicExpression(Float, [basic]) := 1.5
+b : SymbolicExpression(Float, [basic]) := 2.25
+rt(t : SymbolicExpression(Float, [basic])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+disp(t : SymbolicExpression(Float, [basic])) : String == concat lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)
+testTrue("SymbolicExpression(Float, [basic]) has PatternMatchable(Float)")
+testTrue("not (SymbolicExpression(Float, [basic]) has PatternMatchable(Integer))")
+testTrue("(disp(a + b) = _"3.75_")@Boolean")
+testTrue("(disp((1/3)::SymbolicExpression(Float, [basic]) + a) = _"1.8333333333333333333_")@Boolean")
+testTrue("(disp(1/(3.0::SymbolicExpression(Float, [basic]))) = _"0.33333333333333333333_")@Boolean")
+testTrue("(disp((1.234e25)::SymbolicExpression(Float, [basic])) = _"1.234e25_")@Boolean")
+testTrue("(disp((2.5e-12)::SymbolicExpression(Float, [basic]) * x) = _"2.5e-12*x_")@Boolean")
+testTrue("(disp(a - b) = _"-0.75_")@Boolean")
+testTrue("(form(1.0 * x) = form x)@Boolean")
+testTrue("(disp(0.0 * x) = _"0.0_")@Boolean")
+-- in a floating-point domain every numeral is a float numeral, as in
+-- Expression Float; exponents stay exact integers
+testTrue("(disp(2 * x) = _"2.0*x_")@Boolean")
+testTrue("(disp((1/3)::SymbolicExpression(Float, [basic]) + (1/3)::SymbolicExpression(Float, [basic])) = _"0.66666666666666666666_")@Boolean")
+testTrue("(disp(x^2 * x^3) = _"x^2*x^3_")@Boolean")
+testTrue("(disp(x^(-2)) = _"x^(-2)_")@Boolean")
+testTrue("(disp(x^(1/3)) = _"x^(1/3)_")@Boolean")
+testTrue("check(x^(1/3)) and check(nthRoot(x, 3))")
+fs : List SymbolicExpression(Float, [basic]) := [a + b, x + a, a * x, (1/3)::SymbolicExpression(Float, [basic]) + a, a - b, 1/(3.0::SymbolicExpression(Float, [basic])), (1.234e25)::SymbolicExpression(Float, [basic]), (2.5e-12)::SymbolicExpression(Float, [basic]) * x, -a, x^(0.5::SymbolicExpression(Float, [basic]))]
+testTrue("(#fs = 10)@Boolean")
+testTrue("every?(rt, fs)")
+testTrue("every?(check, fs)")
+xftestTrue("(disp(a + b) = _"3.75000000000000000000_")@Boolean")
+
+testcase "rewrite rules over Float patterns (decision 0010, G4)"
+(x, y, p, q) : SymbolicExpression(Float, [basic])
+x := 'x; y := 'y; p := 'p; q := 'q
+f := operator 'f
+s := _rule(f(p + q), f(p) + f(q))
+testTrue("(s(f(x + 0.5)) = f(x) + f(0.5::SymbolicExpression(Float, [basic])))@Boolean")
+u := _rule(p + 0.5, p)
+testTrue("(u(x + 0.5) = x)@Boolean")
+testTrue("(u(x + 0.25) = x + 0.25)@Boolean")
+testTrue("check(s(f(x + 0.5)))")
+xftestTrue("(u(x + 0.25) = x)@Boolean")
+
+testcase "DoubleFloat numerals (decision 0010)"
+d : SymbolicExpression(DoubleFloat, [basic]) := 0.1
+x : SymbolicExpression(DoubleFloat, [basic]) := 'x
+dd(t : SymbolicExpression(DoubleFloat, [basic])) : String == concat lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)
+testTrue("(dd(d + 0.2) = _"0.3_")@Boolean")
+testTrue("(dd(x * d) = _"x*0.1_")@Boolean")
+testTrue("check(d + 0.2) and check(x * d)")
+
+testcase "Id: -0 -> 0 joins 0-0 without Num (decision 0012, Theorem 3)"
+z1 : SymbolicExpression(Integer, [identities]) := 0
+z2 : SymbolicExpression(Integer, [identities, annihilation]) := 0
+z3 : SymbolicExpression(Integer, [identities, involutions]) := 0
+z4 : SymbolicExpression(Integer, [identities, annihilation, involutions]) := 0
+z5 : SymbolicExpression(Integer, [basic]) := 0
+-- 0-0 and -0 are equal under Id (x-0 -> x, 0-x -> -x): one normal form, 0
+testTrue("(unparse(form(z1 - z1)) = _"0_") and (unparse(form(-z1)) = _"0_")")
+testTrue("(unparse(form(z2 - z2)) = _"0_") and (unparse(form(-z2)) = _"0_")")
+testTrue("(unparse(form(z3 - z3)) = _"0_") and (unparse(form(-z3)) = _"0_")")
+testTrue("(unparse(form(z4 - z4)) = _"0_") and (unparse(form(-z4)) = _"0_")")
+testTrue("(unparse(form(z5 - z5)) = _"0_") and (unparse(form(-z5)) = _"0_")")
+-- the new overlap with Inv: -(-0)
+testTrue("(unparse(form(-(-z3))) = _"0_") and (unparse(form(-(-z4))) = _"0_")")
+testTrue("check(-z1) and check(z1 - z1) and check(-(-z3))")
+-- without Id the written form stays
+w0 : SymbolicExpression(Integer, [involutions]) := 0
+testTrue("(unparse(form(-w0)) = _"-(0)_")@Boolean")
+testTrue("(unparse(form(w0 - w0)) = _"0-0_")@Boolean")
+-- a float zero (decision 0010)
+f1 : SymbolicExpression(Float, [identities]) := 0
+testTrue("(form(-f1) = form f1)@Boolean")
+xftestTrue("(unparse(form(-z1)) = _"-(0)_")@Boolean")
+
+testcase "powers without annihilation: a zero coefficient is kept, the value is 0 (spec 3.4, M4; decision 0016)"
+x : SymbolicExpression(Integer, [identities, numerals, associativity, commutativity, powers]) := 'x
+testEquals("unparse(form(0*x))", "_"0*x_"")
+testTrue("(0*x = 0)@Boolean")
+testTrue("zero?(0*x)")
+testTrue("check(0*x)")
+xftestEquals("unparse(form(0*x))", "_"0_"")
+z : SymbolicExpression(Integer, [identities, annihilation, numerals, associativity, commutativity, powers]) := 'z
+testEquals("unparse(form(0*z))", "_"0_"")
+
+statistics()

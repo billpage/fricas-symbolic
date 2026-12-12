@@ -1,6 +1,6 @@
 # Symbolic expressions in FriCAS: goals, mathematical specification and axiom selection
 
-*Draft for review, 2026-11-25. Supersedes the informal design notes [`docs/notes/2026-11-24-design-review.md`](../notes/2026-11-24-design-review.md) and [`docs/notes/2026-11-25-q2-functionspace.md`](../notes/2026-11-25-q2-functionspace.md) wherever they differ. The implementation is to follow this document; a change of design is a change to this document first.*
+*Draft for review, 2026-11-25; names as decided in [0016](../decisions/0016-one-name-per-domain.md) (2026-12-11). Supersedes the informal design notes [`docs/notes/2026-11-24-design-review.md`](../notes/2026-11-24-design-review.md) and [`docs/notes/2026-11-25-q2-functionspace.md`](../notes/2026-11-25-q2-functionspace.md) wherever they differ. The implementation is to follow this document; a change of design is a change to this document first.*
 
 ## 0. Notation
 
@@ -88,7 +88,7 @@ Orienting each axiom $`l \approx r`$ as $`l \to r`$ gives a rewrite system $`\ma
 
 ### 2.5 Partiality in FriCAS
 
-FriCAS makes partial operations total in two ways, and both keep the undefined result outside the domain: an error (`/`, and `^` with a negative exponent, on zero in a `Field`), or a `Union(%, "failed")` result (`recip`, `exquo`). The constructors of §3 build only defined terms. `GeneralSymbolicExpression` computes each term's value in `Expression R` before normalising, and `SymbolicTerm` is represented by it, so both stop with "division by zero" on `0^(-1)`, `1/0` and `(x-x)^(-1)`. They do so even under `quotients`, where `x-x` is an atom (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`). Their elements are normal forms of terms in $`T_{\mathrm{def}}`$, and $`=_A`$ of §2.3 is defined on exactly these.
+FriCAS makes partial operations total in two ways, and both keep the undefined result outside the domain: an error (`/`, and `^` with a negative exponent, on zero in a `Field`), or a `Union(%, "failed")` result (`recip`, `exquo`). The constructors of §3 build only defined terms. `SymbolicExpression` computes each term's value in `Expression R` before normalising, and `Symbolic` is represented by it, so both stop with "division by zero" on `0^(-1)`, `1/0` and `(x-x)^(-1)`. They do so even under `quotients`, where `x-x` is an atom (runs `20261128-153759-quotients-zero-inverse` and `20261128-154945-quotients-symbolic-zero2`). Their elements are normal forms of terms in $`T_{\mathrm{def}}`$, and $`=_A`$ of §2.3 is defined on exactly these.
 
 The restriction to defined terms matters for the groups with division. Every rule of `quotients` is sound (S), yet with steps through undefined terms they prove $`0 = 1`$ (Lean: `M5_collapse`):
 
@@ -106,19 +106,21 @@ A domain that stored an undefined value as an element, such as an extra `Union` 
 
 FriCAS's `Ring` and `FunctionSpace` promise that $`=`$, `zero?`, `numer`, `denom` and `kernels` describe the same structure. With syntactic equality $`=_A`$, a ring requires $`A`$ to prove distributivity, and then $`(x+1)^2 =_A x^2+2x+1`$. The normal forms are then expanded polynomials, which contradicts G1. Conversely, semantic equality cannot distinguish $`1+2`$ from $`3`$, which contradicts G3. The 2017 `SymbolicExpression` mixed the two equalities, and the wrong integrals and sums followed from that (design review, D1).
 
-### 3.2 Design (II): `SymbolicTerm(R, A)`, the term algebra modulo $`A`$
+### 3.2 Design (II): `Symbolic(R, A)`, the term algebra modulo $`A`$
+
+*Named `SymbolicTerm` from 2026-11-26 to 2026-12-11 (decisions [0009](../decisions/0009-symbolic-term-groups.md), [0016](../decisions/0016-one-name-per-domain.md)); older records use that name. The 2017 domain of the same name is its predecessor.*
 
 *Named by decision [0009](../decisions/0009-symbolic-term-groups.md). It replaces the 2017 implementation `Symbolic(R, A)`, whose parameter was a `join` of axiom domains, retired in plan step 6 ([note](../notes/2026-11-26-retiring-symbolic.md)).*
 
 - **Carrier:** $`T/{=_A}`$, represented by normal forms $`\mathrm{nf}_A`$.
 - **Equality:** $`=_A`$, decided by comparing normal forms. This requires a normaliser with (N1) and (N2) (§3.4). A terminating and confluent rewrite system modulo $`B`$ is one way to obtain one (§2.4); the ladder of §3.4 builds canonical forms of free algebras directly.
-- **Categories and conversions** (decision [0011](../decisions/0011-bridge-by-evaluation.md)): no categories that depend on $`A`$; Spad cannot export them from one constructor. Instead, $`T/{=_A}`$ is the free algebra over the symbols in the variety of $`\Sigma`$-algebras satisfying $`A`$, so for every $`\Sigma`$-algebra $`D`$ satisfying $`A`$ and every $`\varphi : X \to D`$ there is exactly one homomorphism $`\mathrm{eval}_\varphi : T/{=_A} \to D`$ extending $`\varphi`$. The value map of §2.2 is the case $`D = E`$. Implemented as `eval` in `SymbolicTermFunctions2(R, A, D)`, which refuses a `D` without the category asserting a group's axioms (a commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`, `field`; `Fraction Integer` in `D` for `numerals`). The other direction is the read-back `convert : InputForm -> SymbolicTerm(R, A)`, which is the quotient map when it adds axioms. *Optional, not implemented:* `evalIfCan(t, φ) : Union(D, "failed")`, returning `"failed"` where `eval` would divide by zero in $`D`$ (a defined term such as $`1/x`$ is undefined after $`x \mapsto 0`$); and likewise a `Union`-valued read-back for a form with a division by zero, where `convert` signals an error (§2.5, decision 0014). *(Until decision 0011: categories exactly those whose axioms follow from $`A`$, e.g. `AbelianMonoid` for `+` with assoc, comm and $`0`$; never `Ring` or `FunctionSpace` unless $`A`$ contains the ring axioms, §3.1.)*
+- **Categories and conversions** (decision [0011](../decisions/0011-bridge-by-evaluation.md)): no categories that depend on $`A`$; Spad cannot export them from one constructor. Instead, $`T/{=_A}`$ is the free algebra over the symbols in the variety of $`\Sigma`$-algebras satisfying $`A`$, so for every $`\Sigma`$-algebra $`D`$ satisfying $`A`$ and every $`\varphi : X \to D`$ there is exactly one homomorphism $`\mathrm{eval}_\varphi : T/{=_A} \to D`$ extending $`\varphi`$. The value map of §2.2 is the case $`D = E`$. Implemented as `eval` in `SymbolicEvaluation(R, A, D)`, which refuses a `D` without the category asserting a group's axioms (a commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`, `field`; `Fraction Integer` in `D` for `numerals`). The other direction is the read-back `convert : InputForm -> Symbolic(R, A)`, which is the quotient map when it adds axioms. *Optional, not implemented:* `evalIfCan(t, φ) : Union(D, "failed")`, returning `"failed"` where `eval` would divide by zero in $`D`$ (a defined term such as $`1/x`$ is undefined after $`x \mapsto 0`$); and likewise a `Union`-valued read-back for a form with a division by zero, where `convert` signals an error (§2.5, decision 0014). *(Until decision 0011: categories exactly those whose axioms follow from $`A`$, e.g. `AbelianMonoid` for `+` with assoc, comm and $`0`$; never `Ring` or `FunctionSpace` unless $`A`$ contains the ring axioms, §3.1.)*
 - **Soundness for $`E`$** is required only for the conversion to `Expression`, i.e. for $`\mathrm{eval}`$ into $`D = E`$. $`A`$ may describe a different algebra, e.g. graded-commutative (§4.2); then no conversion to $`E`$ is offered, and $`\mathrm{eval}`$ goes to a $`D`$ that satisfies $`A`$.
 - **G3:** `Symbolic(R, None)` applies no rewriting at all; $`=_\emptyset`$ is syntactic identity of terms.
 
-### 3.3 Design (I): `GeneralSymbolicExpression(R, A)`, a presentation of `Expression`
+### 3.3 Design (I): `SymbolicExpression(R, A)`, a presentation of `Expression`
 
-*Named `SymbolicPair` until 2026-11-26 (decision [0006](../decisions/0006-name.md)); older records and notes use that name.*
+*Named `SymbolicPair` until 2026-11-26 and `GeneralSymbolicExpression` until 2026-12-11 (decisions [0006](../decisions/0006-name.md), [0016](../decisions/0016-one-name-per-domain.md)); older records and notes use those names. Until 2026-12-11 the one-argument `SymbolicExpression(R)` was an alias of it with $`A = A_P`$; it is now written `SymbolicExpression(R, [basic])`.*
 
 **Carrier:**
 
@@ -173,7 +175,7 @@ A normaliser need not come from a rewrite system. For the sets below it builds t
 
 **Both constructors use the same normalisers** and differ only in their equality:
 
-| | `SymbolicTerm(R, A)`, design (II) | `GeneralSymbolicExpression(R, A)`, design (I) |
+| | `Symbolic(R, A)`, design (II) | `SymbolicExpression(R, A)`, design (I) |
 |---|---|---|
 | Carrier | $`N_A(T)`$ | pairs $`(N_A(t), [\![t]\!])`$ |
 | Operation $`\omega`$ | $`N_A(\omega(t_1, \ldots, t_n))`$ | form $`N_A(\omega(t_1, \ldots, t_n))`$, value $`\omega_E(v_1, \ldots, v_n)`$ |
@@ -181,7 +183,7 @@ A normaliser need not come from a rewrite system. For the sets below it builds t
 | Needs | (N1), (N2) | (S) and (N1), hence (N3) and (Val) |
 | Display | the normal form | the normal form of what was written |
 
-So any sound admissible $`A`$ can serve as presentation axioms (Proposition 2). For example, `GeneralSymbolicExpression(R, [commutativity])` would display sums with sorted operands while keeping semantic equality. $`A_P`$ (§4.1) and Assoc (§4.1.1) are normalisers of this kind (Theorem 3).
+So any sound admissible $`A`$ can serve as presentation axioms (Proposition 2). For example, `SymbolicExpression(R, [commutativity])` would display sums with sorted operands while keeping semantic equality. $`A_P`$ (§4.1) and Assoc (§4.1.1) are normalisers of this kind (Theorem 3).
 
 **Atoms.** For a given $`A`$, an *atom* of an operator $`\circ`$ is a normal form whose head is not $`\circ`$, and not an operator that $`A`$ expresses through $`\circ`$ (below: $`-`$ through $`+`$, $`/`$ through $`\cdot`$). Numerals, symbols and applications $`f(t_1, \ldots, t_n)`$ are atoms of every operator. A power with a non-integer exponent, such as $`x^{1/2}`$, is an atom of $`\cdot`$. *(Decision [0015](../decisions/0015-primitive-sum-atoms.md).)* Under `linear`, an atom of $`\cdot`$ that is a sum is *primitive*: its coefficients, the constant included, are integers with no common factor, and its first term in $`\prec`$ order is positive. Its *content*, a positive rational times the sign of its first term, is not part of the atom: it is a numeral factor of the enclosing product. Without this, a sum factor is determined only up to a numeral ($`n\cdot(x+y) = n\cdot x + n\cdot y`$), and (N2) fails.
 
@@ -252,7 +254,17 @@ The Ring and Field rungs are not `Expression`. Their equality is polynomial (rat
 
 In the table $`n, m`$ are numerals and $`x, y, z`$ any terms (decision [0013](../decisions/0013-group-rules.md)). Each rule is written in the direction the normalisers apply it, and is sound wherever its left side is defined: for the rules that divide or take a negative power, that is exactly the condition needed (Lemma 1; in Lean, plan §6.1). Under `linear` alone $`x/2`$ is an atom, and under `powers` alone $`x^{-1}`$ is an atom; division by a numeral is scaling only with `ring`, and a negative exponent only with `quotients`.
 
-$`A`$ is **admissible** if every name in it is a group of this table, and the groups it requires are in $`A`$ too; moreover `ring` and `quotients` together require `field` (decision 0009, amended: without `field`, $`(y+1)^{-1}(y+1)`$ would distribute to $`(y+1)^{-1}y + (y+1)^{-1}`$ instead of becoming $`1`$). Requirements are listed, not implied, so the list shows everything that applies. A constructor rejects an inadmissible $`A`$ when it is instantiated, with an error naming the unknown group or the missing requirement. Both constructors implement every group (plan steps 3–5). The empty list is rungs P0/M0: no rewriting. $`A_P`$, with or without `associativity`, is admissible (Theorem 3). AntiCommutative of 2017 is not a group: it is unsound for $`E`$ (§4.2) and has no rung yet.
+$`A`$ is **admissible** if every name in it is a group of this table, and the groups it requires are in $`A`$ too; moreover `ring` and `quotients` together require `field` (decision 0009, amended: without `field`, $`(y+1)^{-1}(y+1)`$ would distribute to $`(y+1)^{-1}y + (y+1)^{-1}`$ instead of becoming $`1`$). Requirements are listed, not implied, so the list shows everything that applies; presets are the one exception (below). A constructor rejects an inadmissible $`A`$ when it is instantiated, with an error naming the unknown group or the missing requirement. Both constructors implement every group (plan steps 3–5). The empty list is rungs P0/M0: no rewriting. $`A_P`$, with or without `associativity`, is admissible (Theorem 3). AntiCommutative of 2017 is not a group: it is unsound for $`E`$ (§4.2) and has no rung yet.
+
+**Presets, spelling and redundant groups** (decision [0016](../decisions/0016-one-name-per-domain.md)). Three names may appear in $`A`$ in place of groups:
+
+| Preset | Groups | Rung |
+|---|---|---|
+| `basic` | `identities`, `annihilation`, `involutions`, `numerals` | $`A_P`$ (§4.1) |
+| `polynomial` | `identities`, `numerals`, `associativity`, `commutativity`, `linear`, `powers`, `ring` | Ring |
+| `rational` | the groups of `polynomial`, `quotients`, `field` | Field |
+
+Let $`S`$ be the set of groups of $`A`$ with its presets expanded; admissibility is a property of $`S`$. The **canonical spelling** of $`S`$ is the presets whose groups are contained in $`S`$ and that are maximal among those (`rational` absorbs `polynomial`), in the order `basic`, `polynomial`, `rational`, followed by the groups of $`S`$ that none of them contains, in the order of the table above. A constructor rejects an $`A`$ that is not the canonical spelling of its set, with an error naming that spelling: FriCAS identifies a domain by its arguments as written, so two spellings would be two domains with the same terms that do not interoperate. A group $`g \in S`$ is **redundant** if $`=_{S \setminus \{g\}}`$ and $`=_S`$ agree: `annihilation` is redundant when $`S`$ contains `linear`, whose rules contain $`0\cdot x \to 0`$ and, with `commutativity`, $`x \cdot 0 \to 0`$; `involutions` is redundant when $`S`$ contains `linear` and `quotients`, since $`-(-x) = (-1)\cdot((-1)\cdot x) = x`$ and $`1/(1/x) = (x^{-1})^{-1} = x`$. No other group can be redundant: `identities`, `numerals`, `associativity` and `commutativity` are required by every rung above P3/M3, and `ring` and `field` each make a rung. A redundant group is accepted, and the constructor prints a warning, once per list in a session. `powers` and `quotients` alone do not make `annihilation` redundant: their rules do not rewrite $`0\cdot x`$, and $`0 \cdot x \neq_S 0`$ (decision 0016, finding).
 
 ### 3.5 The structural term order $`\prec`$
 
@@ -268,7 +280,7 @@ Rungs P1, P3, P4 and M1, M3–M5 sort atoms by a strict total order $`\prec`$ on
 
 *Proof.* By induction on $`\max(\lvert s\rvert, \lvert t\rvert)`$ for a comparison of $`s`$ with $`t`$. Steps 1–4 order the kinds, and within each kind by strict total orders: for numerals, the lexicographic product of value and the shape order of step 5, which separates any two distinct trees (two distinct atoms of one kind of numeral have different values). Step 5 is the lexicographic product of the order on heads and arguments (by the induction hypothesis, since these are strictly smaller) with the order on arities. A lexicographic product of strict total orders is a strict total order: irreflexive, transitive and total. $`\square`$
 
-Implemented as `SymbolicTermOrder` (`SYMORD`) in `src/algebra/gsexpr.spad`. Checked exhaustively on 37 terms, i.e. all pairs and all 50,653 triples, in `gsexpr.input`, test case "Ord".
+Implemented as `SymbolicTermOrder` (`SYMORD`) in `src/algebra/symexpr.spad`. Checked exhaustively on 37 terms, i.e. all pairs and all 50,653 triples, in `symexpr.input`, test case "Ord".
 
 **Remarks.**
 - $`\prec`$ is not a reduction order and plays no part in termination; the normalisers of §3.4 terminate by structural recursion.
@@ -277,7 +289,7 @@ Implemented as `SymbolicTermOrder` (`SYMORD`) in `src/algebra/gsexpr.spad`. Chec
 
 ## 4. Axiom analysis
 
-### 4.1 The presentation axioms $`A_P`$
+### 4.1 The presentation axioms $`A_P`$ (preset `basic`)
 
 The subscript stands for *presentation* (§3.3): these are the axioms a presentation of `Expression` may apply without changing the written form beyond recognition. Each rule removes something (an identity element, a double negation or reciprocal, a factor beside zero) or evaluates pure numerals; none reorders or regroups what was written, and each right side is a variable of its left side, a numeral or $`-x`$ (root-collapsing). Commutativity and collecting like terms are sound but fail this test.
 
@@ -309,7 +321,7 @@ $`n, m`$ denote numerals, $`x`$ a variable of the rule, and every rule is applie
 
 **Effect on the open questions.**
 - With $`A_P`$, `sum(x, 'x=1..10)` folds to `55`: the algorithm's arithmetic happens on numerals and on zero products.
-- `1+2` becomes `3` under Num. The choice is per domain: `GeneralSymbolicExpression(R, Id)` keeps `1+2`, serving G1 and G3. `SymbolicExpression(R)` uses $`A_P`$ (decision 0002).
+- `1+2` becomes `3` under Num. The choice is per domain: `SymbolicExpression(R, [identities])` keeps `1+2`, serving G1 and G3. `SymbolicExpression(R, [basic])` uses $`A_P`$ (decisions 0002, 0016).
 - No rule in $`A_P`$ reorders or regroups what the user wrote, so G1 holds up to the removal of identities and the evaluation of pure numerals.
 
 ### 4.1.1 The associativity group (Assoc), optional
@@ -393,9 +405,9 @@ The same pairs with $`\cdot`$, $`1`$ and Ann are joined in the same way. Inv rew
 
 ## 5. Specification summary
 
-1. **`SymbolicTerm(R, A)`** (II) is the term algebra modulo $`A`$, with equality $`=_A`$, for an admissible $`A`$ on the ladder of §3.4, decided by a normaliser with (N1), (N2) and the term order of §3.5. It claims only the categories $`A`$ proves, offers conversion to `Expression` only when $`A`$ is sound for $`E`$, and applies no rewriting outside $`A`$.
-2. **`GeneralSymbolicExpression(R, A)`** (I) is a presentation of `Expression(R)`, with equality $`\equiv`$. It requires $`A`$ sound and terminating, and keeps invariant (Val). Semantic primitives go through the value; structural primitives use the form, by class.
-3. **`SymbolicExpression(R)` $`:=`$ `GeneralSymbolicExpression(R, A_P)`** (implemented in `src/algebra/gsexpr.spad`, decision 0007) with $`A_P = \mathrm{Id}\cup\mathrm{Ann}\cup\mathrm{Inv}\cup\mathrm{Num}`$ (Theorem 3).
+1. **`Symbolic(R, A)`** (II) is the term algebra modulo $`A`$, with equality $`=_A`$, for an admissible $`A`$ on the ladder of §3.4, decided by a normaliser with (N1), (N2) and the term order of §3.5. It claims only the categories $`A`$ proves, offers conversion to `Expression` only when $`A`$ is sound for $`E`$, and applies no rewriting outside $`A`$.
+2. **`SymbolicExpression(R, A)`** (I) is a presentation of `Expression(R)`, with equality $`\equiv`$. It requires $`A`$ sound and terminating, and keeps invariant (Val). Semantic primitives go through the value; structural primitives use the form, by class.
+3. **Axiom lists** name groups and presets (§3.4), in their canonical spelling. `SymbolicExpression(R, [basic])` has $`A_P = \mathrm{Id}\cup\mathrm{Ann}\cup\mathrm{Inv}\cup\mathrm{Num}`$ (Theorem 3); there is no one-argument form (decision 0016). Both constructors are in `src/algebra/symexpr.spad` and `src/algebra/symbolic.spad`.
 4. **Display** is decided in `coerce: % -> OutputForm` from the form (G8). Structural results from library algorithms show `Expression`'s form of their value. The display must satisfy
 
    **(Disp)** for every element $`p`$ built by the domain's own operations, reading back the one-line display gives the stored form: $`\mathrm{parse}(\mathrm{display}_{1D}(p)) = \mathrm{form}(p)`$,
@@ -408,10 +420,10 @@ The same pairs with $`\cdot`$, $`1`$ and Ann are joined in the same way. Inv rew
 |---|---|---|
 | V1 invariant | (Val) $`[\![\mathrm{form}(p)]\!] = \mathrm{val}(p)`$ for every result in the test suite | an exported `check(p)`, a structural evaluator $`T \to E`$ with no interpreter; called on every test result |
 | V2 rules | each rule of $`A`$ fires where it should and nowhere else | `testEquals` on forms, plus `xftest…` for near misses |
-| V3 algorithms | integrals verified by differentiating back, sums against closed forms, limits, linear algebra | as in `gsexpr.input` |
+| V3 algorithms | integrals verified by differentiating back, sums against closed forms, limits, linear algebra | as in `symexpr.input` |
 | V4 properties | for random terms $`t`$: $`[\![\mathrm{nf}_A t]\!] = [\![t]\!]`$, $`\mathrm{nf}_A(\mathrm{nf}_A t) = \mathrm{nf}_A t`$, and confluence (normal form independent of construction order) | a random term generator in a FriCAS `.input` file |
 | V5 formal, (I) | Done (2026-11-26) as part 1 of [`docs/plans/lean-presentation-axioms.md`](../plans/lean-presentation-axioms.md), in Lean 4 with Mathlib in `lean/`: $`A_P`$ with Assoc and (AN) as a rewriting system, `Step` from this spec and `nf` mirroring the code (checked against FriCAS on 9,800 random terms); soundness by refinement of partial evaluation, (Val), termination, normal forms, confluence (L1–L9). Theorem 3 holds for every union of the groups since decision 0012; L10 is the counterexample for the rule set before it (plan §3.4–3.5) | Mathlib's total division ($`x/0 = 0`$) differs from $`E`$'s partiality, so soundness lemmas must carry side conditions (e.g. $`1/(1/x) = x`$ holds in Mathlib for all $`x`$, but Cancels' $`x/x = 1`$ needs $`x \ne 0`$). This makes the partiality explicit. |
-| V5 formal, (II) | Part 2 done (2026-11-26): Prop. 4 for $`\prec`$, on the mirrored `smaller?` with float numerals (plan §4.1). R4 and E2 done (2026-11-27): Ring terms are equal under the rung's axioms iff they denote the same element of `MvPolynomial σ ℚ`, and `eval` into a commutative $`\mathbb{Q}`$-algebra is the universal map (plan §5.5). The mirror of the Ring rung's constructors reads back correctly and canonically, so it maps two terms to the same tree exactly when they are equal under the rung's axioms: (N1) and (N2) for the mirror (plan §5.5). E1 done (2026-11-27): the axioms of every group of decision 0009 are sound for partial evaluation, with the groups beyond $`A_P`$ and Assoc read from §3.4 and the Spad code (plan §6.1). R1–R3 and R6 done for the flat rungs P3, M3, P4, M4, M5 (2026-11-28): each rung's rules generate exactly its free algebra, for M5 by steps between defined terms; over all terms the rules of `quotients` prove $`0 = 1`$, against Lemma 1 as then stated; decision 0014 defines $`=_A`$ by steps between defined terms (§2.3), as the Lean theorems do (plan §5.6, §8 question 6). R5 done (2026-11-28): defined terms are equal under the rung `field` iff they denote the same rational function (plan §5.7). E3 and E4 done (2026-11-28): with the categories `SymbolicTermFunctions2` checks, evaluation into $`D`$ as `InputFormEvaluation` does it refines every step (plan §6.2). Nested atoms (2026-11-28): (N2) failed in the Spad normaliser for P4, P4 + M4 and P4 + M5, e.g. `z*(2*x+2*y)` against `2*z*(x+y)` (plan §5.8); fixed by decision 0015 (2026-11-29, in the code); in Lean (2026-11-29) its structure is the free algebra of P4, P4 + M4 and P4 + M5 (`R_P4`, `R_P4M4`, `R_P4M5`, plan §5.8). Planned in the same plan, parts 3–4 (revised 2026-11-26 for the ladder): each rung's $`T/{=_A}`$ isomorphic to a free algebra in Mathlib (`Multiset`, `Finsupp`, `MvPolynomial`, `FractionRing`), hence (N1) and (N2); soundness of every group, and `eval` of decision 0011 by the universal property | The ladder's normalisers build canonical forms directly, so no AC rewriting tools (Maude, AProVE, CeTA) are needed. Floats and (Disp) stay with the FriCAS tests |
+| V5 formal, (II) | Part 2 done (2026-11-26): Prop. 4 for $`\prec`$, on the mirrored `smaller?` with float numerals (plan §4.1). R4 and E2 done (2026-11-27): Ring terms are equal under the rung's axioms iff they denote the same element of `MvPolynomial σ ℚ`, and `eval` into a commutative $`\mathbb{Q}`$-algebra is the universal map (plan §5.5). The mirror of the Ring rung's constructors reads back correctly and canonically, so it maps two terms to the same tree exactly when they are equal under the rung's axioms: (N1) and (N2) for the mirror (plan §5.5). E1 done (2026-11-27): the axioms of every group of decision 0009 are sound for partial evaluation, with the groups beyond $`A_P`$ and Assoc read from §3.4 and the Spad code (plan §6.1). R1–R3 and R6 done for the flat rungs P3, M3, P4, M4, M5 (2026-11-28): each rung's rules generate exactly its free algebra, for M5 by steps between defined terms; over all terms the rules of `quotients` prove $`0 = 1`$, against Lemma 1 as then stated; decision 0014 defines $`=_A`$ by steps between defined terms (§2.3), as the Lean theorems do (plan §5.6, §8 question 6). R5 done (2026-11-28): defined terms are equal under the rung `field` iff they denote the same rational function (plan §5.7). E3 and E4 done (2026-11-28): with the categories `SymbolicEvaluation` checks, evaluation into $`D`$ as `InputFormEvaluation` does it refines every step (plan §6.2). Nested atoms (2026-11-28): (N2) failed in the Spad normaliser for P4, P4 + M4 and P4 + M5, e.g. `z*(2*x+2*y)` against `2*z*(x+y)` (plan §5.8); fixed by decision 0015 (2026-11-29, in the code); in Lean (2026-11-29) its structure is the free algebra of P4, P4 + M4 and P4 + M5 (`R_P4`, `R_P4M4`, `R_P4M5`, plan §5.8). Planned in the same plan, parts 3–4 (revised 2026-11-26 for the ladder): each rung's $`T/{=_A}`$ isomorphic to a free algebra in Mathlib (`Multiset`, `Finsupp`, `MvPolynomial`, `FractionRing`), hence (N1) and (N2); soundness of every group, and `eval` of decision 0011 by the universal property | The ladder's normalisers build canonical forms directly, so no AC rewriting tools (Maude, AProVE, CeTA) are needed. Floats and (Disp) stay with the FriCAS tests |
 
 ## 7. Decisions for Bill
 

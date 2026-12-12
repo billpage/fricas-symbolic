@@ -5,9 +5,9 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 /-!
 # Part 4, E3 and E4: evaluation into `D` respects the rules
 
-Plan §6, E3 and E4; decision 0011 (the bridge `eval` of `SymbolicTermFunctions2(R, A, D)`).
+Plan §6, E3 and E4; decision 0011 (the bridge `eval` of `SymbolicEvaluation(R, A, D)`).
 
-`InputFormEvaluation(D)` (`src/algebra/gsexpr.spad`) evaluates a term in any `D : Ring`.
+`InputFormEvaluation(D)` (`src/algebra/symexpr.spad`) evaluates a term in any `D : Ring`.
 What it can interpret depends on two categories of `D`:
 
 * numerals: an integer always; a fractional numeral only if `D has Algebra(Fraction Integer)`;
@@ -19,7 +19,7 @@ numerals, partially, and `iv` gives inverses, partially. `evalG I ρ` is the eva
 `none` where FriCAS stops. The four combinations are `Interp.ofRing`, `Interp.ofAlgebra`,
 `Interp.ofField` and `Interp.ofFieldAlgebra`.
 
-`SymbolicTermFunctions2` refuses a `D` without the category asserting a group's axioms: a
+`SymbolicEvaluation` refuses a `D` without the category asserting a group's axioms: a
 commutative ring for `commutativity`, `linear`, `powers`, `ring`; a field for `quotients`,
 `field`; `Fraction Integer` in `D` for `numerals`. Given these, every step of the rules
 refines evaluation in `D`: where the left side has a value, the right side has the same
@@ -577,7 +577,7 @@ theorem E4_linear_ring [Ring D] (I : Interp D) (hiv : ∀ x, I.iv x = none) {A :
       (match hG _ hg with | .inl e => .inl e | .inr e => .inr (.inl e)) h) h
 
 /-- Must fail: `x·y → y·x` does not hold for 2×2 matrices over `ℚ`, the reason
-`SymbolicTermFunctions2` asks for a commutative ring with `commutativity`. -/
+`SymbolicEvaluation` asks for a commutative ring with `commutativity`. -/
 theorem E4_matrices :
     ∃ ρ : String → Matrix (Fin 2) (Fin 2) ℚ, ¬ RefinesG (Interp.ofAlgebra _) ρ
       (.mul (.var "y") (.var "x")) (.mul (.var "x") (.var "y")) := by

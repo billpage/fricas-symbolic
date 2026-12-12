@@ -2,6 +2,8 @@
 
 *2026-11-26. Planning document; implements decision [0008](../decisions/0008-ladder-of-normalisers.md) and spec §3.4–3.5. Status: all steps done (2026-11-26); open questions in §4.*
 
+*Names: since decision [0016](../decisions/0016-one-name-per-domain.md) (2026-12-11), `GeneralSymbolicExpression` is `SymbolicExpression(R, A)`, `SymbolicTerm` is `Symbolic(R, A)`, `SymbolicTermFunctions2` is `SymbolicEvaluation`, the files `gsexpr.spad`/`symterm.spad` and their tests are `symexpr.*`/`symbolic.*`, and axiom lists are written in their canonical spelling (for example `[basic]`, `[polynomial]`). This plan keeps the names of its dates, as the runs it records used them.*
+
 ## 1. Goal
 
 Build `SymbolicTerm(R, A)` (decision [0009](../decisions/0009-symbolic-term-groups.md)) from normalisers that build the canonical forms of spec §3.4, one rung at a time, and then retire the 2017 `Symbolic(R, A)` in `src/algebra/sexpr.spad`. At every step `make check` passes, and each landed rung has tests of (N1) and (N2).

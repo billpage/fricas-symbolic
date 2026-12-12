@@ -2,7 +2,7 @@
 ++ Description:
 ++ Differential test of the Lean mirror of the Ring rung
 ++ (lean/FricasSymbolic/RingMirror.lean) against
-++ GeneralSymbolicExpression(Integer, A) for A containing ring: the same
+++ SymbolicExpression(Integer, A) for A containing ring: the same
 ++ pseudo-random terms, the count and a checksum of the printed forms.
 LeanRingCheck(A : List Symbol) : with
     run : (Integer, Integer, Integer) -> List Integer
@@ -11,7 +11,7 @@ LeanRingCheck(A : List Symbol) : with
     forms : (Integer, Integer, Integer) -> List String
       ++ forms(s0, n, d) are the printed forms of those terms.
   == add
-    G ==> GeneralSymbolicExpression(Integer, A)
+    G ==> SymbolicExpression(Integer, A)
     st : Reference Integer := ref 0
     nxt() : Integer ==
         setref(st, (deref st * 1103515245 + 12345) rem 2147483648)

@@ -1,0 +1,838 @@
+-- Tests for Symbolic(R, A) (src/algebra/symbolic.spad): design (II) of
+-- the specification docs/spec/sexpr-spec.md, sections 3.2 and 3.4, with
+-- axiom groups named in a list (decision 0009).  Equality is equality
+-- modulo A: identity of normal forms.
+--
+-- Run with `make check` (also run by CI), or in a FriCAS session:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read src/input/symbolic.input
+-- testsuite and testcase clear macros as well as variables, so each test
+-- case writes the domain in full.
+
+)set break resume
+)expose UnittestCount UnittestAux Unittest
+
+testsuite "Symbolic"
+
+testcase "no groups: P0/M0, nothing is rewritten (spec 3.4, G3)"
+(x, y) : Symbolic(Integer, [])
+x := 'x; y := 'y
+testTrue("not (x+0 = x)@Boolean")
+testTrue("not (0*x = 0)@Boolean")
+testTrue("not ((1::Symbolic(Integer, []))+2 = 3)@Boolean")
+testTrue("not (-(-x) = x)@Boolean")
+testTrue("not (x+y = y+x)@Boolean")
+testTrue("(x+y = x+y)@Boolean")
+testTrue("(unparse(form(x+0)) = _"x+0_")@Boolean")
+xftestTrue("(x+0 = x)@Boolean")
+
+testcase "A_P groups: equality modulo identities, annihilation, involutions, numerals"
+(x, y) : Symbolic(Integer, [basic])
+x := 'x; y := 'y
+testTrue("(x+0 = x)@Boolean")
+testTrue("(1*x = x)@Boolean")
+testTrue("(x^1 = x)@Boolean")
+testTrue("(0*x = 0)@Boolean")
+testTrue("(-(-x) = x)@Boolean")
+testTrue("(1/(1/x) = x)@Boolean")
+testTrue("((1::Symbolic(Integer, [basic]))+2 = 3)@Boolean")
+-- no commutativity or associativity: these stay different
+testTrue("not (x+y = y+x)@Boolean")
+testTrue("not ((x+1)+2 = x+3)@Boolean")
+testTrue("not (x+(y+1) = (x+y)+1)@Boolean")
+-- equality modulo A is not equality of value
+testTrue("not ((x+1)^2 - (x^2+2*x+1) = 0)@Boolean")
+testTrue("zero?((((x+1)^2 - (x^2+2*x+1))::Symbolic(Integer, [basic]))::Expression(Integer))")
+xftestTrue("(x+y = y+x)@Boolean")
+
+testcase "A_P with associativity (spec 4.1.1)"
+(w, x, y) : Symbolic(Integer, [basic, associativity])
+w := 'w; x := 'x; y := 'y
+testTrue("(x+(y+w) = (x+y)+w)@Boolean")
+testTrue("(x*(y*w) = (x*y)*w)@Boolean")
+testTrue("((x+1)+2 = x+3)@Boolean")
+testTrue("(x+(1+2) = x+3)@Boolean")
+testTrue("not ((1+x)+2 = x+3)@Boolean")
+testTrue("not (x+y = y+x)@Boolean")
+
+testcase "conversion to Expression keeps the value (spec 3.4, N3)"
+(x, y) : Symbolic(Integer, [basic, associativity])
+x := 'x; y := 'y
+testTrue("(((x+y)+0)::Expression(Integer) = (y+x)::Expression(Integer))@Boolean")
+testTrue("((x*(y*1))::Expression(Integer) = (y*x)::Expression(Integer))@Boolean")
+testTrue("((sin(x)^2)::Expression(Integer) = sin(('x)::Expression(Integer))^2)@Boolean")
+
+testcase "display reads back as the normal form (Disp)"
+(x, y) : Symbolic(Integer, [basic, associativity])
+x := 'x; y := 'y
+rt(t : Symbolic(Integer, [basic, associativity])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+testTrue("rt(x+(y+1)) and rt(x-(y-1)) and rt(x*(y/2)) and rt(sin(x+y)^2)")
+
+testcase "display reads back as the normal form under linear, powers, quotients (Disp)"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y
+rt(t : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+testTrue("rt(y-2*x+1) and rt(3-x) and rt(-x-1) and rt(x/(2*y)) and rt(x/(y*x^2)) and rt(2*x*y+3*y*x) and rt((1/2)*x+y) and rt(x^(-1)) and rt(-(x/y)) and rt(sin(x-y)^(-2)*(x+1)) and rt(x-(1/3)*y^2)")
+
+testcase "ring: polynomials over the atoms (spec 3.4, rung Ring)"
+(x, y) : Symbolic(Integer, [polynomial])
+x := 'x; y := 'y
+testTrue("(x*(x+1) = x^2+x)@Boolean")
+testTrue("((x+y)^2 = x^2+2*x*y+y^2)@Boolean")
+testTrue("((x+1)*(x-1) = x^2-1)@Boolean")
+testTrue("((x+y)^2-(x-y)^2 = 4*x*y)@Boolean")
+testTrue("(x/2 = (1/2)*x)@Boolean")
+testTrue("(sin(x)*(sin(x)+1) = sin(x)^2+sin(x))@Boolean")
+testTrue("not (sqrt(2::Symbolic(Integer, [polynomial]))^2 = 2)@Boolean")
+testTrue("not (x/y*y = x)@Boolean")
+testTrue("not (x^(-1)*x = 1)@Boolean")
+testTrue("(unparse(form(x*(x+1))) = _"x+x^2_")@Boolean")
+testTrue("(unparse(form((x+1)*(x-1))) = _"x^2-1_")@Boolean")
+xftestTrue("(x*(x+1) = x)@Boolean")
+-- random trees, built in Ring and in Polynomial(Integer) with the same choices:
+-- equal normal forms exactly when the model says equal (N1, N2)
+PR ==> Record(t : Symbolic(Integer, [polynomial]), p : Polynomial(Integer))
+gen(d : Integer) : PR == (d <= 0 => (r := random(6)$Integer; r = 0 => [('x)::Symbolic(Integer, [polynomial]), ('x)::Polynomial(Integer)]$PR; r = 1 => [('y)::Symbolic(Integer, [polynomial]), ('y)::Polynomial(Integer)]$PR; r = 2 => [sin(('x)::Symbolic(Integer, [polynomial])), ('s)::Polynomial(Integer)]$PR; r = 3 => [2::Symbolic(Integer, [polynomial]), 2::Polynomial(Integer)]$PR; r = 4 => [(-1)::Symbolic(Integer, [polynomial]), (-1)::Polynomial(Integer)]$PR; [0::Symbolic(Integer, [polynomial]), 0::Polynomial(Integer)]$PR); a := gen(d - 1); b := gen(d - 1); r := random(5)$Integer; r = 0 => [a.t + b.t, a.p + b.p]$PR; r = 1 => [a.t - b.t, a.p - b.p]$PR; r = 2 => [a.t * b.t, a.p * b.p]$PR; r = 3 => [a.t ^ 2, a.p ^ 2]$PR; [- a.t, - a.p]$PR)
+ntr : Integer := 0
+nbad : Integer := 0
+nvar : Integer := 0
+for trial in 1..200 repeat
+  g1 := gen(3)
+  g2 := gen(2)
+  ntr := ntr + 1
+  if not ((g1.t = g2.t)@Boolean = (g1.p = g2.p)@Boolean) then nbad := nbad + 1
+  h := gen(2)
+  for w in [h.t + g1.t - h.t, (h.t - h.t + 1) * g1.t, -(-g1.t), g1.t * h.t - h.t * g1.t + g1.t] repeat
+    nvar := nvar + 1
+    if not (w = g1.t)@Boolean then nbad := nbad + 1
+testTrue("(ntr = 200)@Boolean")
+testTrue("(nvar = 800)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+testcase "field: reduced fractions over the atoms (spec 3.4, rung Field)"
+(x, y) : Symbolic(Integer, [rational])
+x := 'x; y := 'y
+testTrue("((x^2-1)/(x-1) = x+1)@Boolean")
+testTrue("(x/y+y/x = (x^2+y^2)/(x*y))@Boolean")
+testTrue("(1/(1/x+1/y) = x*y/(x+y))@Boolean")
+testTrue("(x/(x+1)+1/(x+1) = 1)@Boolean")
+testTrue("((2*x+2)/(4*x-4) = (x+1)/(2*x-2))@Boolean")
+testTrue("(sin(x)/sin(x) = 1)@Boolean")
+testTrue("not (sqrt(2::Symbolic(Integer, [rational]))^2 = 2)@Boolean")
+testTrue("(unparse(form(x/y+y/x)) = _"(x^2+y^2)/(x*y)_")@Boolean")
+testTrue("(unparse(form(x/(2*y))) = _"x/(2*y)_")@Boolean")
+testTrue("(unparse(form((2*x+2)/(4*x-4))) = _"(x+1)/(2*x-2)_")@Boolean")
+testTrue("(unparse(form((x/2+1)/(y/3))) = _"(3*x+6)/(2*y)_")@Boolean")
+testTrue("(unparse(form((1-x)/(y-x))) = _"(x-1)/(x-y)_")@Boolean")
+xftestTrue("(x/x = x)@Boolean")
+-- random trees, built in Field and in Fraction(Polynomial(Integer)) with the same choices:
+-- equal normal forms exactly when the model says equal (N1, N2)
+PR ==> Record(t : Symbolic(Integer, [rational]), p : Fraction(Polynomial(Integer)))
+gen(d : Integer) : PR == (d <= 0 => (r := random(6)$Integer; r = 0 => [('x)::Symbolic(Integer, [rational]), ('x)::Fraction(Polynomial(Integer))]$PR; r = 1 => [('y)::Symbolic(Integer, [rational]), ('y)::Fraction(Polynomial(Integer))]$PR; r = 2 => [sin(('x)::Symbolic(Integer, [rational])), ('s)::Fraction(Polynomial(Integer))]$PR; r = 3 => [2::Symbolic(Integer, [rational]), 2::Fraction(Polynomial(Integer))]$PR; r = 4 => [(-1)::Symbolic(Integer, [rational]), (-1)::Fraction(Polynomial(Integer))]$PR; [0::Symbolic(Integer, [rational]), 0::Fraction(Polynomial(Integer))]$PR); a := gen(d - 1); b := gen(d - 1); r := random(6)$Integer; r = 0 => [a.t + b.t, a.p + b.p]$PR; r = 1 => [a.t - b.t, a.p - b.p]$PR; r = 2 => [a.t * b.t, a.p * b.p]$PR; r = 3 => [a.t ^ 2, a.p ^ 2]$PR; r = 4 and not zero?(b.p) => [a.t / b.t, a.p / b.p]$PR; [- a.t, - a.p]$PR)
+ntr : Integer := 0
+nbad : Integer := 0
+nvar : Integer := 0
+for trial in 1..200 repeat
+  g1 := gen(3)
+  g2 := gen(2)
+  ntr := ntr + 1
+  if not ((g1.t = g2.t)@Boolean = (g1.p = g2.p)@Boolean) then nbad := nbad + 1
+  h := gen(2)
+  k := h.t ^ 2 + 1
+  for w in [h.t + g1.t - h.t, (h.t - h.t + 1) * g1.t, -(-g1.t), g1.t * k / k, (g1.t * (k + h.t)) / (k + h.t)] repeat
+    nvar := nvar + 1
+    if not (w = g1.t)@Boolean then nbad := nbad + 1
+testTrue("(ntr = 200)@Boolean")
+testTrue("(nvar = 1000)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+testcase "display reads back as the normal form under ring and field (Disp)"
+(x, y) : Symbolic(Integer, [rational])
+x := 'x; y := 'y
+rt(t : Symbolic(Integer, [rational])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
+testTrue("rt(x/y+y/x) and rt((2*x+2)/(4*x-4)) and rt(1/(1/x+1/y)) and rt((x-y)^3) and rt(-(x+1)/(y-x)) and rt(sin(x-1)/(x^2-2*x))")
+
+-- Ported from sexpr2.input (Kurt Pagani's 2017 suite for the 2017
+-- Symbolic(R, A), retired in plan step 6).  The 2017 axiom set of the old
+-- SymbolicExpression maps to groups: Identities, Annihilation, Inverse,
+-- Associative, Commutative, Doubles and Cancels (linear), Squares (powers),
+-- Divides (quotients); Symbolic folded numerals without an axiom
+-- (numerals).  What was not ported, and why: docs/notes/2026-11-26-retiring-symbolic.md.
+testcase "ported from sexpr2 ex1: no groups keep 1+1+1, the value is 3 (G3)"
+s : Symbolic(Integer, []) := 1 + 1 + 1
+eins : Symbolic(Integer, []) := 1
+testTrue("(s = eins + eins + eins)@Boolean")
+testTrue("not (s = 3)@Boolean")
+testTrue("((s::Expression(Integer)) = 3)@Boolean")
+testTrue("(unparse(form s) = _"1+1+1_")@Boolean")
+
+testcase "ported from sexpr2 ex2, ex3: the laws of the 2017 axiom set"
+(x, y, z) : Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y; z := 'z
+testTrue("(x+x = 2*x)@Boolean")
+testTrue("(x-x = 0)@Boolean")
+testTrue("(x+y = y+x)@Boolean")
+testTrue("(x+(y+z) = (x+y)+z)@Boolean")
+testTrue("(x*x = x^2)@Boolean")
+testTrue("(x/x = 1)@Boolean")
+testTrue("(x*(1/x) = 1)@Boolean")
+testTrue("(x*y = y*x)@Boolean")
+testTrue("(x*(y*z) = (x*y)*z)@Boolean")
+-- no distributivity in the 2017 set: compare values, as sexpr2 did
+testTrue("not (x*(y+z) = x*y + x*z)@Boolean")
+testTrue("(((x*(y+z))::Expression(Integer)) = ((z*x + y*x)::Expression(Integer)))@Boolean")
+testTrue("((((x+y)^2)::Expression(Integer)) = ((x^2 + 2*x*y + y^2)::Expression(Integer)))@Boolean")
+s10 : Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients]) := 0
+for n in 1..10 repeat s10 := s10 + n::Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients])
+testTrue("(s10 = 55)@Boolean")
+xftestTrue("(x+y = x*y)@Boolean")
+xftestTrue("(x*x = 2*x)@Boolean")
+
+testcase "ported from sexpr2: Doubles, coefficient on either side"
+(x, y) : Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y
+testTrue("(unparse(form(2*x+3*x)) = _"5*x_")@Boolean")
+testTrue("(unparse(form(x*2+x*3)) = _"5*x_")@Boolean")
+testTrue("(unparse(form(x+(x+y))) = _"2*x+y_")@Boolean")
+testTrue("(unparse(form((y+x)+x)) = _"2*x+y_")@Boolean")
+xftestTrue("(unparse(form(2*x+3*x)) = _"3*x+2*x_")@Boolean")
+
+testcase "ported from sexpr2: G3, no groups keep the written form (spec 4.2)"
+(x, y) : Symbolic(Integer, [])
+x := 'x; y := 'y
+p2 : PositiveInteger := 2
+p3 : PositiveInteger := 3
+n3 : Integer := 3
+f(t : Symbolic(Integer, [])) : String == unparse(form t)
+testTrue("(f(0*x) = _"0*x_")@Boolean")
+testTrue("(f(x*0) = _"x*0_")@Boolean")
+testTrue("(f(0-y) = _"0-y_")@Boolean")
+testTrue("(f(1/(x/y)) = _"1/(x/y)_")@Boolean")
+testTrue("(f(-(x-y)) = _"-(x-y)_")@Boolean")
+testTrue("(f(-(x+y)) = _"-(x+y)_")@Boolean")
+testTrue("(f(p2*x) = _"2*x_")@Boolean")
+testTrue("(f(p2*x + p3*x) = _"2*x+3*x_")@Boolean")
+testTrue("(f(x^p3) = _"x^3_")@Boolean")
+testTrue("(f(x^n3) = _"x^3_")@Boolean")
+testTrue("(f(x^(-2)) = _"x^(-2)_")@Boolean")
+xftestTrue("(f(p2*x) = _"x+x_")@Boolean")
+-- the same inputs are rewritten under the 2017 set
+(u, v) : Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients])
+u := 'x; v := 'y
+g(t : Symbolic(Integer, [basic, associativity, commutativity, linear, powers, quotients])) : String == unparse(form t)
+testTrue("(g(0*u) = _"0_")@Boolean")
+testTrue("(g(0-v) = _"-(y)_")@Boolean")
+
+testcase "floats as numerals in Symbolic(Float, A) (decision 0010)"
+(y, z) : Symbolic(Float, [rational])
+y := 'y; z := 'z
+st(t : Symbolic(Float, [rational])) : String == concat lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)
+rt(t : Symbolic(Float, [rational])) : Boolean == (parse(st t)$InputForm = form t)@Boolean
+-- exact rational arithmetic on the decimals, rounded only when needed
+testTrue("(y + 0.1 + 0.2 = y + 0.3)@Boolean")
+testTrue("((y^2 - 0.01)/(y - 0.1) = y + 0.1)@Boolean")
+testTrue("(1.5*y + 2*y = 3.5*y)@Boolean")
+-- every numeral of a floating-point domain is a float numeral
+testTrue("(st((y + 1.5)*(z + 2)) = _"2.0*y+1.5*z+y*z+3.0_")@Boolean")
+testTrue("(st(2*y + 1.5*z) = _"2.0*y+1.5*z_")@Boolean")
+testTrue("(st(y/3.0) = _"0.33333333333333333333*y_")@Boolean")
+-- 1/3 is rounded where it is made; the sum of the two decimals is exact
+testTrue("(st(y/3 + y/3) = _"0.66666666666666666666*y_")@Boolean")
+-- exponents stay exact integers
+testTrue("(st(y^2*y^3/y) = _"y^4_")@Boolean")
+-- 1.0 and 0.0 are the reals 1 and 0
+testTrue("(1.0*y = y)@Boolean")
+testTrue("(y + 0.0 = y)@Boolean")
+-- 2 and 2.0 are the same numeral
+testTrue("(2*y = 2.0*y)@Boolean")
+-- the rounding caveat: 1/3.0 is 0.33333333333333333333
+testTrue("not (y + 1/3.0 + 1/3.0 + 1/3.0 = y + 1.0)@Boolean")
+xftestTrue("(y + 1/3.0 + 1/3.0 + 1/3.0 = y + 1.0)@Boolean")
+ts : List Symbolic(Float, [rational]) := [(y + 1.5)*(z + 2), (y^2 - 0.01)/(y - 0.1), y/3.0, (2.5*y - 1)/(0.5*z), -(1.25*y), y^2*1.0e30, y*1.0e-8]
+testTrue("(#ts = 7)@Boolean")
+testTrue("every?(rt, ts)")
+-- random linear combinations with one-decimal coefficients, each written
+-- in many ways: no rounding occurs, so all give one normal form (N2)
+atl : List Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) := [('y)::Symbolic(Float, [identities, numerals, associativity, commutativity, linear]), ('z)::Symbolic(Float, [identities, numerals, associativity, commutativity, linear]), sin(('y)::Symbolic(Float, [identities, numerals, associativity, commutativity, linear]))]
+rk(k : Integer, a : Symbolic(Float, [identities, numerals, associativity, commutativity, linear])) : Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) == (r := random(4)$Integer; g : Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) := ((k::Float)/10)::Symbolic(Float, [identities, numerals, associativity, commutativity, linear]); r = 0 => g*a; r = 1 => a*g; r = 2 => (g + 1)*a - a; (g - 1)*a + a)
+shuf(l : List Symbolic(Float, [identities, numerals, associativity, commutativity, linear])) : List Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) == if empty? l then l else (i := random(#l)$Integer + 1; cons(l.i, shuf(delete(l, i))))
+rsum(l : List Symbolic(Float, [identities, numerals, associativity, commutativity, linear])) : Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) == if #l = 1 then first l else (i : NonNegativeInteger := (random(#l - 1)$Integer + 1)::NonNegativeInteger; rsum(first(l, i)) + rsum(rest(l, i)))
+build(v : List Integer) : Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) == rsum(shuf([rk(v.i, atl.i) for i in 1..#atl | v.i ~= 0]))
+ntr : Integer := 0
+nbad : Integer := 0
+for trial in 1..100 repeat
+  v := [random(41)$Integer - 20 for i in 1..3]
+  if every?((k : Integer) : Boolean +-> k ~= 0, v) then
+    ntr := ntr + 1
+    if not (build(v) = build(v))@Boolean then nbad := nbad + 1
+testTrue("(ntr > 50)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+testcase "term order on numerals: exact, then float, by value (spec 3.5, decision 0010)"
+lt(a : String, b : String) : Boolean == smaller?(parse(a)$InputForm, parse(b)$InputForm)$SymbolicTermOrder
+testTrue("lt(_"2_", _"1.5_")")
+testTrue("lt(_"-1/2_", _"2_")")
+testTrue("lt(_"-0.5_", _"1.5_")")
+testTrue("lt(_"1.5_", _"2.5e3_")")
+testTrue("lt(_"1.5_", _"u_")")
+testTrue("lt(_"2.5e-3_", _"0.5_")")
+testTrue("not lt(_"1.5_", _"1.5_")")
+-- equal values: by shape, the atom before the negation
+testTrue("smaller?(convert(-3)@InputForm, parse(_"-3_")$InputForm)$SymbolicTermOrder")
+testTrue("not smaller?(parse(_"-3_")$InputForm, convert(-3)@InputForm)$SymbolicTermOrder")
+xftestTrue("lt(_"1.5_", _"2_")")
+
+testcase "bridge: eval is the homomorphism extending phi (decision 0011, spec 3.2)"
+(x, y) : Symbolic(Integer, [rational])
+x := 'x; y := 'y
+toE(t : Symbolic(Integer, [rational])) : Expression(Integer) == eval(t, (s : Symbol) : Expression(Integer) +-> s::Expression(Integer))$SymbolicEvaluation(Integer, [rational], Expression(Integer))
+psiF(s : Symbol, l : List Fraction(Polynomial(Integer))) : Fraction(Polynomial(Integer)) == (s = 'sin => ('s)::Fraction(Polynomial(Integer)); error "unexpected operator")
+toF(t : Symbolic(Integer, [rational])) : Fraction(Polynomial(Integer)) == eval(t, (s : Symbol) : Fraction(Polynomial(Integer)) +-> s::Fraction(Polynomial(Integer)), psiF)$SymbolicEvaluation(Integer, [rational], Fraction(Polynomial(Integer)))
+-- the value map is the instance D = Expression R
+testTrue("(toE((x^2 - 1)/(x - 1) + sin(y)/2) = ((x^2 - 1)/(x - 1) + sin(y)/2)::Expression(Integer))@Boolean")
+testTrue("(toF((x + y)^2/(x*y)) = (('x::Fraction(Polynomial(Integer))) + ('y::Fraction(Polynomial(Integer))))^2/(('x::Fraction(Polynomial(Integer)))*('y::Fraction(Polynomial(Integer)))))@Boolean")
+-- random terms built in parallel in Symbolic and in the model: eval of
+-- the normal form agrees with the model (eval respects =_A); the value map
+-- agrees with eval into Expression; and the read-back gives the term back
+PR ==> Record(t : Symbolic(Integer, [rational]), p : Fraction(Polynomial(Integer)))
+gen(d : Integer) : PR == (d <= 0 => (r := random(6)$Integer; r = 0 => [('x)::Symbolic(Integer, [rational]), ('x)::Fraction(Polynomial(Integer))]$PR; r = 1 => [('y)::Symbolic(Integer, [rational]), ('y)::Fraction(Polynomial(Integer))]$PR; r = 2 => [sin(('x)::Symbolic(Integer, [rational])), ('s)::Fraction(Polynomial(Integer))]$PR; r = 3 => [2::Symbolic(Integer, [rational]), 2::Fraction(Polynomial(Integer))]$PR; r = 4 => [(1/2)::Symbolic(Integer, [rational]), (1/2)::Fraction(Polynomial(Integer))]$PR; [(-1)::Symbolic(Integer, [rational]), (-1)::Fraction(Polynomial(Integer))]$PR); a := gen(d - 1); b := gen(d - 1); r := random(6)$Integer; r = 0 => [a.t + b.t, a.p + b.p]$PR; r = 1 => [a.t - b.t, a.p - b.p]$PR; r = 2 => [a.t * b.t, a.p * b.p]$PR; r = 3 => [a.t ^ 2, a.p ^ 2]$PR; r = 4 and not zero?(b.p) => [a.t / b.t, a.p / b.p]$PR; [- a.t, - a.p]$PR)
+ntr : Integer := 0
+nbad : Integer := 0
+for trial in 1..150 repeat
+  g := gen(3)
+  ntr := ntr + 1
+  if not (toF(g.t) = g.p)@Boolean then nbad := nbad + 1
+  if not (toE(g.t) = g.t::Expression(Integer))@Boolean then nbad := nbad + 1
+  if not (convert(form g.t)@Symbolic(Integer, [rational]) = g.t)@Boolean then nbad := nbad + 1
+testTrue("(ntr = 150)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+-- numerical evaluation: D = Float
+testTrue("(abs(eval((x^2 - 1)/(x - 1) + sin(y)/2, (s : Symbol) : Float +-> (s = 'x => 2.0; 0.5))$SymbolicEvaluation(Integer, [rational], Float) - (3 + sin(0.5)/2)) < 10.0^(-15))@Boolean")
+xftestTrue("(toF(x + y) = ('x::Fraction(Polynomial(Integer))))@Boolean")
+
+testcase "bridge: adding and dropping axioms by read-back (decision 0011)"
+(a, b) : Symbolic(Integer, [])
+a := 'x; b := 'y
+w := (a + a) + 0*b
+testTrue("(unparse(form w) = _"x+x+0*y_")@Boolean")
+testTrue("(unparse(form(convert(form w)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))) = _"2*x_")@Boolean")
+-- dropping axioms reads the normal form back as written
+testTrue("(unparse(form(convert(form(convert(form w)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])))@Symbolic(Integer, []))) = _"2*x_")@Boolean")
+testTrue("(convert(form w)@Symbolic(Integer, []) = w)@Boolean")
+xftestTrue("(unparse(form(convert(form w)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))) = _"x+x+0*y_")@Boolean")
+
+testcase "bridge: without commutativity, into matrices (decision 0011)"
+(p, q) : Symbolic(Integer, [identities, associativity])
+p := 'p; q := 'q
+mp : SquareMatrix(2, Fraction(Integer)) := matrix [[1, 2], [3, 4]]
+mq : SquareMatrix(2, Fraction(Integer)) := matrix [[0, 1], [1, 0]]
+ev(v : Symbolic(Integer, [identities, associativity])) : SquareMatrix(2, Fraction(Integer)) == eval(v, (s : Symbol) : SquareMatrix(2, Fraction(Integer)) +-> (s = 'p => mp; mq))$SymbolicEvaluation(Integer, [identities, associativity], SquareMatrix(2, Fraction(Integer)))
+testTrue("(ev(p*q*p) = mp*mq*mp)@Boolean")
+testTrue("not (ev(p*q) = ev(q*p))@Boolean")
+testTrue("(ev((p + q)^2) = (mp + mq)^2)@Boolean")
+xftestTrue("(ev(p*q) = ev(q*p))@Boolean")
+
+testcase "bridge: refused targets (decision 0011)"
+-- commutativity, linear, powers, ring need a commutative ring D
+testLibraryError("eval(('p)::Symbolic(Integer, [commutativity]), (s : Symbol) : SquareMatrix(2, Fraction(Integer)) +-> 1)$SymbolicEvaluation(Integer, [commutativity], SquareMatrix(2, Fraction(Integer)))")
+-- quotients and field need a field D
+testLibraryError("eval(('p)::Symbolic(Integer, [rational]), (s : Symbol) : Polynomial(Fraction(Integer)) +-> 1)$SymbolicEvaluation(Integer, [rational], Polynomial(Fraction(Integer)))")
+-- numerals need Fraction Integer in D
+testLibraryError("eval(('p)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), (s : Symbol) : Polynomial(Integer) +-> 1)$SymbolicEvaluation(Integer, [identities, numerals, associativity, commutativity, linear], Polynomial(Integer))")
+-- an operator D cannot interpret
+testLibraryError("eval(sin(('p)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])), (s : Symbol) : Polynomial(Fraction(Integer)) +-> 1)$SymbolicEvaluation(Integer, [identities, numerals, associativity, commutativity, linear], Polynomial(Fraction(Integer)))")
+-- accepted: a commutative D with Fraction Integer
+testTrue("(eval(('p)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) + 1, (s : Symbol) : Polynomial(Fraction(Integer)) +-> 2)$SymbolicEvaluation(Integer, [identities, numerals, associativity, commutativity, linear], Polynomial(Fraction(Integer))) = 3)@Boolean")
+
+testcase "bridge: float numerals (decisions 0010, 0011)"
+y : Symbolic(Float, [identities, numerals, associativity, commutativity, linear]) := 'y
+testTrue("(eval(1.5*y + 0.25, (s : Symbol) : Float +-> 2.0)$SymbolicEvaluation(Float, [identities, numerals, associativity, commutativity, linear], Float) = 3.25)@Boolean")
+testTrue("(eval(1.5*y + 0.25, (s : Symbol) : Expression(Float) +-> s::Expression(Float))$SymbolicEvaluation(Float, [identities, numerals, associativity, commutativity, linear], Expression(Float)) = (1.5*y + 0.25)::Expression(Float))@Boolean")
+
+testcase "Id: -0 -> 0 in Symbolic (decision 0012)"
+z : Symbolic(Integer, [identities]) := 0
+testTrue("(z - z = -z)@Boolean")
+testTrue("(unparse(form(-z)) = _"0_")@Boolean")
+w : Symbolic(Integer, []) := 0
+testTrue("not (w - w = -w)@Boolean")
+
+testcase "admissibility (spec 3.4, decision 0009)"
+-- unknown group; ring with quotients but without field; both constructors
+testLibraryError("('x)::Symbolic(Integer, [identity])")
+testLibraryError("('x)::Symbolic(Integer, [polynomial, quotients])")
+testLibraryError("('x)::SymbolicExpression(Integer, [identity])")
+testLibraryError("('x)::SymbolicExpression(Integer, [polynomial, quotients])")
+-- requirements, checked with every group taken as implemented
+testLibraryError("checkGroups(_"test_", [numerals], [identities])$SymbolicAxiomGroups")
+testTrue("(checkGroups(_"test_", [rational], groups())$SymbolicAxiomGroups; true)")
+testLibraryError("checkGroups(_"test_", [linear], groups())$SymbolicAxiomGroups")
+testLibraryError("checkGroups(_"test_", [identities, numerals, associativity, commutativity, quotients], groups())$SymbolicAxiomGroups")
+testTrue("(checkGroups(_"test_", [identities, numerals, associativity, commutativity, linear], groups())$SymbolicAxiomGroups; true)")
+testLibraryError("checkGroups(_"test_", [field, ring, quotients, powers, linear, commutativity, associativity, identities, numerals], groups())$SymbolicAxiomGroups")
+-- admissible lists are accepted
+testTrue("(unparse(form(('x)::Symbolic(Integer, [basic, associativity]))) = _"x_")@Boolean")
+testTrue("(unparse(form(('x)::SymbolicExpression(Integer, [basic]))) = _"x_")@Boolean")
+
+testcase "commutativity alone: P1/M1, operands of each node sorted (spec 3.4)"
+(x, y, z) : Symbolic(Integer, [commutativity])
+x := 'x; y := 'y; z := 'z
+testTrue("(x+y = y+x)@Boolean")
+testTrue("(x*y = y*x)@Boolean")
+testTrue("((x+y)+z = z+(y+x))@Boolean")
+testTrue("not ((x+y)+z = x+(y+z))@Boolean")
+testTrue("not (x+0 = x)@Boolean")
+testTrue("not ((1::Symbolic(Integer, [commutativity]))+2 = 3)@Boolean")
+testTrue("(unparse(form(y+x)) = _"x+y_")@Boolean")
+xftestTrue("(unparse(form(y+x)) = _"y+x_")@Boolean")
+-- swapping the operands at any node of a three-leaf tree gives one form
+lc : List Symbolic(Integer, [commutativity]) := [('x)::Symbolic(Integer, [commutativity]), ('y)::Symbolic(Integer, [commutativity]), ('z)::Symbolic(Integer, [commutativity]), 1::Symbolic(Integer, [commutativity])]
+ncomb : Integer := 0
+nsw : Integer := 0
+for a in lc repeat
+  for b in lc repeat
+    for c in lc repeat
+      ncomb := ncomb + 1
+      g1 := [unparse(form t) for t in [(a+b)+c, (b+a)+c, c+(a+b), c+(b+a), (a*b)*c, (b*a)*c, c*(a*b), c*(b*a)]]
+      g2 := [unparse(form t) for t in [a+(b+c), a+(c+b), (b+c)+a, (c+b)+a, a*(b*c), a*(c*b), (b*c)*a, (c*b)*a]]
+      if #removeDuplicates(first(g1, 4)) > 1 or #removeDuplicates(rest(g1, 4)) > 1 then nsw := nsw + 1
+      if #removeDuplicates(first(g2, 4)) > 1 or #removeDuplicates(rest(g2, 4)) > 1 then nsw := nsw + 1
+testTrue("(ncomb = 64)@Boolean")
+testTrue("(nsw = 0)@Boolean")
+
+testcase "commutativity with associativity: P3/M3, all orders and groupings agree (spec 3.4)"
+pl(u : Symbolic(Integer, [associativity, commutativity]), v : Symbolic(Integer, [associativity, commutativity])) : Symbolic(Integer, [associativity, commutativity]) == u + v
+ml(u : Symbolic(Integer, [associativity, commutativity]), v : Symbolic(Integer, [associativity, commutativity])) : Symbolic(Integer, [associativity, commutativity]) == u * v
+brs(op : (Symbolic(Integer, [associativity, commutativity]), Symbolic(Integer, [associativity, commutativity])) -> Symbolic(Integer, [associativity, commutativity]), a : Symbolic(Integer, [associativity, commutativity]), b : Symbolic(Integer, [associativity, commutativity]), c : Symbolic(Integer, [associativity, commutativity]), d : Symbolic(Integer, [associativity, commutativity])) : List Symbolic(Integer, [associativity, commutativity]) == [op(op(op(a,b),c),d), op(op(a,op(b,c)),d), op(op(a,b),op(c,d)), op(a,op(op(b,c),d)), op(a,op(b,op(c,d)))]
+perms(l : List Integer) : List List Integer == if empty? l then [empty()$List(Integer)] else concat [[cons(l.i, q) for q in perms(delete(l, i))] for i in 1..#l]
+P := perms([1, 2, 3, 4])
+lv : List Symbolic(Integer, [associativity, commutativity]) := [('x)::Symbolic(Integer, [associativity, commutativity]), ('y)::Symbolic(Integer, [associativity, commutativity]), 1::Symbolic(Integer, [associativity, commutativity]), 2::Symbolic(Integer, [associativity, commutativity])]
+n := #lv
+nbad : Integer := 0
+nms : Integer := 0
+for i in 1..n repeat
+  for j in i..n repeat
+    for k in j..n repeat
+      for m in k..n repeat
+        ms := [lv.i, lv.j, lv.k, lv.m]
+        nms := nms + 1
+        for op in [pl, ml] repeat
+          fs := concat [[unparse(form t) for t in brs(op, ms.(q.1), ms.(q.2), ms.(q.3), ms.(q.4))] for q in P]
+          if #removeDuplicates(fs) > 1 then nbad := nbad + 1
+testTrue("(nms = 35)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+(x, y) : Symbolic(Integer, [associativity, commutativity])
+x := 'x; y := 'y
+testTrue("not (x+x = 2*x)@Boolean")
+testTrue("not ((1::Symbolic(Integer, [associativity, commutativity]))+2 = 3)@Boolean")
+testTrue("(unparse(form(y+(2+x))) = _"2+x+y_")@Boolean")
+
+testcase "A_P with commutativity and associativity: all orders and groupings agree"
+pl(u : Symbolic(Integer, [basic, associativity, commutativity]), v : Symbolic(Integer, [basic, associativity, commutativity])) : Symbolic(Integer, [basic, associativity, commutativity]) == u + v
+ml(u : Symbolic(Integer, [basic, associativity, commutativity]), v : Symbolic(Integer, [basic, associativity, commutativity])) : Symbolic(Integer, [basic, associativity, commutativity]) == u * v
+brs(op : (Symbolic(Integer, [basic, associativity, commutativity]), Symbolic(Integer, [basic, associativity, commutativity])) -> Symbolic(Integer, [basic, associativity, commutativity]), a : Symbolic(Integer, [basic, associativity, commutativity]), b : Symbolic(Integer, [basic, associativity, commutativity]), c : Symbolic(Integer, [basic, associativity, commutativity]), d : Symbolic(Integer, [basic, associativity, commutativity])) : List Symbolic(Integer, [basic, associativity, commutativity]) == [op(op(op(a,b),c),d), op(op(a,op(b,c)),d), op(op(a,b),op(c,d)), op(a,op(op(b,c),d)), op(a,op(b,op(c,d)))]
+perms(l : List Integer) : List List Integer == if empty? l then [empty()$List(Integer)] else concat [[cons(l.i, q) for q in perms(delete(l, i))] for i in 1..#l]
+P := perms([1, 2, 3, 4])
+lv : List Symbolic(Integer, [basic, associativity, commutativity]) := [('x)::Symbolic(Integer, [basic, associativity, commutativity]), ('y)::Symbolic(Integer, [basic, associativity, commutativity]), 0::Symbolic(Integer, [basic, associativity, commutativity]), 1::Symbolic(Integer, [basic, associativity, commutativity]), 2::Symbolic(Integer, [basic, associativity, commutativity])]
+n := #lv
+nbad : Integer := 0
+nms : Integer := 0
+for i in 1..n repeat
+  for j in i..n repeat
+    for k in j..n repeat
+      for m in k..n repeat
+        ms := [lv.i, lv.j, lv.k, lv.m]
+        nms := nms + 1
+        for op in [pl, ml] repeat
+          fs := concat [[unparse(form t) for t in brs(op, ms.(q.1), ms.(q.2), ms.(q.3), ms.(q.4))] for q in P]
+          if #removeDuplicates(fs) > 1 then nbad := nbad + 1
+testTrue("(nms = 70)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+
+(x, y) : Symbolic(Integer, [basic, associativity, commutativity])
+x := 'x; y := 'y
+testTrue("((1+x)+2 = x+3)@Boolean")
+testTrue("(x*(0*y) = 0)@Boolean")
+testTrue("(x+((-1)+1) = x)@Boolean")
+testTrue("(2*(x*3) = 6*x)@Boolean")
+testTrue("not (x+y = x*y)@Boolean")
+testTrue("not (x+x = x)@Boolean")
+testTrue("not (x*x = x^2)@Boolean")
+testTrue("(unparse(form(y+(2+x))) = _"2+x+y_")@Boolean")
+
+testcase "linear: P4, linear combinations (spec 3.4)"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
+x := 'x; y := 'y
+testTrue("(x+x = 2*x)@Boolean")
+testTrue("(2*x+3*x = 5*x)@Boolean")
+testTrue("(x-x = 0)@Boolean")
+testTrue("(2*(x+y) = 2*x+2*y)@Boolean")
+testTrue("(-(x-y) = y-x)@Boolean")
+testTrue("(x+y-x = y)@Boolean")
+testTrue("((1/2)*x+(1/2)*x = x)@Boolean")
+testTrue("(0*x = 0)@Boolean")
+testTrue("(x*0+y = y)@Boolean")
+testTrue("not (x*x = x^2)@Boolean")
+testTrue("not (x*(y+1) = x*y+x)@Boolean")
+testTrue("(unparse(form(y-2*x+1)) = _"(-(2*x))+y+1_")@Boolean")
+testTrue("(unparse(form(3-x)) = _"(-x)+3_")@Boolean")
+testTrue("(unparse(form(-x-1)) = _"(-x)-1_")@Boolean")
+xftestTrue("(x+x = x)@Boolean")
+-- random linear combinations, each written in many ways (property test)
+atl : List Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) := [('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), ('y)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), ('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) * ('y)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), sin(('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))]
+rk(k : Integer, a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == (r := random(5)$Integer; if r = 0 then (k::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*a else if r = 1 then ((k-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*a + a else if r = 2 then ((k+1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*a - a else if r = 3 then a*(k::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) else -(((-k)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*a))
+shuf(l : List Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : List Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == if empty? l then l else (i := random(#l)$Integer + 1; cons(l.i, shuf(delete(l, i))))
+rsum(l : List Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == if #l = 1 then first l else (i : NonNegativeInteger := (random(#l - 1)$Integer + 1)::NonNegativeInteger; rsum(first(l, i)) + rsum(rest(l, i)))
+build(v : List Integer, c : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == rsum(shuf(concat([rk(v.i, atl.i) for i in 1..#atl | v.i ~= 0], [c::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])])))
+ntr : Integer := 0
+nbad : Integer := 0
+ndiff : Integer := 0
+for trial in 1..150 repeat
+  v := [random(7)$Integer - 3 for i in 1..4]
+  c := random(7)$Integer - 3
+  e1 := build(v, c)
+  e2 := build(v, c)
+  ntr := ntr + 1
+  if not (e1 = e2)@Boolean then nbad := nbad + 1
+  w := [random(7)$Integer - 3 for i in 1..4]
+  d := random(7)$Integer - 3
+  if (v ~= w or c ~= d) and (e1 = build(w, d))@Boolean then ndiff := ndiff + 1
+testTrue("(ntr = 150)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+testTrue("(ndiff = 0)@Boolean")
+
+testcase "powers and quotients: M4, M5, power products (spec 3.4)"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])
+x := 'x; y := 'y
+testTrue("(x*x = x^2)@Boolean")
+testTrue("(x^2*x^3 = x^5)@Boolean")
+testTrue("((x*y)^2 = x^2*y^2)@Boolean")
+testTrue("((x^2)^3 = x^6)@Boolean")
+testTrue("(x/x = 1)@Boolean")
+testTrue("(x*y/x = y)@Boolean")
+testTrue("(x^(-1)*x = 1)@Boolean")
+testTrue("(x/y*y = x)@Boolean")
+testTrue("((x/y)^(-1) = y/x)@Boolean")
+testTrue("(1/(1/x) = x)@Boolean")
+testTrue("(x/(2*y) = (1/2)*x/y)@Boolean")
+testTrue("not (x+x = 2*x)@Boolean")
+testTrue("(unparse(form(x^2*y)) = _"y*x^2_")@Boolean")
+testTrue("(unparse(form(x/(y*x^2))) = _"1/(x*y)_")@Boolean")
+xftestTrue("(x*x = x)@Boolean")
+-- random power products, each written in many ways (property test)
+atl : List Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) := [('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]), ('y)::Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]), sin(('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])), ('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) + 1]
+rp(k : Integer, a : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) == (r := random(4)$Integer; if r = 0 then a^k else if r = 1 then a^(k-1)*a else if r = 2 then a^(k+1)/a else if k >= 0 then a^k else 1/a^(-k))
+shuf(l : List Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])) : List Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) == if empty? l then l else (i := random(#l)$Integer + 1; cons(l.i, shuf(delete(l, i))))
+rprod(l : List Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) == if #l = 1 then first l else (i : NonNegativeInteger := (random(#l - 1)$Integer + 1)::NonNegativeInteger; rprod(first(l, i)) * rprod(rest(l, i)))
+cs : List Integer := [1, 2, -1, 3]
+build(e : List Integer, c : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]) == rprod(shuf(concat([rp(e.i, atl.i) for i in 1..#atl | e.i ~= 0], [c::Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])])))
+ntr : Integer := 0
+nbad : Integer := 0
+ndiff : Integer := 0
+for trial in 1..150 repeat
+  e := [random(5)$Integer - 2 for i in 1..4]
+  c := cs.(random(4)$Integer + 1)
+  e1 := build(e, c)
+  e2 := build(e, c)
+  ntr := ntr + 1
+  if not (e1 = e2)@Boolean then nbad := nbad + 1
+  f := [random(5)$Integer - 2 for i in 1..4]
+  d := cs.(random(4)$Integer + 1)
+  if (e ~= f or c ~= d) and (e1 = build(f, d))@Boolean then ndiff := ndiff + 1
+testTrue("(ntr = 150)@Boolean")
+testTrue("(nbad = 0)@Boolean")
+testTrue("(ndiff = 0)@Boolean")
+
+testcase "powers without quotients: M4, exponents at least 1"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers])
+x := 'x; y := 'y
+testTrue("(x*x = x^2)@Boolean")
+testTrue("not (x/x = 1)@Boolean")
+testTrue("not (x^(-1)*x = 1)@Boolean")
+testTrue("(x^(-1)*x^(-1) = (x^(-1))^2)@Boolean")
+
+testcase "linear with powers and quotients"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y
+testTrue("(2*x*y+3*y*x = 5*x*y)@Boolean")
+testTrue("(x*x-x^2 = 0)@Boolean")
+testTrue("(x/y+x/y = 2*x/y)@Boolean")
+testTrue("((x+y)^2 = (y+x)*(x+y))@Boolean")
+testTrue("not (x*(x+1) = x^2+x)@Boolean")
+testTrue("not (2*x*(y+1) = 2*x*y+2*x)@Boolean")
+testTrue("(2*(x+y)/2 = x+y)@Boolean")
+testTrue("(((2*x*(y+1))::Expression(Integer)) = 2*('x::Expression(Integer))*('y::Expression(Integer)) + 2*('x::Expression(Integer)))@Boolean")
+
+testcase "nested atoms, P4: sum factors are primitive, a negative product is a negated product (decision 0015)"
+(x, y, z) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
+x := 'x; y := 'y; z := 'z
+testTrue("(z*(2*x+2*y) = 2*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*z = 2*((x+y)*z))@Boolean")
+testTrue("((-x-y)*z = -((x+y)*z))@Boolean")
+testTrue("(z*(2*x+2) = 2*z*(x+1))@Boolean")
+testTrue("(z*((1/2)*x+(1/2)*y) = (1/2)*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*(3*x-3*y) = 6*(x+y)*(x-y))@Boolean")
+testTrue("((-1)*x = -x)@Boolean")
+testTrue("((-2)*x*y = -(2*x*y))@Boolean")
+testTrue("(-(3*(x+2))*y = -(3*y*(x+2)))@Boolean")
+testTrue("not (z*(x+y) = z*x+z*y)@Boolean")
+testTrue("(unparse(form(z*(2*x+2*y))) = _"2*z*(x+y)_")@Boolean")
+testTrue("(unparse(form(z*(-x-y))) = _"-(z*(x+y))_")@Boolean")
+testTrue("(unparse(form((-1)*x)) = _"-(x)_")@Boolean")
+testTrue("(unparse(form(x*(y+z))) = _"x*(y+z)_")@Boolean")
+testTrue("(unparse(form(2*(x+y))) = _"2*x+2*y_")@Boolean")
+xftestTrue("(unparse(form(z*(2*x+2*y))) = _"z*(2*x+2*y)_")@Boolean")
+xftestTrue("(unparse(form((-1)*x)) = _"(-1)*x_")@Boolean")
+xftestTrue("(z*(2*x+2*y) = z*(x+y))@Boolean")
+-- random terms a, b and a numeral n: the two sides of one instance of an axiom have the same normal form
+gen(d : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == (d <= 0 => (r := random(8)$Integer; r = 0 => x; r = 1 => y; r = 2 => z; r = 3 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); r = 4 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); r = 5 => 3::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); r = 6 => (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); x); r := random(4)$Integer; a := gen(d-1); b := gen(d-1); r = 0 => a + b; r = 1 => a - b; r = 2 => a * b; -a)
+nn(i : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]) == (j := i rem 4; j = 0 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); j = 1 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); j = 2 => (-3)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]); (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))
+pr1(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == (((n*a)*b) = (n*(a*b)))@Boolean
+pr2(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((-a) = ((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*a)@Boolean
+pr3(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((n*(a+b)) = (n*a+n*b))@Boolean
+pr4(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((a-b) = (a+((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))*b))@Boolean
+pr5(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((a*(n*b)) = (n*(a*b)))@Boolean
+pr6(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((a*b + n*(b*a)) = ((1::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])+n)*(a*b)))@Boolean
+pr7(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((n*(n*a)) = ((n*n)*a))@Boolean
+pr8(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == (((a*b)*(n*a)) = (n*((a*a)*b)))@Boolean
+cnt(p : (Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) -> Boolean) : Integer == (bad : Integer := 0; for i in 1..150 repeat (a := gen(2); b := gen(2); n := nn(i); if not p(a, b, n) then bad := bad + 1); bad)
+testTrue("(cnt(pr1) = 0)@Boolean")
+testTrue("(cnt(pr2) = 0)@Boolean")
+testTrue("(cnt(pr3) = 0)@Boolean")
+testTrue("(cnt(pr4) = 0)@Boolean")
+testTrue("(cnt(pr5) = 0)@Boolean")
+testTrue("(cnt(pr6) = 0)@Boolean")
+testTrue("(cnt(pr7) = 0)@Boolean")
+testTrue("(cnt(pr8) = 0)@Boolean")
+fs(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])) : Boolean == ((a*b) = (a+b))@Boolean
+xftestTrue("(cnt(fs) = 0)@Boolean")
+
+testcase "nested atoms, M4: sum factors are primitive, a negative product is a negated product (decision 0015)"
+(x, y, z) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])
+x := 'x; y := 'y; z := 'z
+testTrue("(z*(2*x+2*y) = 2*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*z = 2*((x+y)*z))@Boolean")
+testTrue("((-x-y)*z = -((x+y)*z))@Boolean")
+testTrue("(z*(2*x+2) = 2*z*(x+1))@Boolean")
+testTrue("(z*((1/2)*x+(1/2)*y) = (1/2)*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*(3*x-3*y) = 6*(x+y)*(x-y))@Boolean")
+testTrue("((-1)*x = -x)@Boolean")
+testTrue("((-2)*x*y = -(2*x*y))@Boolean")
+testTrue("(-(3*(x+2))*y = -(3*y*(x+2)))@Boolean")
+testTrue("((2*x+2*y)^2 = 4*(x+y)^2)@Boolean")
+testTrue("((-2*x-2*y)^2 = 4*(x+y)^2)@Boolean")
+testTrue("((-x-y)^3 = -(x+y)^3)@Boolean")
+testTrue("((2*x-2*y)*(3*y-3*x) = -6*(x-y)^2)@Boolean")
+testTrue("not (z*(x+y) = z*x+z*y)@Boolean")
+testTrue("(unparse(form(z*(2*x+2*y))) = _"2*z*(x+y)_")@Boolean")
+testTrue("(unparse(form(z*(-x-y))) = _"-(z*(x+y))_")@Boolean")
+testTrue("(unparse(form((-1)*x)) = _"-(x)_")@Boolean")
+testTrue("(unparse(form(x*(y+z))) = _"x*(y+z)_")@Boolean")
+testTrue("(unparse(form(2*(x+y))) = _"2*x+2*y_")@Boolean")
+testTrue("(unparse(form((2*x+2*y)^2)) = _"4*(x+y)^2_")@Boolean")
+xftestTrue("(unparse(form(z*(2*x+2*y))) = _"z*(2*x+2*y)_")@Boolean")
+xftestTrue("(unparse(form((-1)*x)) = _"(-1)*x_")@Boolean")
+xftestTrue("(z*(2*x+2*y) = z*(x+y))@Boolean")
+-- random terms a, b and a numeral n: the two sides of one instance of an axiom have the same normal form
+gen(d : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]) == (d <= 0 => (r := random(8)$Integer; r = 0 => x; r = 1 => y; r = 2 => z; r = 3 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); r = 4 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); r = 5 => 3::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); r = 6 => (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); x); r := random(5)$Integer; a := gen(d-1); b := gen(d-1); r = 0 => a + b; r = 1 => a - b; r = 2 => a * b; r = 3 => -a; a^2)
+nn(i : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]) == (j := i rem 4; j = 0 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); j = 1 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); j = 2 => (-3)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]); (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]))
+pr1(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((n*a)*b) = (n*(a*b)))@Boolean
+pr2(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((-a) = ((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]))*a)@Boolean
+pr3(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((n*(a+b)) = (n*a+n*b))@Boolean
+pr4(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a-b) = (a+((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]))*b))@Boolean
+pr5(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a*(n*b)) = (n*(a*b)))@Boolean
+pr6(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a*b + n*(b*a)) = ((1::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])+n)*(a*b)))@Boolean
+pr7(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((n*(n*a)) = ((n*n)*a))@Boolean
+pr8(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((a*b)*(n*a)) = (n*((a*a)*b)))@Boolean
+pr9(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((n*a)^2) = ((n*n)*(a^2)))@Boolean
+pr10(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((a*b)^2) = (a^2*b^2))@Boolean
+pr11(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a^2*a) = a^3)@Boolean
+pr12(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a*(n*a)) = (n*a^2))@Boolean
+pr13(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((n*a+n*b)^2) = ((n*n)*(a+b)^2))@Boolean
+pr14(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((a+b)*(n*(a+b))) = (n*(a+b)^2))@Boolean
+pr15(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == (((n*a+n*b)^3) = ((n*n*n)*(a+b)^3))@Boolean
+cnt(p : (Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) -> Boolean) : Integer == (bad : Integer := 0; for i in 1..150 repeat (a := gen(2); b := gen(2); n := nn(i); if not p(a, b, n) then bad := bad + 1); bad)
+testTrue("(cnt(pr1) = 0)@Boolean")
+testTrue("(cnt(pr2) = 0)@Boolean")
+testTrue("(cnt(pr3) = 0)@Boolean")
+testTrue("(cnt(pr4) = 0)@Boolean")
+testTrue("(cnt(pr5) = 0)@Boolean")
+testTrue("(cnt(pr6) = 0)@Boolean")
+testTrue("(cnt(pr7) = 0)@Boolean")
+testTrue("(cnt(pr8) = 0)@Boolean")
+testTrue("(cnt(pr9) = 0)@Boolean")
+testTrue("(cnt(pr10) = 0)@Boolean")
+testTrue("(cnt(pr11) = 0)@Boolean")
+testTrue("(cnt(pr12) = 0)@Boolean")
+testTrue("(cnt(pr13) = 0)@Boolean")
+testTrue("(cnt(pr14) = 0)@Boolean")
+testTrue("(cnt(pr15) = 0)@Boolean")
+fs(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])) : Boolean == ((a*b) = (a+b))@Boolean
+xftestTrue("(cnt(fs) = 0)@Boolean")
+
+testcase "nested atoms, M5: sum factors are primitive, a negative product is a negated product (decision 0015)"
+(x, y, z) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])
+x := 'x; y := 'y; z := 'z
+testTrue("(z*(2*x+2*y) = 2*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*z = 2*((x+y)*z))@Boolean")
+testTrue("((-x-y)*z = -((x+y)*z))@Boolean")
+testTrue("(z*(2*x+2) = 2*z*(x+1))@Boolean")
+testTrue("(z*((1/2)*x+(1/2)*y) = (1/2)*z*(x+y))@Boolean")
+testTrue("((2*x+2*y)*(3*x-3*y) = 6*(x+y)*(x-y))@Boolean")
+testTrue("((-1)*x = -x)@Boolean")
+testTrue("((-2)*x*y = -(2*x*y))@Boolean")
+testTrue("(-(3*(x+2))*y = -(3*y*(x+2)))@Boolean")
+testTrue("((2*x+2*y)^2 = 4*(x+y)^2)@Boolean")
+testTrue("((-2*x-2*y)^2 = 4*(x+y)^2)@Boolean")
+testTrue("((-x-y)^3 = -(x+y)^3)@Boolean")
+testTrue("((2*x-2*y)*(3*y-3*x) = -6*(x-y)^2)@Boolean")
+testTrue("((2*x+2*y)^(-1) = (1/2)*(x+y)^(-1))@Boolean")
+testTrue("(z/(2*x+2*y) = (1/2)*z/(x+y))@Boolean")
+testTrue("(z/(-x-y) = -(z/(x+y)))@Boolean")
+testTrue("((-x-y)^(-1) = -(x+y)^(-1))@Boolean")
+testTrue("not (z*(x+y) = z*x+z*y)@Boolean")
+testTrue("(unparse(form(z*(2*x+2*y))) = _"2*z*(x+y)_")@Boolean")
+testTrue("(unparse(form(z*(-x-y))) = _"-(z*(x+y))_")@Boolean")
+testTrue("(unparse(form((-1)*x)) = _"-(x)_")@Boolean")
+testTrue("(unparse(form(x*(y+z))) = _"x*(y+z)_")@Boolean")
+testTrue("(unparse(form(2*(x+y))) = _"2*x+2*y_")@Boolean")
+testTrue("(unparse(form((2*x+2*y)^2)) = _"4*(x+y)^2_")@Boolean")
+xftestTrue("(unparse(form(z*(2*x+2*y))) = _"z*(2*x+2*y)_")@Boolean")
+xftestTrue("(unparse(form((-1)*x)) = _"(-1)*x_")@Boolean")
+xftestTrue("(z*(2*x+2*y) = z*(x+y))@Boolean")
+-- random terms a, b and a numeral n: the two sides of one instance of an axiom have the same normal form
+gen(d : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]) == (d <= 0 => (r := random(8)$Integer; r = 0 => x; r = 1 => y; r = 2 => z; r = 3 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); r = 4 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); r = 5 => 3::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); r = 6 => (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); x); r := random(5)$Integer; a := gen(d-1); b := gen(d-1); r = 0 => a + b; r = 1 => a - b; r = 2 => a * b; r = 3 => -a; a^2)
+nn(i : Integer) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]) == (j := i rem 4; j = 0 => 2::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); j = 1 => (-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); j = 2 => (-3)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]); (1/2)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]))
+pr1(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a)*b) = (n*(a*b)))@Boolean
+pr2(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((-a) = ((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]))*a)@Boolean
+pr3(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((n*(a+b)) = (n*a+n*b))@Boolean
+pr4(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a-b) = (a+((-1)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]))*b))@Boolean
+pr5(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a*(n*b)) = (n*(a*b)))@Boolean
+pr6(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a*b + n*(b*a)) = ((1::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])+n)*(a*b)))@Boolean
+pr7(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((n*(n*a)) = ((n*n)*a))@Boolean
+pr8(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a*b)*(n*a)) = (n*((a*a)*b)))@Boolean
+pr9(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a)^2) = ((n*n)*(a^2)))@Boolean
+pr10(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a*b)^2) = (a^2*b^2))@Boolean
+pr11(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a^2*a) = a^3)@Boolean
+pr12(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a*(n*a)) = (n*a^2))@Boolean
+pr13(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a+n*b)^2) = ((n*n)*(a+b)^2))@Boolean
+pr14(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a+b)*(n*(a+b))) = (n*(a+b)^2))@Boolean
+pr15(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a+n*b)^3) = ((n*n*n)*(a+b)^3))@Boolean
+pr16(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a)/n) = a)@Boolean
+pr17(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a*x)/x) = a)@Boolean
+pr18(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a*x^2)/x) = (a*x))@Boolean
+pr19(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*x+n*y)^(-1)) = ((1/n)*(x+y)^(-1)))@Boolean
+pr20(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a/(n*x+n*y)) = ((1/n)*(a/(x+y))))@Boolean
+pr21(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a/(-x-y)) = (-(a/(x+y))))@Boolean
+pr22(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((n*a)/(n*x+n*y)) = (a/(x+y)))@Boolean
+pr23(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (((a*(n*x+n*y)^2)/(x+y)) = (n^2*a*(x+y)))@Boolean
+cnt(p : (Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) -> Boolean) : Integer == (bad : Integer := 0; for i in 1..150 repeat (a := gen(2); b := gen(2); n := nn(i); if not p(a, b, n) then bad := bad + 1); bad)
+testTrue("(cnt(pr1) = 0)@Boolean")
+testTrue("(cnt(pr2) = 0)@Boolean")
+testTrue("(cnt(pr3) = 0)@Boolean")
+testTrue("(cnt(pr4) = 0)@Boolean")
+testTrue("(cnt(pr5) = 0)@Boolean")
+testTrue("(cnt(pr6) = 0)@Boolean")
+testTrue("(cnt(pr7) = 0)@Boolean")
+testTrue("(cnt(pr8) = 0)@Boolean")
+testTrue("(cnt(pr9) = 0)@Boolean")
+testTrue("(cnt(pr10) = 0)@Boolean")
+testTrue("(cnt(pr11) = 0)@Boolean")
+testTrue("(cnt(pr12) = 0)@Boolean")
+testTrue("(cnt(pr13) = 0)@Boolean")
+testTrue("(cnt(pr14) = 0)@Boolean")
+testTrue("(cnt(pr15) = 0)@Boolean")
+testTrue("(cnt(pr16) = 0)@Boolean")
+testTrue("(cnt(pr17) = 0)@Boolean")
+testTrue("(cnt(pr18) = 0)@Boolean")
+testTrue("(cnt(pr19) = 0)@Boolean")
+testTrue("(cnt(pr20) = 0)@Boolean")
+testTrue("(cnt(pr21) = 0)@Boolean")
+testTrue("(cnt(pr22) = 0)@Boolean")
+testTrue("(cnt(pr23) = 0)@Boolean")
+fs(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a*b) = (a+b))@Boolean
+xftestTrue("(cnt(fs) = 0)@Boolean")
+
+testcase "powers without annihilation: a zero coefficient is kept (spec 3.4, M4 and M5; decision 0016)"
+(x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers])
+x := 'x; y := 'y
+testTrue("not (0*x = 0)@Boolean")
+testTrue("(0*x = x*0)@Boolean")
+testTrue("(0*x*y = y*(x*0))@Boolean")
+testTrue("((0*x)^2 = 0*x^2)@Boolean")
+testTrue("(0*x*0 = 0*x)@Boolean")
+testEquals("unparse(convert(0*x*y)@InputForm)", "_"0*x*y_"")
+testTrue("(convert(parse(unparse(convert(0*x*y)@InputForm))$InputForm)@Symbolic(Integer, [identities, numerals, associativity, commutativity, powers]) = 0*x*y)@Boolean")
+xftestTrue("(0*x = 0)@Boolean")
+(u, v) : Symbolic(Integer, [identities, annihilation, numerals, associativity, commutativity, powers])
+u := 'u; v := 'v
+testTrue("(0*u = 0)@Boolean")
+testTrue("((0*u*v)^2 = 0)@Boolean")
+(p, q) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])
+p := 'p; q := 'q
+testTrue("not (0*p = 0)@Boolean")
+testTrue("(0*p/q = 0*(p*q^(-1)))@Boolean")
+xftestTrue("(0*p = 0)@Boolean")
+(s, t) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers])
+s := 's; t := 't
+testTrue("(0*s*t = 0)@Boolean")
+
+testcase "presets and canonical spelling (spec 3.4, decision 0016)"
+testEquals("expand([basic])$SymbolicAxiomGroups", "['identities, 'annihilation, 'involutions, 'numerals]")
+testEquals("expand([polynomial])$SymbolicAxiomGroups", "['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'ring]")
+testEquals("expand([rational])$SymbolicAxiomGroups", "['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]")
+testEquals("expand([powers, basic])$SymbolicAxiomGroups", "['identities, 'annihilation, 'involutions, 'numerals, 'powers]")
+testEquals("canonical([polynomial, rational])$SymbolicAxiomGroups", "['rational]")
+testEquals("canonical([associativity, basic])$SymbolicAxiomGroups", "['basic, 'associativity]")
+testEquals("canonical([commutativity, associativity, identities, numerals, linear, powers, ring])$SymbolicAxiomGroups", "['polynomial]")
+testEquals("canonical([involutions, rational])$SymbolicAxiomGroups", "['rational, 'involutions]")
+testEquals("canonical([ring, quotients, field, polynomial, annihilation, involutions])$SymbolicAxiomGroups", "['basic, 'rational]")
+testEquals("canonical([numerals, identities])$SymbolicAxiomGroups", "['identities, 'numerals]")
+xftestEquals("canonical([numerals, identities])$SymbolicAxiomGroups", "['numerals, 'identities]")
+-- a preset and its quoted form are one domain
+testTrue("(('x)::Symbolic(Integer, [basic]) = ('x)::Symbolic(Integer, ['basic]))@Boolean")
+testTrue("(unparse(form(('x)::Symbolic(Integer, [polynomial]) * (('x)::Symbolic(Integer, [polynomial]) + 1))) = _"x+x^2_")@Boolean")
+-- spellings other than the canonical one are rejected, by both constructors
+testLibraryError("('x)::Symbolic(Integer, [numerals, identities])")
+testLibraryError("('x)::Symbolic(Integer, [polynomial, rational])")
+testLibraryError("('x)::Symbolic(Integer, [associativity, basic])")
+testLibraryError("('x)::Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, ring])")
+testLibraryError("('x)::SymbolicExpression(Integer, [associativity, basic])")
+testLibraryError("('x)::SymbolicExpression(Integer, [identities, annihilation, involutions, numerals])")
+testLibraryError("checkGroups(_"test_", [identities, numerals, associativity, commutativity, linear, powers, quotients, ring, field], groups())$SymbolicAxiomGroups")
+-- a preset name is not a group
+testLibraryError("('x)::Symbolic(Integer, [presentation])")
+
+testcase "redundant groups: annihilation with linear, involutions with linear and quotients (decision 0016)"
+testEquals("redundant([basic, polynomial])$SymbolicAxiomGroups", "['annihilation]")
+testEquals("redundant([basic, rational])$SymbolicAxiomGroups", "['annihilation, 'involutions]")
+testEquals("redundant([rational, involutions])$SymbolicAxiomGroups", "['involutions]")
+testTrue("empty?(redundant([polynomial, involutions])$SymbolicAxiomGroups)")
+testTrue("empty?(redundant([identities, annihilation, numerals, associativity, commutativity, powers])$SymbolicAxiomGroups)")
+testTrue("empty?(redundant([identities, annihilation, numerals, associativity, commutativity, powers, quotients])$SymbolicAxiomGroups)")
+xftestTrue("empty?(redundant([basic, polynomial])$SymbolicAxiomGroups)")
+-- a redundant group is accepted (with a warning), and makes a domain of its own
+testTrue("(unparse(form(('x)::Symbolic(Integer, [basic, polynomial]))) = _"x_")@Boolean")
+-- by the normal forms: 15 chosen and 40 random terms (seed 20261211), read
+-- into A and into A with one more group; n counts the terms whose forms differ
+S : List String := ["0*x", "x*0", "x*(0*y)", "(0*x)^2", "-(-x)", "-(-(x+y))", "1/(1/x)", "1/(1/(x+y))", "1/(1/(2*x))", "(1/(1/x))^2", "0*(x+y)", "-(-(0*x))", "x/(1/y)", "(x+y)/(1/(x+y))", "1/(1/(x-y))*(x-y)", "(((0)*(2))+(-(2)))-(-((sin(x))-(2)))", "-((sin(x))^2)", "-((2)-(2))", "((-(0))-((2)-(2)))/(2)", "1/(1/((2)^2))", "-(-((1)-(0)))", "(((1/(1/(((2)^2)/(-(x)))))*((0)*(y)))^2)+(((((-1))^2)-(-(sin(x))))+((-(2))*((1)*(2))))", "-(1/(1/(((x)/(2))*(-(2)))))", "(((sin(x))-(sin(x)))/(-((x)/(sin(x)))))/(y)", "-((-(((-1))^2))/(y))", "((((0)^2)-(((-1))-(x)))+((-(0))*((0)/(-(2)))))*((((2)+(x))*(-(-(sin(x)))))/(-((-1))))", "(-((-1)))-((2)/(-((x)^2)))", "((sin(x))+(y))-((2)+(x))", "((0)/((x)*(y)))^2", "((-(-(-(sin(x)))))-(((x)-(0))-(-(-(y)))))^2", "1/(1/(sin(x)))", "(((1)/(sin(x)))/(-(y)))^2", "((((-1))-(1))/((x)^2))-(((2)*((-1)))/(((x)/(2))/((sin(x))*(y))))", "(1/(1/(2)))/((x)/(y))", "((((-1))^2)/((2)*(2)))/((x)*(sin(x)))", "((((0)*(sin(x)))-(((-1))*(x)))^2)-(((1/(1/(((2)/(x))^2)))^2)+(((sin(x))/(sin(x)))+(-(x))))", "(-(-(1/(1/((-1))))))*(((x)-(y))^2)", "1/(1/(y))", "(((1)/(sin(x)))*(-(1)))-(1/(1/(((2)/(x))/((y)/(sin(x))))))", "-(-((-(-(-(x))))*((-(-(2)))+((y)/(sin(x))))))", "((-(-(0)))*(((y)*(sin(x)))*((1)/(-(-((-1)))))))^2", "((y)^2)-((y)/(((sin(x))*(x))^2))", "((x)^2)+(1/(1/((-1))))", "((x)/(x))-((1)^2)", "(-(((y)^2)*(-(0))))+((1/(1/((-1))))*(((x)^2)+((2)^2)))", "(((y)+(1))-(-(-(2))))*((1/(1/(-(sin(x)))))-((0)-(0)))", "(1/(1/((((-1))*(x))^2)))^2", "-(-(1/(1/((2)/(2)))))", "(-(-((y)+(0))))-(((x)/(y))-((2)^2))", "1/(1/((sin(x))/(x)))", "-(-((y)+(y)))", "-((-(-((x)/((2)/(sin(x))))))/(((sin(x))*(sin(x)))*((sin(x))/(y))))", "((((2)/((-((-1)))/(-(sin(x)))))/((((-1))*(2))^2))+((-(1))*((0)*(x))))^2", "-(1/(1/(((-1))^2)))", "(-(((sin(x))^2)*((sin(x))/((((-1))/(y))/((sin(x))/(sin(x)))))))^2"]
+dA(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))@InputForm = convert(convert(f)@Symbolic(Integer, [identities, annihilation, numerals, associativity, commutativity, linear]))@InputForm)@Boolean))
+dB(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]))@InputForm = convert(convert(f)@Symbolic(Integer, [identities, involutions, numerals, associativity, commutativity, linear, powers, quotients]))@InputForm)@Boolean))
+dC(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [rational]))@InputForm = convert(convert(f)@Symbolic(Integer, [basic, rational]))@InputForm)@Boolean))
+dD(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [identities, numerals, associativity, commutativity, powers]))@InputForm = convert(convert(f)@Symbolic(Integer, [identities, annihilation, numerals, associativity, commutativity, powers]))@InputForm)@Boolean))
+dE(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [identities, numerals, associativity, commutativity, linear]))@InputForm = convert(convert(f)@Symbolic(Integer, [identities, involutions, numerals, associativity, commutativity, linear]))@InputForm)@Boolean))
+dF(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [polynomial]))@InputForm = convert(convert(f)@Symbolic(Integer, [polynomial, involutions]))@InputForm)@Boolean))
+dG(s : String) : Boolean == (f := parse(s)$InputForm; not ((convert(convert(f)@Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients]))@InputForm = convert(convert(f)@Symbolic(Integer, [identities, involutions, numerals, associativity, commutativity, powers, quotients]))@InputForm)@Boolean))
+-- redundant: no term differs
+testTrue("(#[s for s in S | dA s] = 0)@Boolean")
+testTrue("(#[s for s in S | dB s] = 0)@Boolean")
+testTrue("(#[s for s in S | dC s] = 0)@Boolean")
+-- not redundant: some term differs
+testTrue("(#[s for s in S | dD s] > 0)@Boolean")
+testTrue("(#[s for s in S | dE s] > 0)@Boolean")
+testTrue("(#[s for s in S | dF s] > 0)@Boolean")
+testTrue("(#[s for s in S | dG s] > 0)@Boolean")
+xftestTrue("(#[s for s in S | dD s] = 0)@Boolean")
+
+statistics()

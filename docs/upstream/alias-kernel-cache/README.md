@@ -56,7 +56,7 @@ In `Kernel`, `k1 = k2` and `k1 < k2` compare `position` as soon as both position
 
 ## Status inside fricas-symbolic (not for the post)
 
-`SymbolicExpression R` is such an alias of `GeneralSymbolicExpression(R, A)`, and it returns wrong integrals and sums (`integrate(1/(x^2+1),'x)` is `0`). The explicit `GeneralSymbolicExpression` is right. **This report does not explain that failure yet**: kernels of `SymbolicExpression` and of the domain behind it appear to share one cache (positions 1024 and 2048, a fresh `Kernel(SymbolicExpression)` kernel is the same object), so the position collision above does not occur there. Do not claim a link in the post.
+*Update 2026-12-11: fricas-symbolic no longer has the alias (decision 0016), and the wrong integrals and sums are gone with it; the report on aliases of `Expression Integer` itself is unaffected.* Until then `SymbolicExpression R` was such an alias of `GeneralSymbolicExpression(R, A)` (now `SymbolicExpression(R, A)`), and it returned wrong integrals and sums (`integrate(1/(x^2+1),'x)` is `0`). The explicit `GeneralSymbolicExpression` is right. **This report does not explain that failure yet**: kernels of `SymbolicExpression` and of the domain behind it appear to share one cache (positions 1024 and 2048, a fresh `Kernel(SymbolicExpression)` kernel is the same object), so the position collision above does not occur there. Do not claim a link in the post.
 
 ## Records
 
