@@ -1,6 +1,6 @@
 # AI use and authorship
 
-Last reviewed: 25 November 2026.
+Last reviewed: 12 December 2026.
 
 ## Who does what
 

@@ -1,6 +1,6 @@
 # Orientation
 
-**A guide for a reader arriving with no context: what the package is for, which words mean what, and what is settled, open or withdrawn.** Current to 25 November 2026.
+**A guide for a reader arriving with no context: what the package is for, which words mean what, and what is settled, open or withdrawn.** Current to 12 December 2026.
 
 When this document and the specification disagree, the specification is right.
 
@@ -37,10 +37,12 @@ An analogy: a pair is like writing $`\tfrac{6}{8}`$ on paper while knowing it is
 | Presentation axioms $`A_P`$ = identities, annihilation, involutions, numerals, the preset `basic` | Decided by Bill Page, 2026-11-25; sound, terminating and confluent (spec Theorem 3); implemented in `SymbolicExpression` and `Symbolic` | [decision 0002](docs/decisions/0002-presentation-axioms.md), spec §4.1 |
 | The display shows the stored structure exactly, property (Disp) | Decided by Bill Page, 2026-11-26 | [decision 0004](docs/decisions/0004-display-shows-structure.md), spec §5 |
 | Associativity: an optional axiom group, not in $`A_P`$ | Decided by Bill Page, 2026-11-26; implemented with its completion rule | [decision 0005](docs/decisions/0005-associativity-group.md), spec §4.1.1 |
-| The 2017 axioms (commutativity, doubles, distributivity, …) in `Symbolic(R, A)` | Settled: replaced by the axiom groups and normalisers of the ladder; `Symbolic` retired 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)) | spec §3.4, §4.2 |
+| The 2017 axioms (commutativity, doubles, distributivity, …) of the 2017 `Symbolic(R, A)` | Settled: replaced by the axiom groups and normalisers of the ladder; the 2017 domain retired 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)), its name reused for design (II) (decision 0016) | spec §3.4, §4.2 |
 | Rewrites the 2017 code applied outside its axiom system | Removed or tied to axioms, 2026-11-26 | [decision 0007](docs/decisions/0007-symbolic-hidden-rewrites.md), spec §4.2 |
 | Names `Symbolic(R, A)`, `SymbolicExpression(R, A)`, `SymbolicEvaluation`; presets `basic`, `polynomial`, `rational`; one spelling for each axiom set; warnings for redundant groups. The alias `SymbolicExpression(R)` is deleted | Decided by Bill Page, 2026-12-11; implemented | [decision 0016](docs/decisions/0016-one-name-per-domain.md), spec §3.4 |
-| Design (II) rebuilt on canonical forms as `Symbolic(R, A)` (named `SymbolicTerm` until 2026-12-11), with group names as parameter (decision 0009): one library of normalisers shared by both constructors, the ladder of axiom sets, the term order | Decided by Bill Page, 2026-11-26; [plan](docs/plans/symbolic-ladder.md) steps 1–2 done | [decision 0008](docs/decisions/0008-ladder-of-normalisers.md), spec §3.4–3.5 |
+| `eval` is a function of the element: where substituting into the written form would divide by zero, it substitutes into the value, property (Sub) | Decided by Bill Page, 2026-12-12; implemented | [decision 0017](docs/decisions/0017-eval-is-a-function-of-the-element.md), spec §3.3 |
+| Open: the display order of `Symbolic` (the term order $`\prec`$, not degree: `(t+1)^2` shows as `2*t+t^2+1` under `[polynomial]`); rewrite rules acting on `Symbolic` (G4); axiom groups beyond `field`, such as trigonometric identities | Open for discussion | decision 0009, spec §3.4–3.5, tutorial §9 |
+| Design (II) rebuilt on canonical forms as `Symbolic(R, A)` (named `SymbolicTerm` until 2026-12-11), with group names as parameter (decision 0009): one library of normalisers shared by both constructors, the ladder of axiom sets, the term order | Decided by Bill Page, 2026-11-26; every step of the [plan](docs/plans/symbolic-ladder.md) done | [decision 0008](docs/decisions/0008-ladder-of-normalisers.md), spec §3.4–3.5 |
 | 2017 results `sum(x,'x=1..10) = 100`, $`\int (x+1)^2\,dx = x(x+1)^2`$, $`\int dx/(x^2+1) = 0`$ | Withdrawn (wrong); correct in `SymbolicExpression` | [design review](docs/notes/2026-11-24-design-review.md) |
 
 ## 4. Where to start
