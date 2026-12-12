@@ -441,4 +441,14 @@ f1 : GeneralSymbolicExpression(Float, [identities]) := 0
 testTrue("(form(-f1) = form f1)@Boolean")
 xftestTrue("(unparse(form(-z1)) = _"-(0)_")@Boolean")
 
+testcase "powers without annihilation: a zero coefficient is kept, the value is 0 (spec 3.4, M4; decision 0016)"
+x : GeneralSymbolicExpression(Integer, [commutativity, associativity, identities, numerals, powers]) := 'x
+testEquals("unparse(form(0*x))", "_"0*x_"")
+testTrue("(0*x = 0)@Boolean")
+testTrue("zero?(0*x)")
+testTrue("check(0*x)")
+xftestEquals("unparse(form(0*x))", "_"0_"")
+z : GeneralSymbolicExpression(Integer, [commutativity, associativity, identities, numerals, powers, annihilation]) := 'z
+testEquals("unparse(form(0*z))", "_"0_"")
+
 statistics()

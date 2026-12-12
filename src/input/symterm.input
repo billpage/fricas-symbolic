@@ -754,4 +754,28 @@ testTrue("(cnt(pr23) = 0)@Boolean")
 fs(a : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients]), b : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients]), n : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers, quotients])) : Boolean == ((a*b) = (a+b))@Boolean
 xftestTrue("(cnt(fs) = 0)@Boolean")
 
+testcase "powers without annihilation: a zero coefficient is kept (spec 3.4, M4 and M5; decision 0016)"
+(x, y) : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, powers])
+x := 'x; y := 'y
+testTrue("not (0*x = 0)@Boolean")
+testTrue("(0*x = x*0)@Boolean")
+testTrue("(0*x*y = y*(x*0))@Boolean")
+testTrue("((0*x)^2 = 0*x^2)@Boolean")
+testTrue("(0*x*0 = 0*x)@Boolean")
+testEquals("unparse(convert(0*x*y)@InputForm)", "_"0*x*y_"")
+testTrue("(convert(parse(unparse(convert(0*x*y)@InputForm))$InputForm)@SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, powers]) = 0*x*y)@Boolean")
+xftestTrue("(0*x = 0)@Boolean")
+(u, v) : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, powers, annihilation])
+u := 'u; v := 'v
+testTrue("(0*u = 0)@Boolean")
+testTrue("((0*u*v)^2 = 0)@Boolean")
+(p, q) : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, powers, quotients])
+p := 'p; q := 'q
+testTrue("not (0*p = 0)@Boolean")
+testTrue("(0*p/q = 0*(p*q^(-1)))@Boolean")
+xftestTrue("(0*p = 0)@Boolean")
+(s, t) : SymbolicTerm(Integer, [commutativity, associativity, identities, numerals, linear, powers])
+s := 's; t := 't
+testTrue("(0*s*t = 0)@Boolean")
+
 statistics()
