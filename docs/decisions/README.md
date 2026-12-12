@@ -44,4 +44,4 @@ What this commits the package to, and what it rules out.
 | [0013](0013-group-rules.md) | The rules of each axiom group are listed in the spec | Accepted, 2026-11-27 |
 | [0014](0014-equality-on-defined-terms.md) | Equality modulo the axioms is taken on defined terms | Accepted, 2026-11-28 |
 | [0015](0015-primitive-sum-atoms.md) | Sum factors are primitive, and a negative product is a negated product | Accepted, 2026-11-29 |
-| [0016](0016-one-name-per-domain.md) | One name per domain: `SymbolicExpression(R, A)`, presets, and one spelling for each axiom set | Proposed, 2026-12-11 |
+| [0016](0016-one-name-per-domain.md) | Names for the first release: `Symbolic(R, A)`, `SymbolicExpression(R, A)`, presets, and one spelling for each axiom set | Proposed, 2026-12-11 |
