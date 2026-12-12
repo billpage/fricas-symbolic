@@ -221,8 +221,8 @@ SymbolicAxiomGroups() : with
         if not member?(a, warned) then
             warned := cons(a, warned)
             for g in redundant a repeat
-                why : String := (g = 'annihilation => "linear"; "linear and quotients")
-                messagePrint(concat(["   Warning: in the axiom groups ", spell a, ", ", string g, " is redundant: ", why, " implies it."]))$OutputForm
+                why : String := (g = 'annihilation => "linear implies"; "linear and quotients imply")
+                messagePrint(concat(["   Warning: in the axiom groups ", spell a, ", ", string g, " is redundant: ", why, " it."]))$OutputForm
         s
 
 )abbrev domain SYMNUM SymbolicNumeral
