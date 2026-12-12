@@ -552,7 +552,9 @@ GeneralSymbolicExpression(R, A) : Exports == Implementation where
             ms := nm
         [g for g in ms | g.e ~= 0]
     prodBuild(c : NM, fs : List SFAC) : % ==
-        c = 0 => numNode 0
+        -- a zero coefficient absorbs the factors only under annihilation or
+        -- linear: powers and quotients alone keep 0*x (decision 0016)
+        c = 0 and (ANN or LINR) => numNode 0
         ms := mergeF fs
         srt := (l : List %) : List % +-> sort((a : %, b : %) : Boolean +-> before?(a, b), l)
         pl := srt [facNode(g.b, g.e) for g in ms | g.e > 0]
