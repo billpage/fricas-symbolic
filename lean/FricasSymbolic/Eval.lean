@@ -8,7 +8,7 @@ import Mathlib.Algebra.Field.Rat
 variables given by `ρ`, or `none` where `t` divides by zero.
 
 The hypotheses on `K` are those FriCAS provides for the value domain
-`Expression R` of `GeneralSymbolicExpression(R, A)`: `R` is a `GcdDomain` with
+`Expression R` of `SymbolicExpression(R, A)`: `R` is a `GcdDomain` with
 `CharacteristicZero`, so `Expression R` is a `Field` with `CharacteristicZero`,
 and `=` is decidable (`SetCategory`). In Mathlib these are `Field K`,
 `CharZero K` and `DecidableEq K`. `Expression R` is itself such a `K`, with `ρ`

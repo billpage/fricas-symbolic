@@ -15,7 +15,7 @@ commutative `ℚ`-algebras; each rule is a law of the groups `commutativity`,
   the axioms a commutative `ℚ`-algebra `Q` and uses the universal property of
   `MvPolynomial`: `ψ := aeval (atom ·)` satisfies `ψ (φ t) = [t]` (`psi_phi`).
 * **E2** `E2_eval_respects`, `E2_eval_eq_aeval`, `E2_unique`: for every commutative ring
-  `D` with `Algebra ℚ D` (what `SymbolicTermFunctions2` checks for `ring`: `CommutativeRing`
+  `D` with `Algebra ℚ D` (what `SymbolicEvaluation` checks for `ring`: `CommutativeRing`
   and `Algebra(Fraction Integer)`) and every `f : σ → D`, evaluation respects `=_Ring`,
   equals `aeval f ∘ φ`, and `aeval f` is the only `ℚ`-algebra map extending `f`.
 -/
@@ -300,7 +300,7 @@ theorem E2_eval_eq_aeval (t : RTerm σ) : evalD f t = aeval f (phi t) := by
   | pow a n iha => simp [evalD, phi, iha]
   | divn a q iha => simp [evalD, phi, iha]
 
-/-- E2: evaluation respects `=_Ring`: `eval` is well defined on `SymbolicTerm(R, A)`. -/
+/-- E2: evaluation respects `=_Ring`: `eval` is well defined on `Symbolic(R, A)`. -/
 theorem E2_eval_respects {s t : RTerm σ} (h : Equiv s t) : evalD f s = evalD f t := by
   rw [E2_eval_eq_aeval, E2_eval_eq_aeval, phi_equiv h]
 

@@ -3,7 +3,7 @@ import FricasSymbolic.Term
 /-!
 # Printing terms as FriCAS prints their `InputForm`
 
-Used to compare `nf` with `GeneralSymbolicExpression` on the same inputs (skill
+Used to compare `nf` with `SymbolicExpression` on the same inputs (skill
 `lean`, "Verification across systems"). A negative numeral prints as `(- n)` and
 a fraction as `(/ p q)`, as decision 0010 writes numerals.
 -/

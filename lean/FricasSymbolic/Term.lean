@@ -1,7 +1,7 @@
 import Mathlib.Algebra.Field.Rat
 
 /-!
-# Terms of `GeneralSymbolicExpression(ℤ, A)`, version 1
+# Terms of `SymbolicExpression(ℤ, A)`, version 1
 
 Plan `docs/plans/lean-presentation-axioms.md` §3.1. Numerals are constants of
 `Frac ℤ = ℚ`; exponents are integers. Named functions and rational exponents
@@ -10,7 +10,7 @@ are left out of version 1.
 
 namespace FricasSymbolic
 
-/-- Terms of `GeneralSymbolicExpression(ℤ, A)`, version 1. -/
+/-- Terms of `SymbolicExpression(ℤ, A)`, version 1. -/
 inductive Term where
   | num : ℚ → Term
   | var : String → Term

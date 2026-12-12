@@ -5,7 +5,7 @@ import Mathlib.Order.Basic
 # Part 2: the term order (spec §3.5, Prop. 4)
 
 `Tree` models `InputForm` trees; `lt` mirrors `smaller?` of `SymbolicTermOrder`
-(`src/algebra/gsexpr.spad`) clause by clause, with `numeralForm` and `kind` as in the
+(`src/algebra/symexpr.spad`) clause by clause, with `numeralForm` and `kind` as in the
 Spad code. Float numerals (decision 0010) are included: a float atom is modelled by its
 exact value (`mantissa · 2^exponent`, as `numeralForm` computes it), a float literal
 `(float m e b)` or `(($elt DoubleFloat float) m e b)` by its tree.

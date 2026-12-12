@@ -1,11 +1,11 @@
 import FricasSymbolic.Term
 
 /-!
-# The normaliser of `GeneralSymbolicExpression(R, A)`, mirrored from the Spad code
+# The normaliser of `SymbolicExpression(R, A)`, mirrored from the Spad code
 
 Plan §3.3. `Ax` stands for the parameter `A`, restricted to the presentation
 groups (spec §4.1) and associativity (spec §4.1.1). The smart constructors
-follow the clauses of `+`, `-`, `*`, `/` and `^` in `src/algebra/gsexpr.spad`
+follow the clauses of `+`, `-`, `*`, `/` and `^` in `src/algebra/symexpr.spad`
 (after the comment "Presentation axioms") in the same order, keeping only the
 clauses that can fire for such an `A`. `nf` builds a term bottom-up, as the
 domain does.
@@ -102,7 +102,7 @@ open Term
 
 variable (A : Ax)
 
-/-- `x + y` (gsexpr.spad). -/
+/-- `x + y` (symexpr.spad). -/
 def sAdd (x y : Term) : Term :=
   if A.num && x.isNum && y.isNum then .num (x.nv + y.nv)
   else if A.id && x.isLit 0 then y
@@ -125,21 +125,21 @@ decreasing_by
     | exact Prod.Lex.left _ _ ‹_›
     | exact Prod.Lex.right' _ (le_of_eq ‹_›) ‹_›
 
-/-- `- x` (gsexpr.spad). -/
+/-- `- x` (symexpr.spad). -/
 def sNeg (x : Term) : Term :=
   if A.num && x.isNum then .num (- x.nv)
   else if A.id && A.negzero && x.isLit 0 then .num 0
   else if A.inv && x.isNeg then x.fst
   else .neg x
 
-/-- `x - y` (gsexpr.spad). -/
+/-- `x - y` (symexpr.spad). -/
 def sSub (x y : Term) : Term :=
   if A.num && x.isNum && y.isNum then .num (x.nv - y.nv)
   else if A.id && y.isLit 0 then x
   else if A.id && x.isLit 0 then sNeg A y
   else .sub x y
 
-/-- `x * y` (gsexpr.spad). -/
+/-- `x * y` (symexpr.spad). -/
 def sMul (x y : Term) : Term :=
   if A.num && x.isNum && y.isNum then .num (x.nv * y.nv)
   else if A.ann && (x.isLit 0 || y.isLit 0) then .num 0
@@ -161,14 +161,14 @@ decreasing_by
     | exact Prod.Lex.left _ _ ‹_›
     | exact Prod.Lex.right' _ (le_of_eq ‹_›) ‹_›
 
-/-- `x / y` (gsexpr.spad). Num does not fold a zero denominator. -/
+/-- `x / y` (symexpr.spad). Num does not fold a zero denominator. -/
 def sDiv (x y : Term) : Term :=
   if A.num && x.isNum && y.isNum && y.nv != 0 then .num (x.nv / y.nv)
   else if A.id && y.isLit 1 then x
   else if A.inv && x.isLit 1 && y.isDiv && y.fst.isLit 1 then y.snd
   else .div x y
 
-/-- `x ^ n` for an integer `n` (gsexpr.spad). Num does not fold `0 ^ n` with `n < 0`. -/
+/-- `x ^ n` for an integer `n` (symexpr.spad). Num does not fold `0 ^ n` with `n < 0`. -/
 def sPow (x : Term) (n : ℤ) : Term :=
   if A.num && x.isNum && !(x.nv == 0 && decide (n < 0)) then .num (x.nv ^ n)
   else if A.id && n == 1 then x

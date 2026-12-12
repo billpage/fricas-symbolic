@@ -8,19 +8,19 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 |---|---|
 | `FricasSymbolic/Term.lean` | terms, size, μ |
 | `FricasSymbolic/Eval.lean` | partial evaluation in a field of characteristic 0 |
-| `FricasSymbolic/Normalize.lean` | `Ax`, the smart constructors mirrored from `src/algebra/gsexpr.spad`, `nf` |
+| `FricasSymbolic/Normalize.lean` | `Ax`, the smart constructors mirrored from `src/algebra/symexpr.spad`, `nf` |
 | `FricasSymbolic/Form.lean` | terms printed as FriCAS prints their `InputForm` |
-| `FricasSymbolic/CrossCheck.lean`, `crosscheck/crosscheck.spad` | the differential test against `GeneralSymbolicExpression` |
+| `FricasSymbolic/CrossCheck.lean`, `crosscheck/crosscheck.spad` | the differential test against `SymbolicExpression` (named `GeneralSymbolicExpression` when it was written) |
 | `FricasSymbolic/Soundness.lean` | L1, L2 |
 | `FricasSymbolic/Rewriting.lean` | the rules of the spec as `Root`, `Step`, `IsNF`, `EqA` |
 | `FricasSymbolic/Regressions.lean` | L7, L10 (regressions for the rule sets without (AN) and without `-0 → 0`) |
 | `FricasSymbolic/Order.lean`, `crosscheck/ordercheck.spad` | part 2: `InputForm` trees and the term order mirrored from `SymbolicTermOrder`, with its differential test |
 | `FricasSymbolic/OrderProofs.lean` | O1, O2: the term order is a strict total order (Prop. 4) |
 | `FricasSymbolic/Ring.lean` | R4, E2: the Ring rung is `MvPolynomial σ ℚ`, and `eval` is its universal property |
-| `FricasSymbolic/RingMirror.lean`, `crosscheck/ringcheck.spad` | the Ring rung's constructors mirrored from `gsexpr.spad` (`ratoms`, `toF`, `linBuild`, `prodBuild`), with its differential test |
+| `FricasSymbolic/RingMirror.lean`, `crosscheck/ringcheck.spad` | the Ring rung's constructors mirrored from `symexpr.spad` (`ratoms`, `toF`, `linBuild`, `prodBuild`), with its differential test |
 | `FricasSymbolic/Flat.lean` | R1–R3 and R6 for the flat rungs P3, M3, P4, M4, M5: each rung's rules generate exactly its free algebra; the M5 collapse over undefined terms |
 | `FricasSymbolic/Field.lean` | R5 and R6 for the rung `field`: defined terms are equal under its rules exactly when they denote the same rational function in `FractionRing (MvPolynomial String ℚ)` |
-| `FricasSymbolic/Bridge.lean` | E3 and E4: evaluation into `D` as `InputFormEvaluation` does it refines every step, given the categories `SymbolicTermFunctions2` checks; the rule `x·y → y·x` fails for matrices |
+| `FricasSymbolic/Bridge.lean` | E3 and E4: evaluation into `D` as `InputFormEvaluation` does it refines every step, given the categories `SymbolicEvaluation` checks; the rule `x·y → y·x` fails for matrices |
 | `FricasSymbolic/Nested.lean` | nested atoms: R2 and R3 for P4 + M4 (`R_P4M4`): defined terms are equal under the rules exactly when they have the same normal form of decision 0015; the regression theorem for the (N2) failure before it |
 | `FricasSymbolic/NestedQuo.lean` | nested atoms: R2 and R3 for P4 + M5 (`R_P4M5`), with integer exponents and a sum atom alone unwrapped to its sum; soundness only for steps between defined terms |
 | `FricasSymbolic/NestedLin.lean` | nested atoms: R2 and R3 for P4 (`R_P4`), where a power is an atom; `x·x` and `x^2` differ |
@@ -35,5 +35,5 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 `lean`). Elsewhere: `lake exe cache get && lake build` in this folder. No CI job builds Lean.
 
 **Differential test.** In Lean, `run A s0 n d` from `FricasSymbolic.CrossCheck`; in FriCAS, compile
-`crosscheck/crosscheck.spad` after `gsexpr.spad` and call `run(s0, n, d)$LeanCrossCheck(A)`.
+`crosscheck/crosscheck.spad` after `symexpr.spad` and call `run(s0, n, d)$LeanCrossCheck(A)`, with `A` in its canonical spelling (decision 0016), for example `[basic, associativity]`.
 Equal results mean equal forms for all `n` terms.
