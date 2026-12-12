@@ -1,6 +1,6 @@
 # Symbolic expressions for FriCAS: introduction and tutorial
 
-*A re-introduction for fricas-devel readers and a starting point for new users. Written 2026-11-27, revised 2026-12-11 for the names of decision 0016, against `billpage/fricas-symbolic` and FriCAS 1.4.0 (SBCL 2.6.10).*
+*A re-introduction for fricas-devel readers and a starting point for new users. Written 2026-11-27, revised 2026-12-11 for the names of decision 0016 and 2026-12-12 for decision 0017, against `billpage/fricas-symbolic` and FriCAS 1.4.0 (SBCL 2.6.10).*
 
 **Every transcript in this document is output of [`tutorial.input`](tutorial.input), copied from a run, not typed.** The runs are listed in [§8](#8-how-this-document-was-checked). Results are shown in FriCAS's one-line form, which can be pasted back as input; at a terminal you see the same values in two-dimensional form.
 
@@ -160,7 +160,13 @@ Equality follows the value:
 
 `check` tests the invariant (Val) on a result. $`\int dx/(x^2+1)`$ and $`\sum_{x=1}^{10} x`$ are the two results the 2017 prototype got wrong (§3). The last three lines show the derivative of a symbolic power, `D(x^n, 'x)`, which the prototype could not do.
 
-Until decision 0016, `SymbolicExpression(Integer)` was an alias of the two-argument domain, and in some sessions it gave wrong integrals and sums (an earlier version of this document, known issue 1). The alias is gone, and so is the problem: in fresh sessions with integrals first and with sums first the results are right (decision 0016, runs `sexpr-rename-defect1-integrate-first` and `-sum-first`). One summation problem remains ([§7](#7-known-issues), issue 1).
+Until decision 0016, `SymbolicExpression(Integer)` was an alias of the two-argument domain, and in some sessions it gave wrong integrals and sums (an earlier version of this document, known issue 1). The alias is gone, and so is the problem: in fresh sessions with integrals first and with sums first the results are right (decision 0016, runs `sexpr-rename-defect1-integrate-first` and `-sum-first`).
+
+**Substitution is a function of the element** (decision 0017). A written form can contain a denominator that cancels in its value. `eval` substitutes into the written form when every node of it stays defined, and otherwise into the value:
+
+<!--run:walkthrough:removable-->
+
+$`(x^2-1)/(x-1)`$ is the element $`x+1`$, so at $`x=1`$ it is $`2`$, as in `Expression Integer`; at $`x = y`$ the written form is kept. The antidifference that `sum` finds for $`x^2`$ has $`x-1`$ in a denominator, and a definite sum from $`1`$ evaluates it at $`x = 1`$; until decision 0017 this stopped with "division by zero". The form of the sum to $`n`$ shows the structure of the summation algorithm (`1+n-1`, a denominator that cancels); its value is $`n(n+1)(2n+1)/6`$.
 
 ## Use case 3. Rewrite rules that act on what was written
 
@@ -305,29 +311,21 @@ The first three lines are errors (`linear` needs `commutativity`; `foo` is not a
 
 ## 7. Known issues
 
-These are the problems known when this document was revised. None is hidden by the examples above.
+None are known at this revision. Two problems found while this document was written have been fixed: wrong integrals and sums of the alias `SymbolicExpression(Integer)`, gone with the alias (decision 0016), and definite sums from $`1`$ such as `sum(x^2, 'x=1..3)` that stopped with "division by zero" (decision 0017, [use case 2](#use-case-2-calculus-on-expressions-that-remember-their-form)).
 
-**1. `sum(x^2, 'x=1..3)` fails.**
-
-<!--run:walkthrough:sum-division-->
-
-On `SymbolicExpression(Integer, [basic])` it raises `catdef: division by zero`, where `Expression Integer` gives $`1+4+9=14`$. The value of the antidifference is right; the diagnosis is that its written form divides by zero when evaluated at the lower bound.
-
-**2. Display order.** Results of rewrite rules print in the structural order (`cos(y+x)`, `sin(y+(-1)*x)`); the values are what you wrote. This is by design (property (Disp)), but it may surprise.
-
-The wrong integrals and sums of the alias `SymbolicExpression(Integer)`, issue 1 in the first version of this document, are gone with the alias (decision 0016).
+One behaviour may surprise, but it is by design: results of rewrite rules print in the structural order (`cos(y+x)`, `sin(y+(-1)*x)`), while the values are what you wrote (property (Disp), [use case 3](#use-case-3-rewrite-rules-that-act-on-what-was-written)).
 
 ## 8. How this document was checked
 
-All runs: FriCAS 1.4.0 (release), SBCL 2.6.10, 2026-12-11. The libraries are those compiled from `src/algebra/symexpr.spad` and `symbolic.spad` at commit `f342a94` (compile run `ASUS-20261211-222823-tut-rename-compile`). The scripts are fetched from GitHub at a commit hash, so the record is exact.
+All runs: FriCAS 1.4.0 (release), SBCL 2.6.10, 2026-12-12. The libraries are those compiled from `src/algebra/symexpr.spad` and `symbolic.spad` at commit `a5ae864` (compile run `ASUS-20261212-103436-tut-0017-compile`); `src/` is the same at `280c5b4`. The scripts are fetched from GitHub at a commit hash, so the record is exact.
 
 | What | Run | Result |
 |---|---|---|
-| `src/input/symexpr.input` at `e3bcd21` | `rename-make-check2` | 213 tests, unexpected failures 0, expected failures 21, unexpected passes 0 |
-| `src/input/symbolic.input` at `e3bcd21` | `rename-make-check2` | 407 tests, unexpected failures 0, expected failures 33, unexpected passes 0 |
-| `docs/tutorial/tutorial.input` at `f342a94` | `tut-rename-walkthrough2` | every transcript above; 8 intended library errors (use cases 7 and 9, known issue 1) |
+| `src/input/symexpr.input` at `280c5b4` | `d0017-make-check` | 236 tests, unexpected failures 0, expected failures 23, unexpected passes 0 |
+| `src/input/symbolic.input` at `280c5b4` | `d0017-make-check` | 407 tests, unexpected failures 0, expected failures 33, unexpected passes 0 |
+| `docs/tutorial/tutorial.input` at `a5ae864` | `tut-0017-walkthrough` | every transcript above; 7 intended library errors (use cases 7 and 9) |
 
-The transcript is kept in [`transcripts/`](transcripts/), and this document is generated from them by [`tools/tutorial/build_tutorial.py`](../../tools/tutorial/build_tutorial.py) (see [`tools/tutorial/README.md`](../../tools/tutorial/README.md)): edit `tutorial.src.md`, not `tutorial.md`. `make tutorial` runs the walk-through in a fresh session that compiles the source itself (the 8 intended library errors appear), but its log is in FriCAS's two-dimensional form with equation numbers and is not what the generator reads.
+The transcript is kept in [`transcripts/`](transcripts/), and this document is generated from them by [`tools/tutorial/build_tutorial.py`](../../tools/tutorial/build_tutorial.py) (see [`tools/tutorial/README.md`](../../tools/tutorial/README.md)): edit `tutorial.src.md`, not `tutorial.md`. `make tutorial` runs the walk-through in a fresh session that compiles the source itself (the 7 intended library errors appear), but its log is in FriCAS's two-dimensional form with equation numbers and is not what the generator reads.
 
 A CI job would need FriCAS installed; this repository's CI is not set up for that, so these runs are the record. The generator itself needs no FriCAS: `make tutorial-md-check` fails if `tutorial.md` no longer matches its template and transcripts.
 
@@ -335,11 +333,10 @@ A CI job would need FriCAS installed; this repository's CI is not set up for tha
 
 What follows is for discussion, not a plan.
 
-1. **Fix known issue 1**, the failing definite sum. Because a constructor's promises are specified in `docs/spec/`, the fix is a bug against the specification, not a design change.
-2. **Questions the 2017 thread left open.** Does it work for matrices (determinant, nullspace)? Do built-in functions work over it? Should any of it go into FriCAS proper? A design change to core algebra goes to fricas-devel for discussion before any code; this document is a step towards that discussion.
-3. **More rungs and axiom groups.** The ladder stops at `field`. Whether trigonometric identities such as $`\sin^2 + \cos^2 = 1`$ should be an axiom group is an open design question.
-4. **Verification.** `lean/` holds a Lean 4 / Mathlib development of the design; `lean/README.md` lists what is proved. No CI job builds it yet.
-5. **The `Symbolic` side of rewrite rules** (G4 in the specification) is open: rules act on the written form in `SymbolicExpression`, but not yet on `Symbolic`.
+1. **Questions the 2017 thread left open.** Does it work for matrices (determinant, nullspace)? Do built-in functions work over it? Should any of it go into FriCAS proper? A design change to core algebra goes to fricas-devel for discussion before any code; this document is a step towards that discussion.
+2. **More rungs and axiom groups.** The ladder stops at `field`. Whether trigonometric identities such as $`\sin^2 + \cos^2 = 1`$ should be an axiom group is an open design question.
+3. **Verification.** `lean/` holds a Lean 4 / Mathlib development of the design; `lean/README.md` lists what is proved. No CI job builds it yet.
+4. **The `Symbolic` side of rewrite rules** (G4 in the specification) is open: rules act on the written form in `SymbolicExpression`, but not yet on `Symbolic`.
 
 ## References
 
@@ -356,4 +353,4 @@ The full list is in [`references/bibliography.md`](../../references/bibliography
 - F. Baader and T. Nipkow, *Term Rewriting and All That* (Cambridge University Press, 1998).
 - R. W. Gosper, "Decision procedure for indefinite hypergeometric summation", *Proc. Natl. Acad. Sci. USA* 75 (1978): the summation algorithm behind `sum`.
 - fricas-devel: "Symbolic (unevaluated) Expressions", 2016-11-14 to 2017-02-25; "fricas: trigonometric simplification.", 2017-01-25 to 2017-02-21.
-- In this repository: `docs/spec/sexpr-spec.md` (specification), `docs/decisions/` (decisions 0001–0016), `ORIENTATION.md`, `GLOSSARY.md`, `docs/notes/2026-11-24-design-review.md`.
+- In this repository: `docs/spec/sexpr-spec.md` (specification), `docs/decisions/` (decisions 0001–0017), `ORIENTATION.md`, `GLOSSARY.md`, `docs/notes/2026-11-24-design-review.md`.
