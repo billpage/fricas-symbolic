@@ -6,12 +6,12 @@
 
 | Constructor | Abbreviation | File | Role |
 |---|---|---|---|
-| `SymbolicExpression(R, A)` | `SYMEXPR` | `src/algebra/symexpr.spad` | design (I), spec §4.3 |
+| `SymbolicExpression(R, A)` | `SYMEXPR` | `src/algebra/symexpr.spad` | spec §4.3 |
 | `SymbolicAxiomGroups` | `SYMGRP` | `symexpr.spad` | groups, presets, admissibility and spelling, spec §5.1–5.2 |
 | `SymbolicTermOrder` | `SYMORD` | `symexpr.spad` | the term order $`\prec`$, §4 |
 | `SymbolicNumeral(R)` | `SYMNUM` | `symexpr.spad` | numerals: arithmetic, rounding, forms and display, §3 |
 | `InputFormEvaluation(D)` | `INFEVAL` | `symexpr.spad` | evaluation of forms in a ring `D` |
-| `Symbolic(R, A)` | `SYMB` | `src/algebra/symbolic.spad` | design (II), spec §4.2 |
+| `Symbolic(R, A)` | `SYMB` | `src/algebra/symbolic.spad` | spec §4.2 |
 | `SymbolicEvaluation(R, A, D)` | `SYMEVAL` | `symbolic.spad` | the bridge `eval`, spec §4.2 |
 
 `symbolic.spad` needs `symexpr.spad` compiled first.
@@ -24,7 +24,7 @@ FriCAS makes partial operations total in two ways, and both keep the undefined r
 
 Both constructors build only defined terms. `SymbolicExpression` computes each term's value in `Expression R` before normalising, and `Symbolic` is represented by it. So both stop with "division by zero" on `0^(-1)`, `1/0` and `(x-x)^(-1)`, even under `quotients`, where `x-x` is an atom. Their elements are therefore normal forms of terms in $`T_{\mathrm{def}}`$, and $`=_A`$ (spec §3.3) is defined on exactly these.
 
-Substituting into a written form can make one of its nodes undefined while the value of the whole stays defined. Design (I) then substitutes into the value: property (Sub), spec §4.3.
+Substituting into a written form can make one of its nodes undefined while the value of the whole stays defined. `SymbolicExpression` then substitutes into the value: property (Sub), spec §4.3.
 
 ## 3. Numerals
 

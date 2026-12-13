@@ -33,7 +33,7 @@ Three options were considered:
 - **(b)** drop `FunctionSpace`, and run algorithms in `Expression` through explicit conversion, which loses `RewriteRule`, since that needs a `FunctionSpace`;
 - **(c)** both, one per constructor.
 
-Option (c) was chosen, because one equality cannot serve both groups of goals (spec §2). `SymbolicExpression` became an honest `FunctionSpace` by carrying the value beside the form.
+Option (c) was chosen, because one equality cannot serve both groups of goals (spec §2). The design review called the two sides *design (I)*, the pair domain, now `SymbolicExpression(R, A)`, and *design (II)*, terms modulo axioms, now `Symbolic(R, A)`; older records and notes use these labels. `SymbolicExpression` became an honest `FunctionSpace` by carrying the value beside the form.
 
 Two refinements came from the prototype. Each node answers only the question that matches its written shape (spec §4.3): without this, the prototype runs of 2026-11-25 showed the integrator taking wrong paths. And the conversion from `Expression` uses `Expression`'s own structural `convert(v)@InputForm`, without going through the interpreter.
 
@@ -57,14 +57,14 @@ The 2016–17 design implemented its axioms as rewrite procedures on binary tree
 
 | Axiom (2017) | (S) in $`E`$ | (T) | (CR) | Presentation (G1) | Verdict |
 |---|---|---|---|---|---|
-| Commutative | yes | **cannot be oriented**; needs a total AC-compatible order. The 2017 `smaller?` is neither proven total nor AC-compatible, which explains the non-termination in [27] | modulo AC only | reorders input | (II) option only, modulo AC |
-| Associative | yes | orients to flattening | joinable with C only modulo AC | regroups | (II) option; for (I), later made the optional group `associativity` (§4) |
-| Doubles, Squares (collect like terms) | yes | $`x+x\to2x`$ does not decrease size; needs RPO | **fails as implemented:** results depend on term order ($`2x+3x \mapsto 3x+2x`$, run `…-160222-axioms-forms-table`); needs AC matching | merges terms | (II) only, after completion modulo AC |
-| Cancels $`x-x\to0`$, Divides $`x/x\to1`$ | yes / only where $`x\ne0`$ | decreasing | joinable with Id, Num | hides what was written | (II) option; not in $`A_P`$ |
-| Inverse, right ($`x+(-y)\to x-y`$, …) | yes | decreasing | — | rewrites notation | (II) option |
+| Commutative | yes | **cannot be oriented**; needs a total AC-compatible order. The 2017 `smaller?` is neither proven total nor AC-compatible, which explains the non-termination in [27] | modulo AC only | reorders input | `Symbolic` only, modulo AC |
+| Associative | yes | orients to flattening | joinable with C only modulo AC | regroups | `Symbolic`; for `SymbolicExpression`, later made the optional group `associativity` (§4) |
+| Doubles, Squares (collect like terms) | yes | $`x+x\to2x`$ does not decrease size; needs RPO | **fails as implemented:** results depend on term order ($`2x+3x \mapsto 3x+2x`$, run `…-160222-axioms-forms-table`); needs AC matching | merges terms | `Symbolic` only, after completion modulo AC |
+| Cancels $`x-x\to0`$, Divides $`x/x\to1`$ | yes / only where $`x\ne0`$ | decreasing | joinable with Id, Num | hides what was written | `Symbolic`; not in $`A_P`$ |
+| Inverse, right ($`x+(-y)\to x-y`$, …) | yes | decreasing | — | rewrites notation | `Symbolic` |
 | Inverse, left ($`(-x)+y\to-(x-y)`$, …) | yes | **not decreasing**: size $`4\to4`$ | — | rewrites notation | drop or re-orient |
 | Distributive | yes | expansion terminates only with a suitable RPO | interacts with all of the above | destroys factored forms | on request only (`expand`) |
-| AntiCommutative (graded) | **no**: $`E`$ is commutative | — | — | — | (II) only, with a graded semantics and no conversion to $`E`$ |
+| AntiCommutative (graded) | **no**: $`E`$ is commutative | — | — | — | `Symbolic` only, with a graded semantics and no conversion to $`E`$ |
 
 **Rewriting modulo AC.** Commutativity cannot be oriented as a rule. Rewriting modulo a set $`B`$ of such axioms needs $`B`$-unification to check confluence (Peterson–Stickel; Jouannaud–Kirchner) and a $`B`$-compatible order for termination, such as AC-RPO (Rubio–Nieuwenhuis). A general AC rewriting engine with a completion check is a large project. The alternative, chosen in decision [0008](decisions/0008-ladder-of-normalisers.md), observes that the useful axiom sets are the axioms of known free algebras: free commutative semigroups, vector spaces, free abelian groups, polynomial rings and fields of fractions. Their canonical forms can be built directly. The proof obligation per rung is then (N1) and (N2), shown by the free-algebra normal form and testable exhaustively on small terms. No AC matching or completion is needed.
 
@@ -88,7 +88,7 @@ A finding of decision 0007 bears on what is still open: with syntactic equality,
 
 ## 6. Naming the axioms: groups, rules, presets and spelling
 
-**Groups in a list.** The 2017 `Symbolic(R, A)` named its axioms by domains combined with `join`. Most single-axiom domains (Cancels, Doubles, Squares, …) are parts of a rung, not admissible alone, and domain parameters are also hit by the FriCAS 1.4.0 `)lib` signature-ordering bug. Design (II) was therefore rebuilt, first as `SymbolicTerm(R, A)`, with a `List Symbol` of group names and one vocabulary shared with design (I). Requirements are listed, not implied, so a list shows everything that applies. When `ring` was implemented, `ring` with `quotients` turned out to need `field` as well, or $`(y+1)^{-1}(y+1)`$ would distribute instead of becoming $`1`$. Decision [0009](decisions/0009-symbolic-term-groups.md).
+**Groups in a list.** The 2017 `Symbolic(R, A)` named its axioms by domains combined with `join`. Most single-axiom domains (Cancels, Doubles, Squares, …) are parts of a rung, not admissible alone, and domain parameters are also hit by the FriCAS 1.4.0 `)lib` signature-ordering bug. The domain of terms modulo axioms was therefore rebuilt, first as `SymbolicTerm(R, A)`, with a `List Symbol` of group names and one vocabulary shared with the pair domain. Requirements are listed, not implied, so a list shows everything that applies. When `ring` was implemented, `ring` with `quotients` turned out to need `field` as well, or $`(y+1)^{-1}(y+1)`$ would distribute instead of becoming $`1`$. Decision [0009](decisions/0009-symbolic-term-groups.md).
 
 **The rules of every group are listed in the spec**, so that the spec, the Spad code and the Lean development (`Ladder`) list the same rules. A FriCAS probe confirmed that the code already applied exactly these rules. Decision [0013](decisions/0013-group-rules.md).
 
@@ -179,7 +179,7 @@ The options were to keep the written substitution and document the error; to sub
   - A rule built over `Expression Integer` and applied to a `Symbolic` term seems to work, but the interpreter first converts the term to `Expression Integer`: `sin(b)^2+cos(b)^2` gives `1` of type `Expression Integer`, and the written form is lost.
   - The way that keeps the form crosses the bridge: `eval` into `SymbolicExpression(R, A)`, apply the rule there, and read back with `convert(form r)@Symbolic(R, A)`. This turns `2+(cos(x)*sin(y)-cos(y)*sin(x))` into `2+sin(y-x)` in `Symbolic(Integer, [basic])`.
 
-  A matcher for `Symbolic` itself would have to match modulo $`A`$: with `commutativity`, a pattern must match a sum whatever the order of its operands (AC matching, decision 0008). With syntactic equality, termination of a rule set is also the user's problem: the trigonometric rule set did not terminate on the 2017 `Symbolic` (decision 0007). Whether such a matcher is wanted at all for design (II) is open ([plan](plans/symbolic-ladder.md) §4).
+  A matcher for `Symbolic` itself would have to match modulo $`A`$: with `commutativity`, a pattern must match a sum whatever the order of its operands (AC matching, decision 0008). With syntactic equality, termination of a rule set is also the user's problem: the trigonometric rule set did not terminate on the 2017 `Symbolic` (decision 0007). Whether such a matcher is wanted at all for `Symbolic` is open ([plan](plans/symbolic-ladder.md) §4).
 - **Groups beyond `field`**, such as trigonometric identities.
 - **`evalIfCan(t, φ) : Union(D, "failed")`**, returning `"failed"` where `eval` would divide by zero in $`D`$ (a defined term such as $`1/x`$ is undefined after $`x \mapsto 0`$); and a `Union`-valued read-back for a form with a division by zero, where `convert` signals an error. Noted, not implemented (decision 0014).
 - **`eval` into a target whose axioms hold only on a subset**, such as `Float` for `field`, with the partiality left to the target (decision 0011).

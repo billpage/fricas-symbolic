@@ -13,8 +13,8 @@ Terms as used in this repository, with where each is defined. Section numbers re
 | **sound** (S) | Every instance of every axiom holds in `Expression` where defined. | §3.3 |
 | **normal form** $`\mathrm{nf}_A`$ | The result of rewriting with $`A`$ oriented left to right until no rule applies. | §3.4 |
 | **terminating** (T), **confluent** (CR) | Rewriting always stops; and the normal form does not depend on the order of rewriting. | §3.4 |
-| **design (I)**, **presentation** | `SymbolicExpression(R, A)`: pairs (form, value); equality is semantic. Named `GeneralSymbolicExpression` until 2026-12-11. | §4.3 |
-| **design (II)** | `Symbolic(R, A)`: terms modulo $`A`$; equality is $`=_A`$. Named `SymbolicTerm` from 2026-11-26 to 2026-12-11. The 2017 implementation of the same name was retired on 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)). | §4.2 |
+| **presentation**; **design (I)** in older records | `SymbolicExpression(R, A)`: pairs (form, value); equality is semantic. Named `GeneralSymbolicExpression` until 2026-12-11. | §4.3 |
+| **design (II)** in older records | `Symbolic(R, A)`: terms modulo $`A`$; equality is $`=_A`$. Named `SymbolicTerm` from 2026-11-26 to 2026-12-11. The 2017 implementation of the same name was retired on 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)). | §4.2 |
 | **preset** | A name in an axiom list standing for several groups: `basic` ($`A_P`$), `polynomial`, `rational`. | §5.2 |
 | **canonical spelling** | The one accepted way to write an axiom list: maximal presets first, then the other groups in vocabulary order. | §5.2 |
 | **redundant group** | A group whose rules the others already imply (`annihilation` with `linear`; `involutions` with `linear` and `quotients`); accepted with a warning. | §5.2 |
@@ -23,8 +23,8 @@ Terms as used in this repository, with where each is defined. Section numbers re
 | **rung**, **ladder** | An admissible axiom set for one operator (P0–P4 for $`+`$, M0–M5 for $`\cdot`$), with its canonical form; the rungs and linking axioms form a lattice. | §5.5 |
 | **atom** | A normal form whose head is not the operator under consideration: an operand that a rung treats as indivisible. | §5.5 |
 | **term order** $`\prec`$ | The structural strict total order used to sort atoms. | §5.6, R§4 |
-| **invariant (Val)** | In design (I), the stored value equals the evaluation of the stored form. `check(x)` tests it. | §4.3 |
-| **structural / semantic primitives** | In design (I), `isPlus`, `isTimes`, `isPower` and operator kernels read the form; `=`, `zero?`, `numer`, `denom`, `kernels` read the value. | §4.3 |
+| **invariant (Val)** | In `SymbolicExpression`, the stored value equals the evaluation of the stored form. `check(x)` tests it. | §4.3 |
+| **structural / semantic primitives** | In `SymbolicExpression`, `isPlus`, `isTimes`, `isPower` and operator kernels read the form; `=`, `zero?`, `numer`, `denom`, `kernels` read the value. | §4.3 |
 | **root-collapsing rule** | A rule whose right side is a variable of its left side, a numeral or $`-x`$; normalising a new node then never restructures its children. | R§5 |
 | $`A_P`$, **presentation axioms** | Identities (Id), annihilation (Ann), involutions (Inv), numerals (Num). | §5.3 |
 | **numeral** | A constant of $`\mathrm{Frac}(R)`$ written as a single leaf. | §3.1, R§3 |

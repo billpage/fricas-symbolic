@@ -8,8 +8,8 @@
 
 ## 1. Summary
 
-1. **`Symbolic(R, A)`**, design (II), is the term algebra modulo $`A`$ (§4.2). Its equality is $`=_A`$, for an admissible $`A`$ on the ladder of §5, decided by a normaliser with (N1) and (N2) and the term order of §5.6. It claims only the categories $`A`$ proves, offers conversion to `Expression` only when $`A`$ is sound for `Expression`, and applies no rewriting outside $`A`$.
-2. **`SymbolicExpression(R, A)`**, design (I), is a presentation of `Expression(R)` (§4.3). Its equality is equality of values, $`\equiv`$. It requires $`A`$ sound and terminating, and keeps the invariant (Val): the stored value is the value of the stored form. Semantic primitives go through the value; structural primitives read the form, by class.
+1. **`Symbolic(R, A)`** is the term algebra modulo $`A`$ (§4.2). Its equality is $`=_A`$, for an admissible $`A`$ on the ladder of §5, decided by a normaliser with (N1) and (N2) and the term order of §5.6. It claims only the categories $`A`$ proves, offers conversion to `Expression` only when $`A`$ is sound for `Expression`, and applies no rewriting outside $`A`$.
+2. **`SymbolicExpression(R, A)`** is a presentation of `Expression(R)` (§4.3). Its equality is equality of values, $`\equiv`$. It requires $`A`$ sound and terminating, and keeps the invariant (Val): the stored value is the value of the stored form. Semantic primitives go through the value; structural primitives read the form, by class.
 3. **Axiom lists** name groups and presets (§5.1, §5.2), in their canonical spelling. `SymbolicExpression(R, [basic])` has $`A_P = \mathrm{Id}\cup\mathrm{Ann}\cup\mathrm{Inv}\cup\mathrm{Num}`$, which is sound, terminating and confluent (Theorem 3, §5.3). There is no one-argument form.
 4. **Display** is decided in `coerce: % -> OutputForm`, from the form. It satisfies (Disp): the one-line display reads back as the stored form (§6).
 
@@ -98,7 +98,7 @@ Together, $`s =_A t \iff N_A(s) = N_A(t)`$, and $`N_A`$ is idempotent: $`N_A(N_A
 
 A normaliser need not come from a rewrite system. For the axiom sets of §5 it builds the canonical element of a known free algebra directly. (N2) then holds because canonical forms of a free algebra are unique, and no termination order or critical-pair check is involved.
 
-### 4.2 Design (II): `Symbolic(R, A)`, the term algebra modulo $`A`$
+### 4.2 `Symbolic(R, A)`: the term algebra modulo $`A`$
 
 - **Carrier:** $`T/{=_A}`$, represented by normal forms $`N_A(t)`$.
 - **Equality:** $`=_A`$, decided by comparing normal forms. This requires a normaliser with (N1) and (N2).
@@ -108,7 +108,7 @@ A normaliser need not come from a rewrite system. For the axiom sets of §5 it b
 - **Read-back:** `convert : InputForm -> Symbolic(R, A)`. It is the quotient map when it adds axioms.
 - **Conversion to `Expression`** is $`\mathrm{eval}`$ into $`D = E`$, and needs $`A`$ sound for $`E`$. $`A`$ may describe a different algebra, such as a graded-commutative one; then no conversion to $`E`$ is offered, and $`\mathrm{eval}`$ goes to a $`D`$ that satisfies $`A`$.
 
-### 4.3 Design (I): `SymbolicExpression(R, A)`, a presentation of `Expression`
+### 4.3 `SymbolicExpression(R, A)`: a presentation of `Expression`
 
 **Carrier:**
 
@@ -130,7 +130,7 @@ where $`\mathrm{NF}_A`$ is the set of normal forms. The **form** $`t`$ is what i
 
 **Proposition 2.** If $`A`$ is sound (S) and $`\mathcal R_A`$ terminates (T), then every operation preserves (Val), and the map $`\mathrm{val}: P_A \to E`$ is a $`\Sigma`$-homomorphism. With equality $`\equiv`$, $`P_A`$ is isomorphic to its image in $`E`$. Hence $`P_A`$ satisfies every equational law that $`E`$ satisfies, and may claim every category $`E`$ has (`Field`, `FunctionSpace`, …). ([Proof](proofs.md#a4-proposition-2).)
 
-So **design (I) needs only (S) and (T), not (CR)**. Equality comes from the value, so different normal forms of one term would merely be different presentations of one element. Confluence is still wanted, for G7 (a deterministic display), but correctness does not depend on it.
+So **`SymbolicExpression` needs only (S) and (T), not (CR)**. Equality comes from the value, so different normal forms of one term would merely be different presentations of one element. Confluence is still wanted, for G7 (a deterministic display), but correctness does not depend on it.
 
 **Primitives:**
 
@@ -155,7 +155,7 @@ where $`t\sigma`$ replaces each $`x_i`$ by $`t_i`$ and is rebuilt node by node t
 
 Both constructors use the same normalisers, and differ only in their equality:
 
-| | `Symbolic(R, A)`, design (II) | `SymbolicExpression(R, A)`, design (I) |
+| | `Symbolic(R, A)` | `SymbolicExpression(R, A)` |
 |---|---|---|
 | Carrier | $`N_A(T)`$ | pairs $`(N_A(t), [\![t]\!])`$ |
 | Operation $`\omega`$ | $`N_A(\omega(t_1, \ldots, t_n))`$ | form $`N_A(\omega(t_1, \ldots, t_n))`$, value $`\omega_E(v_1, \ldots, v_n)`$ |
@@ -330,7 +330,7 @@ where $`\mathrm{display}_{1D}`$ is the text the interpreter prints and $`\mathrm
 | $`\mathcal R_A`$, $`\mathrm{nf}_A(t)`$ | the rewrite system of oriented axioms; a normal form under it | §3.4 |
 | (T), (CR) | termination, confluence | §3.4 |
 | $`N_A`$; (N1), (N2), (N3) | a normaliser; correct, canonical, value-preserving | §4.1 |
-| $`P_A`$, $`\mathrm{val}`$; (Val), (Sub) | the carrier of design (I); its value map; the invariant; substitution | §4.3 |
+| $`P_A`$, $`\mathrm{val}`$; (Val), (Sub) | the carrier of `SymbolicExpression`; its value map; the invariant; substitution | §4.3 |
 | $`A_P`$ | the presentation axioms, preset `basic` | §5.3 |
 | P0–P4, M0–M5 | the rungs for $`+`$ and $`\cdot`$ | §5.5 |
 | $`\prec`$ | the term order | §5.6 |
@@ -354,7 +354,9 @@ where $`\mathrm{display}_{1D}`$ is the text the interpreter prints and $`\mathrm
 | §6, (Disp) | [0004](../decisions/0004-display-shows-structure.md) |
 | Realisation §3, float numerals | [0010](../decisions/0010-float-numerals.md) |
 
-**Old section numbers.** Decision records, notes, plans and comments in `lean/` written before 2026-12-13 cite the sections of the specification as it was at the tag v0.1.0. They map as follows:
+**Old labels.** Decision records, notes and plans written before 2026-12-13 call `SymbolicExpression(R, A)` *design (I)* and `Symbolic(R, A)` *design (II)*: the labels of the two options compared in the design review of 2026-11-25, both of which became constructors.
+
+**Old section numbers.** The same documents, and comments in `lean/`, cite the sections of the specification as it was at the tag v0.1.0. They map as follows:
 
 | Old | New |
 |---|---|

@@ -10,8 +10,8 @@ Released for review and use, December 2026. The design is fixed by a mathematica
 
 | Constructor | File | What it is | State |
 |---|---|---|---|
-| `SymbolicExpression(R, A)` | `src/algebra/symexpr.spad` | A presentation of `Expression R`: every element carries its written form and its value. Spec §4.3, design (I). `R` may be `Float` or `DoubleFloat`, with decimal float numerals (decision 0010). The usual choice is `A = [basic]`, the presentation axioms $`A_P`$ (decisions 0002, 0016). | All axiom groups and presets; library algorithms (integration, summation, limits) give the answers of `Expression R` |
-| `Symbolic(R, A)` | `src/algebra/symbolic.spad` | Design (II): terms modulo the axiom groups $`A`$, equality by identity of normal forms (decisions 0008, 0009) | All groups, from `basic` to `polynomial` and `rational` (plan steps 2–5); `eval` into any ring satisfying $`A`$ by `SymbolicEvaluation`, and read-back from forms (decision 0011) |
+| `SymbolicExpression(R, A)` | `src/algebra/symexpr.spad` | A presentation of `Expression R`: every element carries its written form and its value. Spec §4.3. `R` may be `Float` or `DoubleFloat`, with decimal float numerals (decision 0010). The usual choice is `A = [basic]`, the presentation axioms $`A_P`$ (decisions 0002, 0016). | All axiom groups and presets; library algorithms (integration, summation, limits) give the answers of `Expression R` |
+| `Symbolic(R, A)` | `src/algebra/symbolic.spad` | Terms modulo the axiom groups $`A`$, equality by identity of normal forms (decisions 0008, 0009) | All groups, from `basic` to `polynomial` and `rational` (plan steps 2–5); `eval` into any ring satisfying $`A`$ by `SymbolicEvaluation`, and read-back from forms (decision 0011) |
 
 $`A`$ is a list of axiom groups and presets (`basic`, `polynomial`, `rational`), written in one canonical spelling (spec §5.2, decision 0016).
 
@@ -67,7 +67,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). In short: questions and ideas go to Is
 
 ## History
 
-The work began on fricas-devel in the thread "Symbolic (unevaluated) Expressions" (November 2016 to February 2017), with contributions from Kurt Pagani, Qian Yun, Ralf Hemmecke and Waldek Hebisch. Its git history, from the first commit of 14 November 2016, was carried over from the `symbolic-expressions` branch of [billpage/fricas-dev](https://github.com/billpage/fricas-dev) together with the 2026 port. Kurt Pagani's 2017 test suite, `sexpr2.input`, was updated for FriCAS 1.4.0 and, when the 2017 `Symbolic(R, A)` was retired on 2026-11-26, its normal-form tests were ported to `src/input/symbolic.input` ([note](docs/notes/2026-11-26-retiring-symbolic.md)). The name `Symbolic` now belongs to design (II), the successor of the 2017 domain (decision 0016).
+The work began on fricas-devel in the thread "Symbolic (unevaluated) Expressions" (November 2016 to February 2017), with contributions from Kurt Pagani, Qian Yun, Ralf Hemmecke and Waldek Hebisch. Its git history, from the first commit of 14 November 2016, was carried over from the `symbolic-expressions` branch of [billpage/fricas-dev](https://github.com/billpage/fricas-dev) together with the 2026 port. Kurt Pagani's 2017 test suite, `sexpr2.input`, was updated for FriCAS 1.4.0 and, when the 2017 `Symbolic(R, A)` was retired on 2026-11-26, its normal-form tests were ported to `src/input/symbolic.input` ([note](docs/notes/2026-11-26-retiring-symbolic.md)). The name `Symbolic` now belongs to the domain of terms modulo axioms, the successor of the 2017 domain (decision 0016).
 
 ## Licence
 
