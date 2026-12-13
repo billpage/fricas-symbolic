@@ -1,5 +1,5 @@
--- Tests for Symbolic(R, A) (src/algebra/symbolic.spad): design (II) of
--- the specification docs/spec/sexpr-spec.md, sections 3.2 and 3.4, with
+-- Tests for Symbolic(R, A) (src/algebra/symbolic.spad): sections 4.2 and 5
+-- of the specification docs/spec/sexpr-spec.md, with
 -- axiom groups named in a list (decision 0009).  Equality is equality
 -- modulo A: identity of normal forms.
 --
@@ -15,7 +15,7 @@
 
 testsuite "Symbolic"
 
-testcase "no groups: P0/M0, nothing is rewritten (spec 3.4, G3)"
+testcase "no groups: P0/M0, nothing is rewritten (spec 4.2, G3)"
 (x, y) : Symbolic(Integer, [])
 x := 'x; y := 'y
 testTrue("not (x+0 = x)@Boolean")
@@ -46,7 +46,7 @@ testTrue("not ((x+1)^2 - (x^2+2*x+1) = 0)@Boolean")
 testTrue("zero?((((x+1)^2 - (x^2+2*x+1))::Symbolic(Integer, [basic]))::Expression(Integer))")
 xftestTrue("(x+y = y+x)@Boolean")
 
-testcase "A_P with associativity (spec 4.1.1)"
+testcase "A_P with associativity (spec 5.4)"
 (w, x, y) : Symbolic(Integer, [basic, associativity])
 w := 'w; x := 'x; y := 'y
 testTrue("(x+(y+w) = (x+y)+w)@Boolean")
@@ -56,7 +56,7 @@ testTrue("(x+(1+2) = x+3)@Boolean")
 testTrue("not ((1+x)+2 = x+3)@Boolean")
 testTrue("not (x+y = y+x)@Boolean")
 
-testcase "conversion to Expression keeps the value (spec 3.4, N3)"
+testcase "conversion to Expression keeps the value (spec 4.1, N3)"
 (x, y) : Symbolic(Integer, [basic, associativity])
 x := 'x; y := 'y
 testTrue("(((x+y)+0)::Expression(Integer) = (y+x)::Expression(Integer))@Boolean")
@@ -75,7 +75,7 @@ x := 'x; y := 'y
 rt(t : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == (parse(concat(lines(formatExpression(precondition(t::OutputForm)$OutputFormTools)$Format1D)))$InputForm = form t)@Boolean
 testTrue("rt(y-2*x+1) and rt(3-x) and rt(-x-1) and rt(x/(2*y)) and rt(x/(y*x^2)) and rt(2*x*y+3*y*x) and rt((1/2)*x+y) and rt(x^(-1)) and rt(-(x/y)) and rt(sin(x-y)^(-2)*(x+1)) and rt(x-(1/3)*y^2)")
 
-testcase "ring: polynomials over the atoms (spec 3.4, rung Ring)"
+testcase "ring: polynomials over the atoms (spec 5.5, rung Ring)"
 (x, y) : Symbolic(Integer, [polynomial])
 x := 'x; y := 'y
 testTrue("(x*(x+1) = x^2+x)@Boolean")
@@ -110,7 +110,7 @@ testTrue("(ntr = 200)@Boolean")
 testTrue("(nvar = 800)@Boolean")
 testTrue("(nbad = 0)@Boolean")
 
-testcase "field: reduced fractions over the atoms (spec 3.4, rung Field)"
+testcase "field: reduced fractions over the atoms (spec 5.5, rung Field)"
 (x, y) : Symbolic(Integer, [rational])
 x := 'x; y := 'y
 testTrue("((x^2-1)/(x-1) = x+1)@Boolean")
@@ -198,7 +198,7 @@ testTrue("(unparse(form(x+(x+y))) = _"2*x+y_")@Boolean")
 testTrue("(unparse(form((y+x)+x)) = _"2*x+y_")@Boolean")
 xftestTrue("(unparse(form(2*x+3*x)) = _"3*x+2*x_")@Boolean")
 
-testcase "ported from sexpr2: G3, no groups keep the written form (spec 4.2)"
+testcase "ported from sexpr2: G3, no groups keep the written form (decision 0007)"
 (x, y) : Symbolic(Integer, [])
 x := 'x; y := 'y
 p2 : PositiveInteger := 2
@@ -269,7 +269,7 @@ for trial in 1..100 repeat
 testTrue("(ntr > 50)@Boolean")
 testTrue("(nbad = 0)@Boolean")
 
-testcase "term order on numerals: exact, then float, by value (spec 3.5, decision 0010)"
+testcase "term order on numerals: exact, then float, by value (realisation 4, decision 0010)"
 lt(a : String, b : String) : Boolean == smaller?(parse(a)$InputForm, parse(b)$InputForm)$SymbolicTermOrder
 testTrue("lt(_"2_", _"1.5_")")
 testTrue("lt(_"-1/2_", _"2_")")
@@ -283,7 +283,7 @@ testTrue("smaller?(convert(-3)@InputForm, parse(_"-3_")$InputForm)$SymbolicTermO
 testTrue("not smaller?(parse(_"-3_")$InputForm, convert(-3)@InputForm)$SymbolicTermOrder")
 xftestTrue("lt(_"1.5_", _"2_")")
 
-testcase "bridge: eval is the homomorphism extending phi (decision 0011, spec 3.2)"
+testcase "bridge: eval is the homomorphism extending phi (decision 0011, spec 4.2)"
 (x, y) : Symbolic(Integer, [rational])
 x := 'x; y := 'y
 toE(t : Symbolic(Integer, [rational])) : Expression(Integer) == eval(t, (s : Symbol) : Expression(Integer) +-> s::Expression(Integer))$SymbolicEvaluation(Integer, [rational], Expression(Integer))
@@ -357,7 +357,7 @@ testTrue("(unparse(form(-z)) = _"0_")@Boolean")
 w : Symbolic(Integer, []) := 0
 testTrue("not (w - w = -w)@Boolean")
 
-testcase "admissibility (spec 3.4, decision 0009)"
+testcase "admissibility (spec 5.1, decision 0009)"
 -- unknown group; ring with quotients but without field; both constructors
 testLibraryError("('x)::Symbolic(Integer, [identity])")
 testLibraryError("('x)::Symbolic(Integer, [polynomial, quotients])")
@@ -374,7 +374,7 @@ testLibraryError("checkGroups(_"test_", [field, ring, quotients, powers, linear,
 testTrue("(unparse(form(('x)::Symbolic(Integer, [basic, associativity]))) = _"x_")@Boolean")
 testTrue("(unparse(form(('x)::SymbolicExpression(Integer, [basic]))) = _"x_")@Boolean")
 
-testcase "commutativity alone: P1/M1, operands of each node sorted (spec 3.4)"
+testcase "commutativity alone: P1/M1, operands of each node sorted (spec 5.5)"
 (x, y, z) : Symbolic(Integer, [commutativity])
 x := 'x; y := 'y; z := 'z
 testTrue("(x+y = y+x)@Boolean")
@@ -400,7 +400,7 @@ for a in lc repeat
 testTrue("(ncomb = 64)@Boolean")
 testTrue("(nsw = 0)@Boolean")
 
-testcase "commutativity with associativity: P3/M3, all orders and groupings agree (spec 3.4)"
+testcase "commutativity with associativity: P3/M3, all orders and groupings agree (spec 5.5)"
 pl(u : Symbolic(Integer, [associativity, commutativity]), v : Symbolic(Integer, [associativity, commutativity])) : Symbolic(Integer, [associativity, commutativity]) == u + v
 ml(u : Symbolic(Integer, [associativity, commutativity]), v : Symbolic(Integer, [associativity, commutativity])) : Symbolic(Integer, [associativity, commutativity]) == u * v
 brs(op : (Symbolic(Integer, [associativity, commutativity]), Symbolic(Integer, [associativity, commutativity])) -> Symbolic(Integer, [associativity, commutativity]), a : Symbolic(Integer, [associativity, commutativity]), b : Symbolic(Integer, [associativity, commutativity]), c : Symbolic(Integer, [associativity, commutativity]), d : Symbolic(Integer, [associativity, commutativity])) : List Symbolic(Integer, [associativity, commutativity]) == [op(op(op(a,b),c),d), op(op(a,op(b,c)),d), op(op(a,b),op(c,d)), op(a,op(op(b,c),d)), op(a,op(b,op(c,d)))]
@@ -461,7 +461,7 @@ testTrue("not (x+x = x)@Boolean")
 testTrue("not (x*x = x^2)@Boolean")
 testTrue("(unparse(form(y+(2+x))) = _"2+x+y_")@Boolean")
 
-testcase "linear: P4, linear combinations (spec 3.4)"
+testcase "linear: P4, linear combinations (spec 5.5)"
 (x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear])
 x := 'x; y := 'y
 testTrue("(x+x = 2*x)@Boolean")
@@ -502,7 +502,7 @@ testTrue("(ntr = 150)@Boolean")
 testTrue("(nbad = 0)@Boolean")
 testTrue("(ndiff = 0)@Boolean")
 
-testcase "powers and quotients: M4, M5, power products (spec 3.4)"
+testcase "powers and quotients: M4, M5, power products (spec 5.5)"
 (x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers, quotients])
 x := 'x; y := 'y
 testTrue("(x*x = x^2)@Boolean")
@@ -754,7 +754,7 @@ testTrue("(cnt(pr23) = 0)@Boolean")
 fs(a : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), b : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients]), n : Symbolic(Integer, [identities, numerals, associativity, commutativity, linear, powers, quotients])) : Boolean == ((a*b) = (a+b))@Boolean
 xftestTrue("(cnt(fs) = 0)@Boolean")
 
-testcase "powers without annihilation: a zero coefficient is kept (spec 3.4, M4 and M5; decision 0016)"
+testcase "powers without annihilation: a zero coefficient is kept (spec 5.2, M4 and M5; decision 0016)"
 (x, y) : Symbolic(Integer, [identities, numerals, associativity, commutativity, powers])
 x := 'x; y := 'y
 testTrue("not (0*x = 0)@Boolean")
@@ -778,7 +778,7 @@ xftestTrue("(0*p = 0)@Boolean")
 s := 's; t := 't
 testTrue("(0*s*t = 0)@Boolean")
 
-testcase "presets and canonical spelling (spec 3.4, decision 0016)"
+testcase "presets and canonical spelling (spec 5.2, decision 0016)"
 testEquals("expand([basic])$SymbolicAxiomGroups", "['identities, 'annihilation, 'involutions, 'numerals]")
 testEquals("expand([polynomial])$SymbolicAxiomGroups", "['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'ring]")
 testEquals("expand([rational])$SymbolicAxiomGroups", "['identities, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]")

@@ -8,7 +8,7 @@ SYMEXPRRING ==> Join(ComparableRepresentation, GcdDomain, CharacteristicZero,
 ++ Date Created: 26 November 2026
 ++ Description:
 ++ The structural term order of the fricas-symbolic specification
-++ (section 3.5): a strict total order on terms, that is on InputForm
+++ (section 5.6; defined in the realisation, section 4): a strict total order on terms, that is on InputForm
 ++ trees, used to sort the operands of commutative
 ++ operators in canonical forms.  Exact numerals (integers, quotients of
 ++ integers and their negations) come first, ordered by value with ties
@@ -104,15 +104,15 @@ SymbolicTermOrder() : with
 ++ Date Created: 26 November 2026
 ++ Date Last Updated: 11 December 2026
 ++ Description:
-++ The axiom groups of fricas-symbolic (spec section 3.4, decisions 0009
-++ and 0016): their names, the groups each requires, the presets basic,
+++ The axiom groups of fricas-symbolic (spec sections 5.1 and 5.2, decisions
+++ 0009 and 0016): their names, the groups each requires, the presets basic,
 ++ polynomial and rational, the canonical spelling of a list of groups,
 ++ redundant groups, and the check that SymbolicExpression and Symbolic
 ++ run when instantiated.
 SymbolicAxiomGroups() : with
     groups : () -> List Symbol
       ++ groups() lists all known axiom groups, in the order of the
-      ++ vocabulary (spec 3.4).
+      ++ vocabulary (spec 5.1).
     presets : () -> List Symbol
       ++ presets() lists the preset names: basic, polynomial, rational.
     presetGroups : Symbol -> List Symbol
@@ -207,7 +207,7 @@ SymbolicAxiomGroups() : with
 ++ Author: Bill Page, Claude
 ++ Date Created: 26 November 2026
 ++ Description:
-++ The numerals of fricas-symbolic (spec section 3.4, decision 0010).  If R
+++ The numerals of fricas-symbolic (realisation section 3, decision 0010).  If R
 ++ is a floating-point domain, every numeral is a float numeral: a decimal
 ++ fraction with at most digits() significant digits of R.  Otherwise the
 ++ numerals are the rational numbers.  Arithmetic is exact; in a
@@ -357,10 +357,10 @@ SymbolicNumeral(R : SYMEXPRRING) : Exports == Implementation where
 ++ Author: Bill Page, Claude
 ++ Date Created: 25 November 2026
 ++ Description:
-++ Design (I) in the specification of fricas-symbolic: SymbolicExpression(R, A) is a presentation of
+++ Section 4.3 of the specification of fricas-symbolic: SymbolicExpression(R, A) is a presentation of
 ++ Expression R.  A lists the axiom groups applied when a node is built
-++ (spec section 3.4), or presets of them: SymbolicExpression(R, [basic])
-++ applies the presentation axioms of spec section 4.1 (identities,
+++ (spec section 5.1), or presets of them: SymbolicExpression(R, [basic])
+++ applies the presentation axioms of spec section 5.3 (identities,
 ++ annihilation, involutions, numerals).
 ++ From Option (c) of the sexpr design review: a FunctionSpace
 ++ whose elements carry their written form together with their value in
@@ -415,7 +415,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
       ++ value of x.
 
   Implementation ==> add
-    -- admissibility and spelling of A (spec 3.4, decisions 0009, 0016), at
+    -- admissibility and spelling of A (spec 5.1, 5.2, decisions 0009, 0016), at
     -- instantiation; AX is the set of groups, presets expanded
     IMPL ==> ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
     AX : List Symbol := checkGroups("SymbolicExpression", A, IMPL)$SymbolicAxiomGroups
@@ -520,7 +520,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
         empty? args => lift kernel(op, empty()$List(E))$E
         opnode(op, args, kernel(op, [value a for a in args])$E)
 
-    -- Presentation axioms (spec section 4.1), applied at the root of a new
+    -- Presentation axioms (spec section 5.3), applied at the root of a new
     -- node.  Every rule returns an operand, a numeral or -x, so the stored
     -- operands of a node are never restructured.
     ID  ==> member?('identities, AX)
@@ -541,7 +541,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
     -- a numeral of value n (numerals are compared as reals)
     lit?(x : %, n : Integer) : Boolean ==
         numeral? x and rational(numVal x) = n::RN
-    -- Commutativity (spec 3.4, rungs P1/M1 and, with associativity, P3/M3)
+    -- Commutativity (spec 5.5, rungs P1/M1 and, with associativity, P3/M3)
     before?(a : %, b : %) : Boolean == smaller?(form a, form b)$SymbolicTermOrder
     chain(s : SY, t : %) : List % ==
         hd t = s => concat(chain(s, first kids t), [second kids t])
@@ -570,7 +570,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
             else r := arith('_*, [r, t], value r * value t)
         r
 
-    -- Linear combinations and power products (spec 3.4, rungs P4, M4, M5).
+    -- Linear combinations and power products (spec 5.5, rungs P4, M4, M5).
     -- A product is a numeral times factors b^e with distinct bases b
     -- (e >= 1 under powers, e ~= 0 under quotients); a sum is a numeral
     -- constant plus terms c*m with distinct monomials m.  Both are taken
@@ -759,7 +759,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
         cm := coefMono r
         negative?(cm.c) => linBuild(0, [cm])
         r
-    -- Polynomials and reduced fractions over the atoms (spec 3.4, rungs
+    -- Polynomials and reduced fractions over the atoms (spec 5.5, rungs
     -- Ring and Field).  The atoms of both operands get fresh symbols; the
     -- operation is done in Fraction Polynomial RN, whose gcd reduces the
     -- fraction; the result is rebuilt with linBuild and prodBuild, scaled
@@ -861,7 +861,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
         ID and lit?(x, 0) => y
         ID and lit?(y, 0) => x
         COMM and ASSOC => acNormal('_+, concat(chain('_+, x), chain('_+, y)))
-        -- Assoc (spec 4.1.1): (A) x+(y1+y2) -> (x+y1)+y2, and its completion
+        -- Assoc (spec 5.4): (A) x+(y1+y2) -> (x+y1)+y2, and its completion
         -- with Num, (AN) (x1+n)+m -> x1+(n+m), through + itself, so the new
         -- inner node is normalised too
         ASSOC and hd y = '_+ => (x + first kids y) + second kids y
@@ -1066,7 +1066,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
         s = 'permutation => permutation(a, second l)
         elt(first(rp(x).opr), l)
 
-    -- Substitution, spec 3.3 (Sub), decision 0017: eval is a function of
+    -- Substitution, spec 4.3 (Sub), decision 0017: eval is a function of
     -- the element.  substT rebuilds the written tree through the
     -- operations, and returns "failed" if a node of it is undefined (a zero
     -- divisor, or zero to a negative power), although the value of the
@@ -1162,7 +1162,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
     integral(x : %, s : SY) : % == lift integral(value x, s)
     integral(x : %, s : SegmentBinding %) : % == lift integral(value x, sbv s)
 
-    -- display (spec section 5.4): built from the written tree; leaves and
+    -- display (spec section 6, realisation 6): built from the written tree; leaves and
     -- results of library algorithms show Expression's own output
     -- Explicit parentheses, so that the displayed text reads back as the
     -- stored form (spec property Disp): the 1-D formatter of FriCAS 1.4.0
@@ -1284,7 +1284,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
 ++ Description:
 ++ Evaluation of the forms of terms (InputForm trees as built by
 ++ SymbolicExpression and Symbolic) in a ring D, by structural
-++ recursion (spec section 2.2, decision 0011): symbols by a given map, the
+++ recursion (spec section 4.2, decision 0011): symbols by a given map, the
 ++ arithmetic by D's own, numerals through Fraction Integer, and other
 ++ operators by a given map, or by default by D's elementary functions or,
 ++ if D is an ExpressionSpace, by applying the operator of that name.
