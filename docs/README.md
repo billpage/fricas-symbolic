@@ -8,6 +8,7 @@
 | [`plans/`](plans/) | Plans for larger pieces of work; each doubles as the hand-off for the conversation or contributor who takes it on. | No. |
 | [`notes/`](notes/) | Analyses, design reviews, history. Dated in the file name. | No. Where a note and the spec differ, the spec wins. |
 | [`tutorial/`](tutorial/) | A tutorial with interpreter transcripts: where the work came from, how the design differs and why, nine use cases, known issues. The transcripts come from `tutorial.input`. | No. |
+| [`runs/`](runs/README.md) | The FriCAS scripts behind results quoted outside the tutorial (ORIENTATION, the rationale), with their recorded transcripts. | No. |
 | [`INDEX.md`](INDEX.md) | Every label in the spec (goals G1–G8, conditions, axioms, results) with its section, its standing and the tests that check it; how the whole is verified. | Bookkeeping. |
 
 Words are defined in the [glossary](../GLOSSARY.md); the [orientation](../ORIENTATION.md) is the place to start.

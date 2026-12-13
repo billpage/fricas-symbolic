@@ -1,0 +1,280 @@
+status: ok
+variant: release, output: 1d
+script: /home/wspage/fricas-work/host-runs/20261213-183846-runs-orientation/20261213-183846-runs-orientation.input
+---
+)lib )dir /home/fricas/work/runs/ASUS-20261213-183837-runs-compile
+
+   SymbolicTermOrder is now explicitly exposed in frame initial 
+   SymbolicTermOrder will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is now explicitly exposed in frame initial 
+   SymbolicNumeral will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is now explicitly exposed in frame initial 
+   SymbolicAxiomGroups will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is now explicitly exposed in frame initial 
+   SymbolicExpression will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is now explicitly exposed in frame initial 
+   SymbolicEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is now explicitly exposed in frame initial 
+   Symbolic will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMB.NRLIB/SYMB
+   InputFormEvaluation is now explicitly exposed in frame initial 
+   InputFormEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/INFEVAL.NRLIB/INFEVAL
+)lib )dir /home/fricas/work/runs/ASUS-20261213-183837-runs-compile
+
+   SymbolicTermOrder is already explicitly exposed in frame initial 
+   SymbolicTermOrder will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is already explicitly exposed in frame initial 
+   SymbolicNumeral will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is already explicitly exposed in frame initial 
+   SymbolicAxiomGroups will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is already explicitly exposed in frame initial 
+   SymbolicExpression will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is already explicitly exposed in frame initial 
+   SymbolicEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is already explicitly exposed in frame initial 
+   Symbolic will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMB.NRLIB/SYMB
+   InputFormEvaluation is already explicitly exposed in frame initial 
+   InputFormEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/INFEVAL.NRLIB/INFEVAL
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/3e20b5e/docs/runs/orientation.input && sha256sum s.input
+
+9d81f8019370fe3481a598e6c5d284304ff905eda8833da6bd64bf11188076ef  s.input
+)read s.input
+
+-- Interpreter script behind the examples in ORIENTATION.md.
+--
+-- Every result shown on that page comes from running this file; the
+-- recorded transcript is docs/runs/orientation.out (see docs/runs/README.md).
+-- Sections are marked by lines "-- ==== name".
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/orientation.input
+
+)set break resume
+
+-- ==== problem
+x : Expression Integer := 'x
+
+x
+
+   Type: Expression(Integer)
+(x+1)^2 - (x^2+2*x+1)
+
+0
+
+   Type: Expression(Integer)
+
+-- ==== table
+-- For each domain: how 1+2, (x+1)^2-(x^2+2*x+1) and y+x are shown, and
+-- whether they equal 3, 0 and x+y.
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> Expression Integer
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: Expression(Integer)
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[3, true, 0, true, y+x, true]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> SymbolicExpression(Integer, [])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: SymbolicExpression(Integer,[])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[1+2, true, (x+1)^2-(x^2+2*x+1), true, y+x, true]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: SymbolicExpression(Integer,[basic])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[3, true, (x+1)^2-(x^2+2*x+1), true, y+x, true]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> Symbolic(Integer, [])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: Symbolic(Integer,[])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[1+2, false, (x+1)^2-(x^2+2*x+1), false, y+x, false]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> Symbolic(Integer, [basic])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: Symbolic(Integer,[basic])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[3, true, (x+1)^2-(x^2+2*x+1), false, y+x, false]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> Symbolic(Integer, [commutativity])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: Symbolic(Integer,[commutativity])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[1+2, false, (1+x)^2-(1+(2*x+x^2)), false, x+y, true]
+
+   Type: List(OutputForm)
+)clear all
+
+   All user variables and function definitions have been cleared.
+D ==> Symbolic(Integer, [polynomial])
+
+   Type: Void
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+
+   Type: Symbolic(Integer,[polynomial])
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+[3, true, 0, true, x+y, true]
+
+   Type: List(OutputForm)
+
+-- ==== library
+)clear all
+
+   All user variables and function definitions have been cleared.
+SE ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+x : SE := 'x
+
+x
+
+   Type: SymbolicExpression(Integer,[basic])
+e := (x+1)^2 - (x^2+2*x+1)
+
+(x+1)^2-(x^2+2*x+1)
+
+   Type: SymbolicExpression(Integer,[basic])
+zero? e
+
+true
+
+   Type: Boolean
+value e
+
+0
+
+   Type: Expression(Integer)
+integrate((x+1)^2, 'x)
+
+(x^3+3*x^2+3*x)/3
+
+   Type: Union(SymbolicExpression(Integer,[basic]),...)
+sum(x, 'x=1..10)
+
+55
+
+   Type: SymbolicExpression(Integer,[basic])
+
+-- ==== symbolic-has-no-zero
+-- Symbolic claims no algebraic category, so it has no zero? (the next line
+-- is an intended error); = is its test of equality.
+)clear all
+
+   All user variables and function definitions have been cleared.
+S ==> Symbolic(Integer, [])
+
+   Type: Void
+x : S := 'x
+
+x
+
+   Type: Symbolic(Integer,[])
+d := (x+1)^2 - (x^2+2*x+1)
+
+(x+1)^2-(x^2+2*x+1)
+
+   Type: Symbolic(Integer,[])
+zero? d
+
+   There are 3 exposed and 2 unexposed library operations named zero? having 1 argument(s) but none was determined
+      to be applicable. Use HyperDoc Browse, or issue
+                                                   )display op zero?
+      to learn more about the available operations. Perhaps package-calling the operation or using coercions on 
+      the arguments will allow you to apply the operation.
+
+   Cannot find a definition or applicable library operation named zero? with argument type(s) 
+                                                  Symbolic(Integer,[])
+
+      Perhaps you should use "@" to indicate the required return type, or "$" to specify which version of the 
+      function you need.
+
+   Continuing to read the file...
+
+(d = 0)@Boolean
+
+false
+
+   Type: Boolean
+
+-- ==== display-order
+-- Under [polynomial] terms are sorted by the term order, not by degree.
+)clear all
+
+   All user variables and function definitions have been cleared.
+P ==> Symbolic(Integer, [polynomial])
+
+   Type: Void
+x : P := 'x
+
+x
+
+   Type: Symbolic(Integer,[polynomial])
+(x+1)^2
+
+2*x+x^2+1
+
+   Type: Symbolic(Integer,[polynomial])
+-- ==== end

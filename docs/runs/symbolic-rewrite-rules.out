@@ -1,0 +1,288 @@
+status: ok
+variant: release, output: 1d
+script: /home/wspage/fricas-work/host-runs/20261213-183856-runs-symbolic-rewrite-rules/20261213-183856-runs-symbolic-rewrite-rules.input
+---
+)lib )dir /home/fricas/work/runs/ASUS-20261213-183837-runs-compile
+
+   SymbolicTermOrder is now explicitly exposed in frame initial 
+   SymbolicTermOrder will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is now explicitly exposed in frame initial 
+   SymbolicNumeral will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is now explicitly exposed in frame initial 
+   SymbolicAxiomGroups will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is now explicitly exposed in frame initial 
+   SymbolicExpression will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is now explicitly exposed in frame initial 
+   SymbolicEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is now explicitly exposed in frame initial 
+   Symbolic will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMB.NRLIB/SYMB
+   InputFormEvaluation is now explicitly exposed in frame initial 
+   InputFormEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/INFEVAL.NRLIB/INFEVAL
+)lib )dir /home/fricas/work/runs/ASUS-20261213-183837-runs-compile
+
+   SymbolicTermOrder is already explicitly exposed in frame initial 
+   SymbolicTermOrder will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is already explicitly exposed in frame initial 
+   SymbolicNumeral will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is already explicitly exposed in frame initial 
+   SymbolicAxiomGroups will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is already explicitly exposed in frame initial 
+   SymbolicExpression will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is already explicitly exposed in frame initial 
+   SymbolicEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is already explicitly exposed in frame initial 
+   Symbolic will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/SYMB.NRLIB/SYMB
+   InputFormEvaluation is already explicitly exposed in frame initial 
+   InputFormEvaluation will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261213-183837-runs-compile/INFEVAL.NRLIB/INFEVAL
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/3e20b5e/docs/runs/symbolic-rewrite-rules.input && sha256sum s.input
+
+66459c7cb72d40ed2766359735bb63c315a3d262c8a4b9587d4664c1b9803799  s.input
+)read s.input
+
+-- User rewrite rules (rule, _rule) on Symbolic and on SymbolicExpression.
+--
+-- Behind ORIENTATION.md §6 and docs/rationale.md §13. The recorded
+-- transcript is docs/runs/symbolic-rewrite-rules.out (see docs/runs/README.md).
+-- Two errors in the section "symbolic-cannot-hold-a-rule" are intended.
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/symbolic-rewrite-rules.input
+
+)set break resume
+
+-- ==== categories
+-- A RewriteRule needs a FunctionSpace with pattern matching.
+Symbolic(Integer, [basic]) has FunctionSpace(Integer)
+
+false
+
+   Type: Boolean
+Symbolic(Integer, [basic]) has PatternMatchable(Integer)
+
+false
+
+   Type: Boolean
+SymbolicExpression(Integer, [basic]) has FunctionSpace(Integer)
+
+true
+
+   Type: Boolean
+SymbolicExpression(Integer, [basic]) has PatternMatchable(Integer)
+
+true
+
+   Type: Boolean
+
+-- ==== rule-on-symbolic-expression
+)clear all
+
+   All user variables and function definitions have been cleared.
+SE ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+x : SE := 'x
+
+x
+
+   Type: SymbolicExpression(Integer,[basic])
+y : SE := 'y
+
+y
+
+   Type: SymbolicExpression(Integer,[basic])
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+
+%B+(cos(x)*sin(y)-sin(x)*cos(y))==%B+sin(y-x)
+
+   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer,[basic]))
+e := 2 + (cos(x)*sin(y) - cos(y)*sin(x))
+
+2+(cos(x)*sin(y)-cos(y)*sin(x))
+
+   Type: SymbolicExpression(Integer,[basic])
+rs e
+
+2+sin(y-x)
+
+   Type: SymbolicExpression(Integer,[basic])
+
+-- ==== symbolic-cannot-hold-a-rule
+-- Building a rule from Symbolic terms finds no operation (intended error),
+-- and the rule over SymbolicExpression does not apply to a Symbolic term
+-- (intended error).
+)clear all
+
+   All user variables and function definitions have been cleared.
+SE ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+S ==> Symbolic(Integer, [basic])
+
+   Type: Void
+x : SE := 'x
+
+x
+
+   Type: SymbolicExpression(Integer,[basic])
+y : SE := 'y
+
+y
+
+   Type: SymbolicExpression(Integer,[basic])
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+
+%C+(cos(x)*sin(y)-sin(x)*cos(y))==%C+sin(y-x)
+
+   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer,[basic]))
+p : S := 'x
+
+x
+
+   Type: Symbolic(Integer,[basic])
+q : S := 'y
+
+y
+
+   Type: Symbolic(Integer,[basic])
+_rule(cos(p)*sin(q)-sin(p)*cos(q), sin(q-p))
+
+   There are 1 exposed and 0 unexposed library operations named rule having 2 argument(s) but none was determined 
+      to be applicable. Use HyperDoc Browse, or issue
+                                                    )display op rule
+      to learn more about the available operations. Perhaps package-calling the operation or using coercions on 
+      the arguments will allow you to apply the operation.
+
+   Cannot find a definition or applicable library operation named rule with argument type(s) 
+                                               Symbolic(Integer,[basic])
+                                               Symbolic(Integer,[basic])
+
+      Perhaps you should use "@" to indicate the required return type, or "$" to specify which version of the 
+      function you need.
+
+   Continuing to read the file...
+
+t := 2 + (cos(p)*sin(q) - cos(q)*sin(p))
+
+2+(cos(x)*sin(y)-cos(y)*sin(x))
+
+   Type: Symbolic(Integer,[basic])
+rs t
+
+   There are no library operations named rs 
+      Use HyperDoc Browse or issue
+                                                      )what op rs
+      to learn if there is any operation containing " rs " in its name.
+
+   Cannot find a definition or applicable library operation named rs with argument type(s) 
+                                               Symbolic(Integer,[basic])
+
+      Perhaps you should use "@" to indicate the required return type, or "$" to specify which version of the 
+      function you need.
+
+   Continuing to read the file...
+
+-- ==== expression-rule-converts
+-- A rule built over Expression Integer, applied to a Symbolic term: the
+-- interpreter converts the term to Expression Integer first, so the result
+-- is an Expression and the written form is lost.
+)clear all
+
+   All user variables and function definitions have been cleared.
+pyth := rule sin(x)^2 + cos(x)^2 == 1
+
+sin(x)^2+cos(x)^2+%D==%D+1
+
+   Type: RewriteRule(Integer,Integer,Expression(Integer))
+S ==> Symbolic(Integer, [basic])
+
+   Type: Void
+b : S := 'b
+
+b
+
+   Type: Symbolic(Integer,[basic])
+t := sin(b)^2 + cos(b)^2
+
+sin(b)^2+cos(b)^2
+
+   Type: Symbolic(Integer,[basic])
+pyth(t)
+
+1
+
+   Type: Expression(Integer)
+
+-- ==== across-the-bridge
+-- The way that keeps the form: eval into SymbolicExpression, apply the
+-- rule, read back.
+)clear all
+
+   All user variables and function definitions have been cleared.
+SE ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+S ==> Symbolic(Integer, [basic])
+
+   Type: Void
+x : SE := 'x
+
+x
+
+   Type: SymbolicExpression(Integer,[basic])
+y : SE := 'y
+
+y
+
+   Type: SymbolicExpression(Integer,[basic])
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+
+%E+(cos(x)*sin(y)-sin(x)*cos(y))==%E+sin(y-x)
+
+   Type: RewriteRule(Integer,Integer,SymbolicExpression(Integer,[basic]))
+p : S := 'x
+
+x
+
+   Type: Symbolic(Integer,[basic])
+q : S := 'y
+
+y
+
+   Type: Symbolic(Integer,[basic])
+t := 2 + (cos(p)*sin(q) - cos(q)*sin(p))
+
+2+(cos(x)*sin(y)-cos(y)*sin(x))
+
+   Type: Symbolic(Integer,[basic])
+te := eval(t, (s : Symbol) : SE +-> s::SE)$SymbolicEvaluation(Integer, [basic], SE)
+
+2+(cos(x)*sin(y)-cos(y)*sin(x))
+
+   Type: SymbolicExpression(Integer,[basic])
+r := rs te
+
+2+sin(y-x)
+
+   Type: SymbolicExpression(Integer,[basic])
+convert(form r)@S
+
+2+sin(y-x)
+
+   Type: Symbolic(Integer,[basic])
+-- ==== end
