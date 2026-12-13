@@ -15,7 +15,7 @@ Released for review and use, December 2026. The design is fixed by a mathematica
 
 $`A`$ is a list of axiom groups and presets (`basic`, `polynomial`, `rational`), written in one canonical spelling (spec §3.4, decision 0016).
 
-[`ORIENTATION.md`](ORIENTATION.md) explains the goals, what is settled and what is open, and where to start reading.
+[`ORIENTATION.md`](ORIENTATION.md) explains the idea in a few pages, with examples: start there.
 
 ## Quick start
 

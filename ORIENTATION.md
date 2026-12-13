@@ -1,54 +1,130 @@
 # Orientation
 
-**A guide for a reader arriving with no context: what the package is for, which words mean what, and what is settled, open or withdrawn.** Current to 12 December 2026.
-
-When this document and the specification disagree, the specification is right.
+**The idea of the package in a few pages, with examples. Start here.** Current to release v0.1.0 (December 2026). When this page and the [specification](docs/spec/sexpr-spec.md) disagree, the specification is right.
 
 ## 1. The problem
 
-FriCAS's `Expression R` evaluates as it builds: $`(x+1)^2 - (x^2+2x+1)`$ becomes $`0`$ at once, and $`\cos x \sin y - \cos y \sin x`$ becomes FriCAS's canonical polynomial in its kernels. That makes it a reliable field to compute in, and a poor place to keep what someone wrote, or to apply a rewrite rule to the written structure.
+FriCAS's `Expression R` evaluates as it builds:
 
-The 2016–17 fricas-devel thread asked for expressions that stay unevaluated, yet can be simplified, compared, and converted to `Expression` when wanted. Its goals, with their sources, are G1–G8 in [spec §1](docs/spec/sexpr-spec.md#1-goals).
+```text
+x : Expression Integer := 'x
+(x+1)^2 - (x^2+2*x+1)
+   0
+```
 
-## 2. The central idea
+That makes `Expression` a reliable field to compute in. It also makes it a poor place to keep what someone wrote, or to apply a rewrite rule to the written shape of a formula, because that shape is gone as soon as the expression is built.
 
-Two of the goals cannot be met by one equality relation (spec §3.1):
+The fricas-devel thread "Symbolic (unevaluated) Expressions" (2016–17) asked for expressions that **stay as written**, yet can still be simplified, compared and converted to `Expression`, and that work with the library: integration, summation, limits and rewrite rules.
 
-- *display as written* and *purely syntactic work* (G1, G3) need equality of terms, where $`1+2 \ne 3`$;
-- *correct library algorithms* (G2, G6) need equality of meaning, where $`(x+1)^2 - (x^2+2x+1) = 0`$.
+## 2. The idea: two domains, one equality each
 
-The 2017 `SymbolicExpression` used both at once (`=` semantic, `zero?` syntactic), and FriCAS's integrator and summation then gave wrong answers. The specification therefore has two constructors, each with one equality:
+Those two wishes need two different meanings of `=`:
 
-| | `Symbolic(R, A)` — design (II) | `SymbolicExpression(R, A)` — design (I) |
-|---|---|---|
-| An element is | a term, modulo the axioms $`A`$ | a pair (written form, value in `Expression R`) |
-| Equality | $`=_A`$: same normal form | same value |
-| May claim | only the categories $`A`$ proves | everything `Expression R` has, including `FunctionSpace` |
-| Needs of $`A`$ | sound, terminating, confluent | sound and terminating |
-| For | unification, term rewriting, $`1+2 \ne 3`$ | computing while keeping the written form |
+- To keep what was written, and to do purely syntactic work such as unification, `1+2` must differ from `3`. Equality has to be equality of **terms**.
+- For `integrate` and `sum` to be correct, `(x+1)^2 - (x^2+2*x+1)` must be zero. Equality has to be equality of **values**.
 
-An analogy: a pair is like writing $`\tfrac{6}{8}`$ on paper while knowing it is $`\tfrac34`$. The page keeps what was written; every decision is made with the value.
+No single `=` can do both. The 2017 prototype tried: its `=` compared values while `zero?` compared terms. The library then gave wrong answers, such as `sum(x, 'x=1..10) = 100`. So the package has two constructors, each with one equality:
 
-## 3. What is settled, open and withdrawn
+- **`SymbolicExpression(R, A)`** stores each element as a pair: the **written form**, and its **value** in `Expression R`. The display shows the form. Every question about meaning (`=`, `zero?`, `numer`, `kernels`, `integrate`, …) is answered from the value. It is like writing $`\tfrac68`$ on paper while knowing it is $`\tfrac34`$: the page keeps what you wrote, and every decision is made with the value.
+- **`Symbolic(R, A)`** stores a term and nothing else. Two terms are equal exactly when the axioms in $`A`$ prove them equal. It is like a word in a language whose only laws are the ones you chose.
 
-| Item | Standing | Where |
-|---|---|---|
-| Two constructors, one equality each (Option (c)) | Decided by Bill Page, 2026-11-25 | [decision 0001](docs/decisions/0001-two-constructors.md) |
-| Presentation axioms $`A_P`$ = identities, annihilation, involutions, numerals, the preset `basic` | Decided by Bill Page, 2026-11-25; sound, terminating and confluent (spec Theorem 3); implemented in `SymbolicExpression` and `Symbolic` | [decision 0002](docs/decisions/0002-presentation-axioms.md), spec §4.1 |
-| The display shows the stored structure exactly, property (Disp) | Decided by Bill Page, 2026-11-26 | [decision 0004](docs/decisions/0004-display-shows-structure.md), spec §5 |
-| Associativity: an optional axiom group, not in $`A_P`$ | Decided by Bill Page, 2026-11-26; implemented with its completion rule | [decision 0005](docs/decisions/0005-associativity-group.md), spec §4.1.1 |
-| The 2017 axioms (commutativity, doubles, distributivity, …) of the 2017 `Symbolic(R, A)` | Settled: replaced by the axiom groups and normalisers of the ladder; the 2017 domain retired 2026-11-26 ([note](docs/notes/2026-11-26-retiring-symbolic.md)), its name reused for design (II) (decision 0016) | spec §3.4, §4.2 |
-| Rewrites the 2017 code applied outside its axiom system | Removed or tied to axioms, 2026-11-26 | [decision 0007](docs/decisions/0007-symbolic-hidden-rewrites.md), spec §4.2 |
-| Names `Symbolic(R, A)`, `SymbolicExpression(R, A)`, `SymbolicEvaluation`; presets `basic`, `polynomial`, `rational`; one spelling for each axiom set; warnings for redundant groups. The alias `SymbolicExpression(R)` is deleted | Decided by Bill Page, 2026-12-11; implemented | [decision 0016](docs/decisions/0016-one-name-per-domain.md), spec §3.4 |
-| `eval` is a function of the element: where substituting into the written form would divide by zero, it substitutes into the value, property (Sub) | Decided by Bill Page, 2026-12-12; implemented | [decision 0017](docs/decisions/0017-eval-is-a-function-of-the-element.md), spec §3.3 |
-| Open: the display order of `Symbolic` (the term order $`\prec`$, not degree: `(t+1)^2` shows as `2*t+t^2+1` under `[polynomial]`); rewrite rules acting on `Symbolic` (G4); axiom groups beyond `field`, such as trigonometric identities | Open for discussion | decision 0009, spec §3.4–3.5, tutorial §9 |
-| Design (II) rebuilt on canonical forms as `Symbolic(R, A)` (named `SymbolicTerm` until 2026-12-11), with group names as parameter (decision 0009): one library of normalisers shared by both constructors, the ladder of axiom sets, the term order | Decided by Bill Page, 2026-11-26; every step of the [plan](docs/plans/symbolic-ladder.md) done | [decision 0008](docs/decisions/0008-ladder-of-normalisers.md), spec §3.4–3.5 |
-| 2017 results `sum(x,'x=1..10) = 100`, $`\int (x+1)^2\,dx = x(x+1)^2`$, $`\int dx/(x^2+1) = 0`$ | Withdrawn (wrong); correct in `SymbolicExpression` | [design review](docs/notes/2026-11-24-design-review.md) |
+In both, $`A`$ is a list of **axiom groups**: rules such as "drop $`+0`$" or "sort the operands of $`+`$". Both constructors bring every term to a normal form with the same rules. What differs is what is compared:
 
-## 4. Where to start
+```mermaid
+flowchart LR
+  W["what you write:<br/>a term t"]
+  N["the normal form of t<br/>under the groups in A"]
+  V["the value of t<br/>in Expression R"]
+  P["SymbolicExpression(R, A)<br/>element: (normal form, value)<br/>equal: same value"]
+  S["Symbolic(R, A)<br/>element: the normal form<br/>equal: same normal form"]
+  D["any algebra D whose<br/>laws include A"]
+  W -- "normalise by A" --> N
+  W -- "evaluate" --> V
+  N --> P
+  V --> P
+  N --> S
+  S -. "eval (the bridge)" .-> D
+```
 
-1. [Tutorial](docs/tutorial/tutorial.md), if you want to see the domains at work first.
-2. [Spec §§1–3](docs/spec/sexpr-spec.md): goals, framework, the two constructors.
-3. [`GLOSSARY.md`](GLOSSARY.md) for the words.
-4. `make check`, then the tests in `src/input/symexpr.input`, which read as worked examples.
-5. The [notes](docs/notes/) for how the design got here.
+So $`A`$ decides how much `SymbolicExpression` tidies the **display**, but never changes its equality. For `Symbolic`, $`A`$ decides the **equality** itself.
+
+The dotted arrow is the bridge. `Symbolic(R, A)` is the free algebra of the laws in $`A`$, so any assignment of its symbols to elements of a structure obeying those laws extends to exactly one evaluation of every term. The structure can hold matrices, polynomials or floats ([tutorial, use case 7](docs/tutorial/tutorial.md#use-case-7-interpreting-a-term-in-a-structure-the-bridge)).
+
+## 3. The same input in seven domains
+
+Each row builds `1+2`, `(x+1)^2 - (x^2+2*x+1)` and `y+x` in one domain, shows how each is displayed, and asks whether it equals `3`, `0` and `x+y` respectively:
+
+| Domain | `1+2` shown as | `= 3`? | `(x+1)^2-(x^2+2*x+1)` shown as | `= 0`? | `y+x` shown as | `= x+y`? |
+|---|---|---|---|---|---|---|
+| `Expression Integer` | `3` | true | `0` | true | `y+x` | true |
+| `SymbolicExpression(Integer, [])` | `1+2` | true | `(x+1)^2-(x^2+2*x+1)` | true | `y+x` | true |
+| `SymbolicExpression(Integer, [basic])` | `3` | true | `(x+1)^2-(x^2+2*x+1)` | true | `y+x` | true |
+| `Symbolic(Integer, [])` | `1+2` | false | `(x+1)^2-(x^2+2*x+1)` | false | `y+x` | false |
+| `Symbolic(Integer, [basic])` | `3` | true | `(x+1)^2-(x^2+2*x+1)` | false | `y+x` | false |
+| `Symbolic(Integer, [commutativity])` | `1+2` | false | `(1+x)^2-(1+(2*x+x^2))` | false | `x+y` | true |
+| `Symbolic(Integer, [polynomial])` | `3` | true | `0` | true | `x+y` | true |
+
+Read down the "`= ?`" columns. For `SymbolicExpression` they always agree with `Expression`, whatever $`A`$ is. For `Symbolic` they grow as $`A`$ grows, from identity of trees (`[]`) to identity of polynomials (`[polynomial]`). The display columns show the price of each group. `[basic]` changes only `1+2`. `[commutativity]` already reorders what was written, and `[polynomial]` expands it.
+
+Because `SymbolicExpression` answers questions about meaning from the value, the library works on it:
+
+```text
+SE ==> SymbolicExpression(Integer, [basic])
+x : SE := 'x
+e := (x+1)^2 - (x^2+2*x+1)
+   (x+1)^2-(x^2+2*x+1)
+zero? e
+   true
+value e
+   0
+integrate((x+1)^2, 'x)
+   (x^3+3*x^2+3*x)/3
+sum(x, 'x=1..10)
+   55
+```
+
+`Symbolic` makes no such claim. It has no `zero?`: whether it is a ring depends on $`A`$, so it claims no algebraic categories, and `=` is its test of equality.
+
+## 4. The axiom groups
+
+A list $`A`$ names groups from one vocabulary:
+
+- `identities`, `annihilation`, `involutions`, `numerals`: drop $`0`$ and $`1`$ where they do nothing, collapse $`0\cdot x`$, $`-(-x)`$ and $`1/(1/x)`$, and fold arithmetic on numbers.
+- `associativity`, `commutativity`: flatten, and sort.
+- `linear`, `powers`, `quotients`: collect like terms, collect powers, and allow negative exponents.
+- `ring`, `field`: polynomials and reduced fractions in the atoms.
+
+Three **presets** name common sets. `basic` is the first group of four and is the usual choice for `SymbolicExpression`. `polynomial` gives the laws of a commutative ring, and `rational` gives reduced fractions. Some groups require others, and each set of groups has one spelling: presets first, then the remaining groups in the order above. A list that breaks either rule is rejected when the domain is built, with a message naming the missing group or the correct spelling ([tutorial, use case 9](docs/tutorial/tutorial.md#use-case-9-choosing-and-checking-an-axiom-list)).
+
+Every group is **sound**: each of its rules holds in `Expression` wherever its left side is defined. This is what lets `SymbolicExpression` tidy the form without the form and the value drifting apart.
+
+## 5. Which one to use
+
+| You want to … | Use |
+|---|---|
+| compute (integrate, sum, take limits) and keep what was written on screen | `SymbolicExpression(R, [basic])` |
+| keep even `1+2` and `0*x` exactly as typed | `SymbolicExpression(R, [])` |
+| apply rewrite rules to the written shape of a formula | `SymbolicExpression(R, A)`, with the smallest $`A`$ that gives the shape you want |
+| unify or match terms syntactically, where `1+2` is not `3` | `Symbolic(R, [])` |
+| decide equality in a chosen theory, such as commutative rings | `Symbolic(R, A)` with that theory's groups, e.g. `[polynomial]` |
+| interpret one term in many structures (matrices, polynomials, floats) | `Symbolic(R, A)` and `eval` |
+
+## 6. What is open
+
+- **The display order of `Symbolic`.** Terms are sorted by a structural order that is proved total, but it is not a degree order: `(x+1)^2` shows as `2*x+x^2+1` under `[polynomial]`.
+- **Rewrite rules acting on `Symbolic`.** They work on `SymbolicExpression` today.
+- **Groups beyond `field`,** such as trigonometric identities.
+
+Comments on any of these are welcome in Issues or Discussions ([tutorial §9](docs/tutorial/tutorial.md#9-where-this-can-go)).
+
+## 7. Where to read next
+
+1. The [tutorial](docs/tutorial/tutorial.md): nine use cases with code you can run.
+2. The [specification](docs/spec/sexpr-spec.md): what each constructor promises, and why it can keep that promise.
+3. The [glossary](GLOSSARY.md), for the words.
+4. The [decision records](docs/decisions/README.md): what was decided, when and why. This is where the history of the design lives.
+5. The tests in `src/input/`, which read as worked examples. [`docs/INDEX.md`](docs/INDEX.md) says which test checks which part of the specification.
+
+---
+
+*Every result on this page was copied from FriCAS 1.4.0 runs of `src/algebra/symexpr.spad` and `symbolic.spad` at commit `a982307` (runs `20261213-175323-overview-compile`, `…-175348-overview-examples`, `…-175354-overview-examples2` and `…-175424-overview-table2`), not typed by hand.*
