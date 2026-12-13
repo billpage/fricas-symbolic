@@ -112,7 +112,7 @@ Every group is **sound**: each of its rules holds in `Expression` wherever its l
 ## 6. What is open
 
 - **The display order of `Symbolic`.** Terms are sorted by a structural order that is proved total, but it is not a degree order: `(x+1)^2` shows as `2*x+x^2+1` under `[polynomial]`.
-- **Rewrite rules acting on `Symbolic`.** They work on `SymbolicExpression` today.
+- **Rewrite rules of your own on `Symbolic`.** `Symbolic` rewrites automatically only by the axiom groups in $`A`$. A rule made with `rule` or `_rule` needs a domain with pattern matching (a `FunctionSpace`), which `Symbolic` is not; on `SymbolicExpression` such rules work today. For a `Symbolic` term, carry it to `SymbolicExpression` with `eval`, apply the rule there, and read the result back. A matcher for `Symbolic` itself would have to match modulo $`A`$: with `commutativity`, for example, a pattern must match a sum whatever the order of its operands.
 - **Groups beyond `field`,** such as trigonometric identities.
 
 Comments on any of these are welcome in Issues or Discussions ([tutorial §9](docs/tutorial/tutorial.md#9-where-this-can-go)).

@@ -84,7 +84,7 @@ The 2016–17 design implemented its axioms as rewrite procedures on binary tree
 
 Also found hidden: $`x^1 \to x`$ and $`x^0 \to 1`$. Decision [0007](decisions/0007-symbolic-hidden-rewrites.md) removed the doubling, squaring and power rewrites, and tied the others to axioms. The ladder then replaced the 2017 axiom domains altogether, and the 2017 `Symbolic(R, A)` was retired on 2026-11-26. Its normal-form tests were ported, and the [note](notes/2026-11-26-retiring-symbolic.md) maps each 2017 axiom to its group. The assessment of the hidden rewrites is in the [note on commutativity and hidden rewrites](notes/2026-11-26-commutativity-and-hidden-rewrites.md) §3.
 
-A finding of decision 0007 bears on what is still open: with syntactic equality, the rule set of the trigonometric example did not terminate on the 2017 `Symbolic`, and the 2017 `SymbolicExpression` avoided this only through its semantic `=`. Rewrite rules over `Symbolic` need an AC matcher (§13); on `SymbolicExpression` the example works.
+A finding of decision 0007 bears on what is still open: with syntactic equality, the rule set of the trigonometric example did not terminate on the 2017 `Symbolic`, and the 2017 `SymbolicExpression` avoided this only through its semantic `=`. User rewrite rules over `Symbolic` need a matcher that works modulo its axioms (§13); on `SymbolicExpression` the example works.
 
 ## 6. Naming the axioms: groups, rules, presets and spelling
 
@@ -175,7 +175,11 @@ The options were to keep the written substitution and document the error; to sub
 ## 13. Possible extensions and open questions
 
 - **Display order of `Symbolic`.** Terms are sorted by $`\prec`$, not by degree: $`(x-y)^3`$ shows as `3*x*y^2-3*y*x^2+x^3-y^3`. A degree order is a possible later change, after wider review ([plan](plans/symbolic-ladder.md) §4).
-- **Rewrite rules over `Symbolic`** (G4) need an AC matcher (decisions 0007, 0008).
+- **User rewrite rules on `Symbolic`** (G4). `Symbolic` rewrites automatically only by the groups in $`A`$. A user rule, made with `rule` or `_rule`, is a `RewriteRule` over a `FunctionSpace` with pattern matching, and `Symbolic` is neither (decision 0011), so no rule can be built over it. Two consequences, checked on FriCAS 1.4.0 (runs `symbolic-rewrite-rules`, `-2`, `-3`, 2026-12-13):
+  - A rule built over `Expression Integer` and applied to a `Symbolic` term seems to work, but the interpreter first converts the term to `Expression Integer`: `sin(b)^2+cos(b)^2` gives `1` of type `Expression Integer`, and the written form is lost.
+  - The way that keeps the form crosses the bridge: `eval` into `SymbolicExpression(R, A)`, apply the rule there, and read back with `convert(form r)@Symbolic(R, A)`. This turns `2+(cos(x)*sin(y)-cos(y)*sin(x))` into `2+sin(y-x)` in `Symbolic(Integer, [basic])`.
+
+  A matcher for `Symbolic` itself would have to match modulo $`A`$: with `commutativity`, a pattern must match a sum whatever the order of its operands (AC matching, decision 0008). With syntactic equality, termination of a rule set is also the user's problem: the trigonometric rule set did not terminate on the 2017 `Symbolic` (decision 0007). Whether such a matcher is wanted at all for design (II) is open ([plan](plans/symbolic-ladder.md) §4).
 - **Groups beyond `field`**, such as trigonometric identities.
 - **`evalIfCan(t, φ) : Union(D, "failed")`**, returning `"failed"` where `eval` would divide by zero in $`D`$ (a defined term such as $`1/x`$ is undefined after $`x \mapsto 0`$); and a `Union`-valued read-back for a form with a division by zero, where `convert` signals an error. Noted, not implemented (decision 0014).
 - **`eval` into a target whose axioms hold only on a subset**, such as `Float` for `field`, with the partiality left to the target (decision 0011).
