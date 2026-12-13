@@ -17,13 +17,13 @@ Contributions of every size are welcome: a question, a counterexample, a test, a
 **1. Design changes.** Anything that changes a goal, an axiom set, a constructor's equality or the categories it claims.
 
 - The pull request edits `docs/spec/` and adds `docs/decisions/NNNN-<topic>.md` with status *Proposed* (see `docs/decisions/README.md`).
-- It states the mathematical reason. For an axiom: soundness in `Expression`, termination, confluence (spec §2.3–2.4), and its effect on the written form (G1).
+- It states the mathematical reason. For an axiom: soundness in `Expression`, termination, confluence (spec §3.3–3.4), and its effect on the written form (G1).
 - The maintainer marks it *Accepted* or *Rejected* when merging or closing.
 - A change that would touch FriCAS's core algebra or the language (as opposed to this package) is raised on [fricas-devel](https://groups.google.com/g/fricas-devel) before any code.
 
 **2. Implementation.** Code that carries out what the specification already says.
 
-- Name the specification labels it implements in the pull request (e.g. "spec §4.1, Num").
+- Name the specification labels it implements in the pull request (e.g. "spec §5.3, Num").
 - Add tests in `src/input/` with FriCAS's unit-test package, and name each `testcase` by the label it checks. Include at least one test that must fail (`xftest…`), so that a check that cannot fail is noticed.
 - Update `docs/INDEX.md` (the tests column).
 - `make check` must pass. CI runs it on every pull request.

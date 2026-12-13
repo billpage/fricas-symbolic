@@ -120,10 +120,11 @@ Comments on any of these are welcome in Issues or Discussions ([tutorial §9](do
 ## 7. Where to read next
 
 1. The [tutorial](docs/tutorial/tutorial.md): nine use cases with code you can run.
-2. The [specification](docs/spec/sexpr-spec.md): what each constructor promises, and why it can keep that promise.
-3. The [glossary](GLOSSARY.md), for the words.
-4. The [decision records](docs/decisions/README.md): what was decided, when and why. This is where the history of the design lives.
-5. The tests in `src/input/`, which read as worked examples. [`docs/INDEX.md`](docs/INDEX.md) says which test checks which part of the specification.
+2. The [specification](docs/spec/sexpr-spec.md): what each constructor promises. It starts with a one-page summary; the realisation in FriCAS and the proofs are separate documents.
+3. The [design rationale](docs/rationale.md): why the specification is as it is, and what was considered instead.
+4. The [glossary](GLOSSARY.md), for the words.
+5. The [decision records](docs/decisions/README.md): what was decided, when and why, each in full.
+6. The tests in `src/input/`, which read as worked examples. [`docs/INDEX.md`](docs/INDEX.md) says which test checks which part of the specification.
 
 ---
 

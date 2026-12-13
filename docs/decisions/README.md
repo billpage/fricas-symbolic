@@ -2,6 +2,8 @@
 
 One file per decision, numbered in order: `NNNN-<topic>.md`. A record is short and is not rewritten after the decision; a later decision that changes it says so, and the earlier record's status becomes *Superseded by NNNN*.
 
+Section numbers in the records written before 2026-12-13 refer to the specification as tagged in v0.1.0; [Appendix C of the specification](../spec/sexpr-spec.md#appendix-c-provenance) maps them to the present sections.
+
 ## Template
 
 ```

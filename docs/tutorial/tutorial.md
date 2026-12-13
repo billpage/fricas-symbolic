@@ -63,7 +63,7 @@ Add to that a rule set whose termination rested on a hand-made order, and rewrit
 
 ## 4. The design now
 
-The central observation (specification §3.1) is that **one equality cannot serve two goals**:
+The central observation (specification §2) is that **one equality cannot serve two goals**:
 
 - to *display as written* and to do *purely syntactic work* you need equality of terms, where $`1+2 \ne 3`$;
 - for *library algorithms to be correct* you need equality of meaning, where $`(x+1)^2-(x^2+2x+1)=0`$.
@@ -101,7 +101,7 @@ flowchart LR
 
 **The preset `basic`**, the presentation axioms $`A_P`$, is `identities, annihilation, involutions, numerals`: drop $`+0`$ and $`\times 1`$, collapse $`0\times a`$, $`-(-a)`$ and $`1/(1/a)`$, and fold arithmetic on numerals. It is sound, terminating and confluent (specification Theorem 3). It does **not** include associativity or commutativity: $`(x+1)+2`$ stays as it is.
 
-**The ladder.** Adding groups moves up a ladder of normal forms (specification §3.4): associativity, then commutativity, then `linear` combinations, then `powers`, then `ring` (polynomials in the atoms), then `quotients` with `field` (reduced fractions). Each rung has a normaliser that is correct, canonical and value-preserving. [Use case 6](#use-case-6-purely-syntactic-work-with-symbolic) walks up it.
+**The ladder.** Adding groups moves up a ladder of normal forms (specification §5): associativity, then commutativity, then `linear` combinations, then `powers`, then `ring` (polynomials in the atoms), then `quotients` with `field` (reduced fractions). Each rung has a normaliser that is correct, canonical and value-preserving. [Use case 6](#use-case-6-purely-syntactic-work-with-symbolic) walks up it.
 
 **The bridge.** `Symbolic(R, A)` is the *free algebra* in the variety defined by $`A`$. So any assignment of the symbols to elements of a ring $`D`$ that satisfies the axioms extends to exactly one evaluation `eval` of the whole term algebra into $`D`$ (decision 0011). Matrices, polynomials, fractions and floats are all instances ([use case 7](#use-case-7-interpreting-a-term-in-a-structure-the-bridge)).
 
@@ -422,7 +422,7 @@ unparse form(x - (y - 1))
    "x-(y-1)"
 ```
 
-`rt` parses the text of `form t` and compares it with `form t`. Parentheses are printed where the structure needs them: `x-(y-1)` is *not* `x-y-1`. The test suite checks it on 28 shapes and 12 mixed integer cases (specification §5).
+`rt` parses the text of `form t` and compares it with `form t`. Parentheses are printed where the structure needs them: `x-(y-1)` is *not* `x-y-1`. The test suite checks it on 28 shapes and 12 mixed integer cases (specification §6).
 
 ## Use case 6. Purely syntactic work with `Symbolic`
 
