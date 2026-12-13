@@ -433,7 +433,7 @@ The same pairs with $`\cdot`$, $`1`$ and Ann are joined in the same way. Inv rew
 
 ## 7. Decisions for Bill
 
-1. Accept the two-constructor specification (§5) as the reference design.
+1. ~~Accept the two-constructor specification (§5) as the reference design.~~ Decided: yes, Option (c) (decision [0001](../decisions/0001-two-constructors.md)); the constructor names are now those of decision [0016](../decisions/0016-one-name-per-domain.md).
 2. ~~$`A_P`$ as the default for `SymbolicExpression(R)`~~ Decided: yes, including Num (decision [0002](../decisions/0002-presentation-axioms.md)).
 3. ~~Whether $`A_P`$ should include an associativity axiom~~ Decided: no; it is the optional group Assoc, §4.1.1 (decision [0005](../decisions/0005-associativity-group.md)).
 4. ~~Formal verification: start with Lean for $`A_P`$ (V5-I)?~~ Decided: yes, in a separate conversation (Bill, 2026-11-26); the [plan](../plans/lean-presentation-axioms.md) was revised the same day to cover the ladder and the bridge.
