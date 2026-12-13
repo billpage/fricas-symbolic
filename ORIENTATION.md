@@ -128,4 +128,4 @@ Comments on any of these are welcome in Issues or Discussions ([tutorial §9](do
 
 ---
 
-*Every result on this page was copied from FriCAS 1.4.0 runs of `src/algebra/symexpr.spad` and `symbolic.spad` at commit `a982307` (runs `20261213-175323-overview-compile`, `…-175348-overview-examples`, `…-175354-overview-examples2` and `…-175424-overview-table2`), not typed by hand.*
+*Every result on this page was copied from a FriCAS 1.4.0 run of [`docs/runs/orientation.input`](docs/runs/orientation.input), not typed by hand; §6's remark on rewrite rules is from [`docs/runs/symbolic-rewrite-rules.input`](docs/runs/symbolic-rewrite-rules.input). The transcripts are in [`docs/runs/`](docs/runs/README.md).*
