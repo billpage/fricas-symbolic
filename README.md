@@ -55,6 +55,7 @@ The [tutorial](docs/tutorial/tutorial.md) goes on from here.
 | `docs/decisions/` | Numbered decision records: what was decided, by whom, why, and what it rules out. |
 | `docs/notes/` | Analyses and design notes. Not normative; the specification wins where they differ. |
 | `docs/tutorial/` | A tutorial with interpreter transcripts: history, design, use cases, known issues. Start here to learn to use the package. It is generated: edit `tutorial.src.md`; see `tools/tutorial/README.md`. |
+| `docs/future-work.md` | Proposals beyond v0.1.0: open questions, noncommutative and graded rungs, Cartan's calculus, EXCALC. Not normative. |
 | `docs/runs/` | The FriCAS scripts behind the examples in `ORIENTATION.md` and the rationale, with their recorded transcripts. |
 | `docs/INDEX.md` | Every labelled goal, axiom and result in the specification, with its section, its standing and the tests that check it. |
 | `src/algebra/` | Spad source, as in FriCAS: `symexpr.spad` (`SymbolicExpression`, `SymbolicAxiomGroups`, `SymbolicTermOrder`, `SymbolicNumeral`, `InputFormEvaluation`), `symbolic.spad` (`Symbolic`, `SymbolicEvaluation`; needs `symexpr.spad` compiled first). |
