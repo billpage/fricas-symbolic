@@ -1,0 +1,75 @@
+-- Interpreter script behind the examples in ORIENTATION.md.
+--
+-- Every result shown on that page comes from running this file; the
+-- recorded transcript is docs/runs/orientation.out (see docs/runs/README.md).
+-- Sections are marked by lines "-- ==== name".
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/orientation.input
+
+)set break resume
+
+-- ==== problem
+x : Expression Integer := 'x
+(x+1)^2 - (x^2+2*x+1)
+
+-- ==== table
+-- For each domain: how 1+2, (x+1)^2-(x^2+2*x+1) and y+x are shown, and
+-- whether they equal 3, 0 and x+y.
+)clear all
+D ==> Expression Integer
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> SymbolicExpression(Integer, [])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> SymbolicExpression(Integer, [basic])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> Symbolic(Integer, [])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> Symbolic(Integer, [basic])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> Symbolic(Integer, [commutativity])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+)clear all
+D ==> Symbolic(Integer, [polynomial])
+x : D := 'x; y : D := 'y; n := (1::D) + 2; d := (x+1)^2 - (x^2+2*x+1);
+[n::OutputForm, ((n = 3)@Boolean)::OutputForm, d::OutputForm, ((d = 0)@Boolean)::OutputForm, (y+x)::OutputForm, ((x+y = y+x)@Boolean)::OutputForm]
+
+-- ==== library
+)clear all
+SE ==> SymbolicExpression(Integer, [basic])
+x : SE := 'x
+e := (x+1)^2 - (x^2+2*x+1)
+zero? e
+value e
+integrate((x+1)^2, 'x)
+sum(x, 'x=1..10)
+
+-- ==== symbolic-has-no-zero
+-- Symbolic claims no algebraic category, so it has no zero? (the next line
+-- is an intended error); = is its test of equality.
+)clear all
+S ==> Symbolic(Integer, [])
+x : S := 'x
+d := (x+1)^2 - (x^2+2*x+1)
+zero? d
+(d = 0)@Boolean
+
+-- ==== display-order
+-- Under [polynomial] terms are sorted by the term order, not by degree.
+)clear all
+P ==> Symbolic(Integer, [polynomial])
+x : P := 'x
+(x+1)^2

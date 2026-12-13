@@ -1,0 +1,71 @@
+-- User rewrite rules (rule, _rule) on Symbolic and on SymbolicExpression.
+--
+-- Behind ORIENTATION.md §6 and docs/rationale.md §13. The recorded
+-- transcript is docs/runs/symbolic-rewrite-rules.out (see docs/runs/README.md).
+-- Two errors in the section "symbolic-cannot-hold-a-rule" are intended.
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/symbolic-rewrite-rules.input
+
+)set break resume
+
+-- ==== categories
+-- A RewriteRule needs a FunctionSpace with pattern matching.
+Symbolic(Integer, [basic]) has FunctionSpace(Integer)
+Symbolic(Integer, [basic]) has PatternMatchable(Integer)
+SymbolicExpression(Integer, [basic]) has FunctionSpace(Integer)
+SymbolicExpression(Integer, [basic]) has PatternMatchable(Integer)
+
+-- ==== rule-on-symbolic-expression
+)clear all
+SE ==> SymbolicExpression(Integer, [basic])
+x : SE := 'x
+y : SE := 'y
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+e := 2 + (cos(x)*sin(y) - cos(y)*sin(x))
+rs e
+
+-- ==== symbolic-cannot-hold-a-rule
+-- Building a rule from Symbolic terms finds no operation (intended error),
+-- and the rule over SymbolicExpression does not apply to a Symbolic term
+-- (intended error).
+)clear all
+SE ==> SymbolicExpression(Integer, [basic])
+S ==> Symbolic(Integer, [basic])
+x : SE := 'x
+y : SE := 'y
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+p : S := 'x
+q : S := 'y
+_rule(cos(p)*sin(q)-sin(p)*cos(q), sin(q-p))
+t := 2 + (cos(p)*sin(q) - cos(q)*sin(p))
+rs t
+
+-- ==== expression-rule-converts
+-- A rule built over Expression Integer, applied to a Symbolic term: the
+-- interpreter converts the term to Expression Integer first, so the result
+-- is an Expression and the written form is lost.
+)clear all
+pyth := rule sin(x)^2 + cos(x)^2 == 1
+S ==> Symbolic(Integer, [basic])
+b : S := 'b
+t := sin(b)^2 + cos(b)^2
+pyth(t)
+
+-- ==== across-the-bridge
+-- The way that keeps the form: eval into SymbolicExpression, apply the
+-- rule, read back.
+)clear all
+SE ==> SymbolicExpression(Integer, [basic])
+S ==> Symbolic(Integer, [basic])
+x : SE := 'x
+y : SE := 'y
+rs := _rule(cos(x)*sin(y)-sin(x)*cos(y), sin(y-x))
+p : S := 'x
+q : S := 'y
+t := 2 + (cos(p)*sin(q) - cos(q)*sin(p))
+te := eval(t, (s : Symbol) : SE +-> s::SE)$SymbolicEvaluation(Integer, [basic], SE)
+r := rs te
+convert(form r)@S
