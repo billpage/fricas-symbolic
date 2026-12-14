@@ -15,12 +15,26 @@ Proposals are numbered FW1, FW2, … so that they can be cited.
 | No. | Question | Source |
 |---|---|---|
 | FW1 | **Display order of `Symbolic`.** Terms follow the structural order $`\prec`$, not degree: `(x+1)^2` shows as `2*x+x^2+1` under `[polynomial]`. A degree order changes only which canonical tree is chosen, so (N1)–(N3) are unaffected. | [plan](plans/symbolic-ladder.md) §4 |
-| FW2 | **User rewrite rules on `Symbolic`** (G4). `Symbolic` is not a `FunctionSpace`, so no `RewriteRule` can be built over it; today a rule is applied through `SymbolicExpression` and the bridge ([`docs/runs/symbolic-rewrite-rules.input`](runs/symbolic-rewrite-rules.input)). A native matcher would match modulo $`A`$, e.g. AC matching under `commutativity`. | decisions 0007, 0008 |
+| FW2 | **User rewrite rules on `Symbolic`** (G4): see below. | decisions 0007, 0008; fricas-devel, March 2026 |
 | FW3 | **Axiom groups beyond `field`**, such as trigonometric identities. | ORIENTATION §6 |
 | FW4 | **`evalIfCan(t, φ) : Union(D, "failed")`** where `eval` would divide by zero in $`D`$, and a `Union`-valued read-back. | decision 0014 |
 | FW5 | **`eval` into a target whose axioms hold only on a subset**, such as `Float` for `field`. | decision 0011 |
 | FW6 | **Categories per rung**, as separate constructors, if they become worth their cost (FriCAS 1.4.0 cannot make categories depend on $`A`$). | decision 0011 |
 | FW7 | **Tidying the forms of library results**, such as those `sum` builds, as an operation separate from (Disp). | decisions 0002, 0017 |
+
+**FW2 in detail.** What FriCAS requires (checked 2026-12-13 on FriCAS 1.4.0, [`docs/runs/future-work-domains.input`](runs/future-work-domains.input); `rule.spad` on upstream master is unchanged since 2026-07-31):
+
+- The three constructors behind user rules, `RewriteRule`, `ApplyRules` and `Ruleset`, all take `F : Join(FunctionSpace(R), PatternMatchable(Base), ConvertibleTo(Pattern(Base)))`, with `R` a `Ring`. So no rule can be built over `Symbolic`, which is not a `FunctionSpace`.
+- The matcher itself does not need `FunctionSpace`: `PatternMatch(Base, Subject, Pat)`, which exports `is?`, needs only `Subject : PatternMatchable(Base)`.
+- None of FriCAS's tree domains is `PatternMatchable`: `InputForm`, `SExpression` and `OutputForm` are not, while `Polynomial Integer` and `Expression Integer` are.
+
+The fricas-devel thread "pattern matching" (23–25 March 2026) started from a request by Martin R. to match `InputForm`. Waldek Hebisch's answers: there is no matching for `InputForm`; `Pattern` assumes FriCAS expressions, with operators and kernels, so a matcher for `InputForm` should probably not use that machinery; a matcher for one tree domain is easy to write, and the hard parts are a notation for match variables (he suggested something like `?(x)`) and support in the language; `OutputFormTools` has simple structural tests for `OutputForm`. Peter Broadbery described work on matching in the Aldor language (aldor issue #175).
+
+Three routes for `Symbolic`:
+
+1. **Today:** carry the term to `SymbolicExpression` with `eval`, apply the rule there, and read the result back ([`docs/runs/symbolic-rewrite-rules.input`](runs/symbolic-rewrite-rules.input)). A rule built over `Expression Integer` and applied to a `Symbolic` term converts the term to `Expression` and loses its form.
+2. **`Symbolic` as `PatternMatchable`:** implement `patternMatch` on normal forms, so that `is?` works. Rule application would still need a package of its own, since `ApplyRules` requires `FunctionSpace`. Matching must respect $`A`$: under `commutativity` a pattern has to match a sum whatever the order of its operands (AC matching), and patterns themselves must be normalised.
+3. **A tree matcher for `InputForm`**, with explicit match variables, as Waldek outlined. It would be useful upstream independently of this package (Martin R. needed it), and `Symbolic` could match its normal forms with it. A candidate upstream contribution, to be discussed on fricas-devel first.
 
 ## 3. Noncommutative and graded rungs
 
@@ -74,7 +88,7 @@ $`\mathfrak g`$ is a Lie superalgebra by construction, so the Jacobi identities 
 
 ## 5. EXCALC as a source of requirements
 
-EXCALC computes with exterior forms and vectors in the notation of modern differential geometry, inside REDUCE ([manual §20.21](https://reduce-algebra.sourceforge.io/manual/manualse147.html); source and older manuals in the REDUCE repository). Read against the proposals above, it is close to the Graded rung with Cartan's operations, plus a metric and coordinate layer. The table pairs its features with the proposals; "new" marks what the proposals above do not yet cover.
+EXCALC computes with exterior forms and vectors in the notation of modern differential geometry, inside REDUCE ([manual §20.21](https://reduce-algebra.sourceforge.io/manual/manualse147.html); source and older manuals in the REDUCE repository). It is an old package: its user manual dates from 1986, and the current manual calls it the last release of version 2. A new design would subsume its functionality. Its value here is as a source of requirements and of applications: it was used in mathematical physics, and its worked examples (manual §20.21.16: heat-equation isovectors, Kepler symmetries, Navier–Stokes, Eguchi–Hanson self-duality, FRW cosmology with Gauss–Bonnet terms, a Riemann–Cartan example) and published uses, such as teaching Riemannian geometry ([physics/9812004](https://arxiv.org/abs/physics/9812004)), can motivate and test the design. Read against the proposals above, it is close to the Graded rung with Cartan's operations, plus a metric and coordinate layer. The table pairs its features with the proposals; "new" marks what the proposals above do not yet cover.
 
 | EXCALC | What it does | Here |
 |---|---|---|
@@ -105,7 +119,7 @@ EXCALC computes with exterior forms and vectors in the notation of modern differ
 
 **FW24. Indices.** Forms and tensors with symbolic indices, a summation convention and declared index symmetries are a separate extension of `Symbolic`. Its canonical forms, of tensor monomials under index symmetries and renaming of summed indices, are a known problem with known methods, but none is in FriCAS.
 
-**First step for EXCALC.** Ask Kurt Pagani which of his uses come first. Then take the examples of the EXCALC manual for the Graded rung, $`d`$, the inner product and the Lie derivative as an acceptance corpus, each a must-pass test in `Unittest` form with its must-fail variants. Those tests fix the requirements of FW9, FW10, FW15 and FW16 before any design is chosen.
+**First step for EXCALC.** Ask Kurt Pagani which of his uses come first, and collect EXCALC application code and papers that show what users computed with it. Then take the examples of the EXCALC manual for the Graded rung, $`d`$, the inner product and the Lie derivative as an acceptance corpus, each a must-pass test in `Unittest` form with its must-fail variants. Those tests fix the requirements of FW9, FW10, FW15 and FW16 before any design is chosen.
 
 ## 6. Smaller items
 

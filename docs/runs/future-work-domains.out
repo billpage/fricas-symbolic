@@ -1,13 +1,14 @@
 status: ok
 variant: release, output: 1d
-script: /home/wspage/fricas-work/host-runs/20261213-185544-runs-future-work-domains/20261213-185544-runs-future-work-domains.input
+script: /home/wspage/fricas-work/host-runs/20261213-210832-runs-future-work-domains2/20261213-210832-runs-future-work-domains2.input
 ---
-)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/4045957/docs/runs/future-work-domains.input && sha256sum s.input
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/9cfb25e/docs/runs/future-work-domains.input && sha256sum s.input
 
-12782ebf6681535c7b3f5702ca90bde2c79eed0caa4a4d70fec78e51b34ce557  s.input
+7f565445a84cfa71b73c1b95153baaf4e5770f1aead87f162ec6fc91b021bfdd  s.input
 )read s.input
 
--- FriCAS 1.4.0 domains that docs/future-work.md refers to (§3, §4).
+-- FriCAS 1.4.0 domains and constructors that docs/future-work.md refers to
+-- (§2, FW2; §3; §4).
 -- The recorded transcript is docs/runs/future-work-domains.out (see
 -- docs/runs/README.md). Needs no package from this repository.
 
@@ -82,4 +83,95 @@ exteriorDifferential(f*dx)
 -x*dx*dy
 
    Type: DeRhamComplex(Integer,[x, y, z])
+
+-- ==== pattern-matching
+-- The constructors behind user rules all require F : FunctionSpace R;
+-- the matcher PatternMatch needs only Subject : PatternMatchable Base.
+)show RewriteRule
+
+ RewriteRule(Base: SetCategory,R: Join(Ring,PatternMatchable(Base),ComparableRepresentation,ConvertibleTo(Pattern(Base))),F: Join(FunctionSpace(R),PatternMatchable(Base),ConvertibleTo(Pattern(Base)))) is a domain constructor
+ Abbreviation for RewriteRule is RULE 
+ This constructor is exposed in this frame.
+----------------------------------------------------- Operations -----------------------------------------------------
+
+ ?=? : (%, %) -> Boolean                                     coerce : Equation(F) -> %
+ coerce : % -> OutputForm                                    elt : (%, F, PositiveInteger) -> F
+ elt : (%, F) -> F                                           latex : % -> String
+ lhs : % -> F                                                pattern : % -> Pattern(Base)
+ quotedOperators : % -> List(Symbol)                         retract : % -> Equation(F)
+ retractIfCan : % -> Union(Equation(F),"failed")             rhs : % -> F
+ rule : (F, F, List(Symbol)) -> %                            rule : (F, F) -> %
+ ?~=? : (%, %) -> Boolean                                   
+ suchThat : (%, List(Symbol), (List(F) -> Boolean)) -> %
+
+)show ApplyRules
+
+ ApplyRules(Base: SetCategory,R: Join(Ring,PatternMatchable(Base),ComparableRepresentation,ConvertibleTo(Pattern(Base))),F: Join(FunctionSpace(R),PatternMatchable(Base),ConvertibleTo(Pattern(Base)))) is a package constructor
+ Abbreviation for ApplyRules is APPRULE 
+ This constructor is not exposed in this frame.
+----------------------------------------------------- Operations -----------------------------------------------------
+
+ applyRules : (List(RewriteRule(Base,R,F)), F) -> F         
+ applyRules : (List(RewriteRule(Base,R,F)), F, PositiveInteger) -> F
+
+)show Ruleset
+
+ Ruleset(Base: SetCategory,R: Join(Ring,PatternMatchable(Base),ComparableRepresentation,ConvertibleTo(Pattern(Base))),F: Join(FunctionSpace(R),PatternMatchable(Base),ConvertibleTo(Pattern(Base)))) is a domain constructor
+ Abbreviation for Ruleset is RULESET 
+ This constructor is exposed in this frame.
+----------------------------------------------------- Operations -----------------------------------------------------
+
+ ?=? : (%, %) -> Boolean                                     coerce : % -> OutputForm
+ elt : (%, F, PositiveInteger) -> F                          elt : (%, F) -> F
+ latex : % -> String                                         rules : % -> List(RewriteRule(Base,R,F))
+ ruleset : List(RewriteRule(Base,R,F)) -> %                  ?~=? : (%, %) -> Boolean
+
+)show PatternMatch
+
+ PatternMatch(Base: SetCategory,Subject: PatternMatchable(Base),Pat: ConvertibleTo(Pattern(Base))) is a package constructor
+ Abbreviation for PatternMatch is PATMATCH 
+ This constructor is exposed in this frame.
+----------------------------------------------------- Operations -----------------------------------------------------
+
+ is? : (Subject, Pat) -> Boolean                             is? : (List(Subject), Pat) -> Boolean
+ Is : (List(Subject), Pat) -> PatternMatchListResult(Base,Subject,List(Subject))
+ Is : (Subject, Pat) -> List(Equation(Subject)) if Subject has RETRACT(SYMBOL)
+ Is : (Subject, Pat) -> List(Equation(Polynomial(Subject))) if Subject has RING and not Subject has RETRACT(SYMBOL)
+ Is : (Subject, Pat) -> PatternMatchResult(Base,Subject) if not Subject has RETRACT(SYMBOL) and not Subject has RING
+
+-- Which tree and algebra domains are PatternMatchable.
+InputForm has PatternMatchable(Integer)
+
+false
+
+   Type: Boolean
+SExpression has PatternMatchable(Integer)
+
+false
+
+   Type: Boolean
+OutputForm has PatternMatchable(Integer)
+
+false
+
+   Type: Boolean
+Polynomial(Integer) has PatternMatchable(Integer)
+
+true
+
+   Type: Boolean
+Expression(Integer) has PatternMatchable(Integer)
+
+true
+
+   Type: Boolean
+-- OutputFormTools has simple structural tests on OutputForm.
+)display op is_symbol?
+
+There is one unexposed function called is_symbol? :
+   [1] (OutputForm,Symbol) -> Boolean from OutputFormTools
+)display op has_op?
+
+There is one unexposed function called has_op? :
+   [1] (OutputForm,Symbol) -> Boolean from OutputFormTools
 -- ==== end
