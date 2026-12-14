@@ -419,6 +419,11 @@ SymbolicExpression(R, A) : Exports == Implementation where
     -- instantiation; AX is the set of groups, presets expanded
     IMPL ==> ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
     AX : List Symbol := checkGroups("SymbolicExpression", A, IMPL)$SymbolicAxiomGroups
+    -- the coefficient domain (spec 3.1, realisation 3, decision 0018): every
+    -- element of R must be a numeral, whose form contains no variable
+    if not (R has IntegerNumberSystem or R has QuotientFieldCategory(Integer) _
+            or R has FloatingPointSystem) then
+        error "SymbolicExpression: the coefficient domain must be Integer, Fraction Integer, Float or DoubleFloat"
     -- hd: '+, '-, '*, '/, '^ for arithmetic nodes; the operator name for
     -- operator nodes (opr holds the operator); %lift for leaves and
     -- elements made from a value.

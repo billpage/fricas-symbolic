@@ -74,6 +74,10 @@ Symbolic(R, A) : Exports == Implementation where
     -- instantiation, before the representation is instantiated
     IMPL ==> ['identities, 'annihilation, 'involutions, 'numerals, 'associativity, 'commutativity, 'linear, 'powers, 'quotients, 'ring, 'field]
     checkGroups("Symbolic", A, IMPL)$SymbolicAxiomGroups
+    -- the coefficient domain (spec 3.1, realisation 3, decision 0018)
+    if not (R has IntegerNumberSystem or R has QuotientFieldCategory(Integer) _
+            or R has FloatingPointSystem) then
+        error "Symbolic: the coefficient domain must be Integer, Fraction Integer, Float or DoubleFloat"
     Rep := G
     -- conversions to and from the representation
     rp(x : %) : G == x pretend G
