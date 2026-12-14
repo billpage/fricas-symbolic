@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate docs/tutorial/tutorial.md from its template and recorded transcripts.
+"""Generate docs/tutorial/tutorial.md (and the directory's README.md) from templates.
 
-    python3 tools/tutorial/build_tutorial.py            # write tutorial.md
-    python3 tools/tutorial/build_tutorial.py --check    # fail if tutorial.md differs
+    python3 tools/tutorial/build_tutorial.py            # write tutorial.md and README.md
+    python3 tools/tutorial/build_tutorial.py --check    # fail if either differs
 
 The template (docs/tutorial/tutorial.src.md) is ordinary GitHub markdown with
 placeholders of the form
@@ -19,6 +19,13 @@ shown without their (empty) result, warnings ("Warning: ...") are shown, and the
 Type line is dropped when it is
 Boolean, Void, InputForm or String, or a SymbolicExpression-family type (the
 text says what the type is).  No result is ever typed by hand.
+
+docs/tutorial/README.md is built from docs/tutorial/README.src.md: its
+<!--abstract--> line becomes the opening of tutorial.src.md, up to the first
+"---" rule (title, dates, the notebook link, the contents), with links to
+sections of the tutorial ("#...") pointed at tutorial.md and "this document"
+read as "the tutorial", so GitHub shows the abstract when the directory is
+opened.
 """
 import argparse
 import difflib
@@ -90,25 +97,46 @@ def build(src_path, transcripts):
                   Path(src_path).read_text())
 
 
+def build_readme(src_path, readme_src):
+    head, sep, _ = Path(src_path).read_text().partition('\n---\n')
+    if not sep:
+        sys.exit('error: no "---" rule after the opening of the tutorial')
+    head = re.sub(r'<!--[^>]*-->\n', '', head).strip('\n')
+    head = re.sub(r'\]\(#', '](tutorial.md#', head)
+    head = head.replace('in this document', 'in [the tutorial](tutorial.md)')
+    template = Path(readme_src).read_text()
+    if template.count('<!--abstract-->') != 1:
+        sys.exit(f'error: {readme_src} needs one <!--abstract--> line')
+    return template.replace('<!--abstract-->', head)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--src', default=TUT / 'tutorial.src.md')
     ap.add_argument('--transcripts', default=TUT / 'transcripts', type=Path)
     ap.add_argument('-o', '--output', default=TUT / 'tutorial.md', type=Path)
+    ap.add_argument('--readme-src', default=TUT / 'README.src.md', type=Path)
+    ap.add_argument('--readme', default=TUT / 'README.md', type=Path)
     ap.add_argument('--check', action='store_true',
-                    help='do not write; exit 1 if the output file would change')
+                    help='do not write; exit 1 if an output file would change')
     a = ap.parse_args()
-    text = build(a.src, a.transcripts)
-    if a.check:
-        old = a.output.read_text() if a.output.exists() else ''
-        if old == text:
-            print(f'{a.output.name}: up to date')
-            return
-        sys.stdout.writelines(difflib.unified_diff(
-            old.splitlines(True), text.splitlines(True), 'committed', 'generated', n=1))
-        sys.exit(f'{a.output.name} is out of date; run build_tutorial.py')
-    a.output.write_text(text)
-    print(f'{a.output}: {len(text.splitlines())} lines')
+    outputs = [(a.output, build(a.src, a.transcripts)),
+               (a.readme, build_readme(a.src, a.readme_src))]
+    stale = []
+    for path, text in outputs:
+        if a.check:
+            old = path.read_text() if path.exists() else ''
+            if old == text:
+                print(f'{path.name}: up to date')
+                continue
+            sys.stdout.writelines(difflib.unified_diff(
+                old.splitlines(True), text.splitlines(True), 'committed', 'generated', n=1))
+            stale.append(path.name)
+        else:
+            path.write_text(text)
+            print(f'{path}: {len(text.splitlines())} lines')
+    if stale:
+        sys.exit(f'{", ".join(stale)} out of date; run build_tutorial.py')
 
 
 if __name__ == '__main__':
