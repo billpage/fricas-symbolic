@@ -10,6 +10,7 @@ the copying.
 | `../../docs/tutorial/transcripts/NAME.out` | A recorded run: the commands echoed with FriCAS's results, in one-line (`Format1D`) form. |
 | `../../docs/tutorial/*.input` | The scripts that were run. Each has `-- ==== SECTION` marker lines that divide its transcript into the sections the placeholders name. |
 | `build_tutorial.py` | Replaces each placeholder by the commands and results of that section, in a `text` block. |
+| `../../docs/tutorial/README.src.md` | The directory's README: a `<!--abstract-->` line, replaced by the tutorial's opening (up to its first `---`), then the list of files. `build_tutorial.py` writes `README.md` from it, so GitHub shows the abstract when `docs/tutorial/` is opened. |
 | `parse_run.py` | Reads a transcript and splits it into sections, commands, results, messages and types. |
 | `build_notebook.py` | Builds `docs/tutorial/tutorial.ipynb`, the same tutorial as a [jFriCAS](https://github.com/fricas/jfricas) notebook, from the same template and transcripts. |
 | `check_notebook_run.py` | Writes a FriCAS script that runs the notebook's code cells, and compares a run of it with the outputs saved in the notebook. |
@@ -17,7 +18,7 @@ the copying.
 ## Use
 
 ```sh
-python3 tools/tutorial/build_tutorial.py           # rewrite docs/tutorial/tutorial.md
+python3 tools/tutorial/build_tutorial.py           # rewrite docs/tutorial/tutorial.md and README.md
 python3 tools/tutorial/build_tutorial.py --check   # exit 1, with a diff, if it is out of date
 make tutorial-md / make tutorial-md-check          # the same, through make
 ```

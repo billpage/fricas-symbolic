@@ -19,7 +19,8 @@ notebook reads on GitHub without being run; running a cell in jFriCAS
 replaces them.  Two set-up cells at the top compile the library into
 build/notebook/ and choose the output format.
 
-Markdown.  Math written as $`...`$ for GitHub's markdown renderer becomes
+Markdown.  A paragraph after a "<!-- not in notebook -->" line is left out
+(the tutorial's link to this notebook).  Math written as $`...`$ for GitHub's markdown renderer becomes
 $...$ (notebook renderers use plain MathJax); relative links become absolute
 github.com links (a notebook resolves them against a commit, not the file);
 each heading gets an <a id> anchor with GitHub's slug, so the tutorial's
@@ -114,9 +115,16 @@ def anchor_headings(text):
     return re.sub(r'^(#{1,6}) (.+)$', repl, text, flags=re.M)
 
 
+def drop_md_only(text):
+    """Drop each paragraph that follows a <!-- not in notebook --> line
+    (text meant for tutorial.md only, such as the link to this notebook)."""
+    return re.sub(r'<!-- not in notebook -->\n.*?(\n\n|\Z)', '', text,
+                  flags=re.DOTALL)
+
+
 def markdown_cells(text):
     """Split at headings and at '---' rules; convert each piece."""
-    text = convert_math(absolute_links(text))
+    text = convert_math(absolute_links(drop_md_only(text)))
     pieces, cur, in_fence = [], [], False
     for line in text.split('\n'):
         if line.startswith('```'):
