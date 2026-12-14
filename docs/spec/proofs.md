@@ -32,9 +32,9 @@ From (N1) and (N2): if $`N_A(s) = N_A(t)`$ then $`s =_A N_A(s) = N_A(t) =_A t`$ 
 
 ## A.4 Proposition 2
 
-**Proposition 2.** If $`A`$ is sound (S) and $`\mathcal R_A`$ terminates (T), then every operation of $`P_A`$ preserves (Val), and $`\mathrm{val}: P_A \to E`$ is a $`\Sigma`$-homomorphism; with equality $`\equiv`$, $`P_A`$ is isomorphic to its image in $`E`$.
+**Proposition 2.** If $`R`$ satisfies (Coef), $`A`$ is sound (S) and $`\mathcal R_A`$ terminates (T), then the leaves of $`P_A`$ satisfy (Val), every operation of $`P_A`$ preserves it, and $`\mathrm{val}: P_A \to E`$ is a $`\Sigma`$-homomorphism; with equality $`\equiv`$, $`P_A`$ is isomorphic to its image in $`E`$.
 
-*Proof.* $`\mathrm{nf}_A(\omega(\vec t))`$ exists by (T). It satisfies $`[\![\mathrm{nf}_A(\omega(\vec t))]\!] = [\![\omega(\vec t)]\!]`$ by Lemma 1, and the right side equals $`\omega_E(\vec v)`$ by (Val) for the arguments. Equality is the kernel of $`\mathrm{val}`$, so $`\mathrm{val}`$ is injective on the quotient. $`\square`$
+*Proof.* The leaves are the variables and the constants. A variable $`x`$ has form $`x`$ and value $`x`$. A constant $`c \in R`$ has form $`\mathrm{convert}(c)`$ and value $`c`$, and $`[\![\mathrm{convert}(c)]\!] = c`$ by (Coef); without (Coef) this case fails, because the form of $`c`$ may contain a variable that evaluates to the variable of $`E`$, not to $`c`$ (decision 0018). For an operation, $`\mathrm{nf}_A(\omega(\vec t))`$ exists by (T). It satisfies $`[\![\mathrm{nf}_A(\omega(\vec t))]\!] = [\![\omega(\vec t)]\!]`$ by Lemma 1, and the right side equals $`\omega_E(\vec v)`$ by (Val) for the arguments. Equality is the kernel of $`\mathrm{val}`$, so $`\mathrm{val}`$ is injective on the quotient. $`\square`$
 
 ## A.5 Substitution (Sub)
 

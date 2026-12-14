@@ -16,6 +16,8 @@
 
 `symbolic.spad` needs `symexpr.spad` compiled first.
 
+**Coefficient domains.** Hypothesis (Coef) of spec §3.1 is checked when a type is built: `SymbolicExpression(R, A)` and `Symbolic(R, A)` accept as $`R`$ exactly the domains that are an `IntegerNumberSystem` (`Integer`), a `QuotientFieldCategory(Integer)` (`Fraction Integer`) or a `FloatingPointSystem` (`Float`, `DoubleFloat`), and signal an error for any other, as they do for an inadmissible $`A`$. So the interpreter cannot build a tower such as `SymbolicExpression(SymbolicExpression(Integer, [basic]), [polynomial])` when an expression mixes two axiom lists: it reports the error instead ([decision 0018](../decisions/0018-numeral-coefficients.md)).
+
 **No categories that depend on $`A`$.** FriCAS 1.4.0's Spad compiler cannot export a category conditionally on the value of a parameter such as $`A`$ (`if member?('ring, A) then CommutativeRing` stops with `System error: formatInfo`). One constructor `Symbolic(R, A)` therefore cannot claim the categories that a particular $`A`$ proves, and its algebra is reached through `eval` (spec §4.2).
 
 ## 2. Partiality

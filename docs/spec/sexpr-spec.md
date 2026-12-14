@@ -36,6 +36,8 @@ G1 and G3 constrain what the *form* may do automatically, and G2 and G6 constrai
 
 Fix a coefficient domain $`R`$, such as `Integer`, and let $`K = \mathrm{Frac}(R)`$ be its field of fractions. The elements of $`K`$ are the **numerals**; for a floating-point $`R`$ see [Realisation §3](realisation.md#3-numerals). Let $`X`$ be the set of variables, FriCAS `Symbol`s.
 
+**Hypothesis (Coef).** Every element of $`R`$ is a numeral: its form, FriCAS `convert(c)@InputForm`, contains no variable, and $`[\![\mathrm{convert}(c)]\!] = c`$ (§3.2). In FriCAS this means that $`R`$ is `Integer`, `Fraction Integer`, `Float` or `DoubleFloat` ([Realisation §1](realisation.md#1-constructors-and-files)). A coefficient domain whose elements contain variables, such as `Polynomial Integer` or `SymbolicExpression` itself, would let one name denote both a variable of $`X`$ and a constant of $`R`$, and (Val) would fail ([decision 0018](../decisions/0018-numeral-coefficients.md)).
+
 The **signature** $`\Sigma`$ has the numerals as constants; $`+`$, $`-`$, $`\cdot`$, $`/`$ and `^` as binary operators; unary $`-`$; and named functions $`\Phi = \{\sin, \exp, \log, \ldots\}`$ with their arities.
 
 The **terms** $`T = T_\Sigma(X)`$ form the term algebra (absolutely free $`\Sigma`$-algebra) over $`X`$. A term is what the user wrote, as a labelled tree: FriCAS `InputForm`. Subtraction and division are kept as operators of their own, not as $`+`$ and $`\cdot`$ with inverses, because the user writes them. The **size** $`\lvert t\rvert`$ of a term is its number of nodes, a numeral counting as one node.
@@ -128,9 +130,9 @@ where $`\mathrm{NF}_A`$ is the set of normal forms. The **form** $`t`$ is what i
 
 **Invariant (Val):** $`v = [\![t]\!]`$.
 
-**Proposition 2.** If $`A`$ is sound (S) and $`\mathcal R_A`$ terminates (T), then every operation preserves (Val), and the map $`\mathrm{val}: P_A \to E`$ is a $`\Sigma`$-homomorphism. With equality $`\equiv`$, $`P_A`$ is isomorphic to its image in $`E`$. Hence $`P_A`$ satisfies every equational law that $`E`$ satisfies, and may claim every category $`E`$ has (`Field`, `FunctionSpace`, …). ([Proof](proofs.md#a4-proposition-2).)
+**Proposition 2.** If $`R`$ satisfies (Coef), $`A`$ is sound (S) and $`\mathcal R_A`$ terminates (T), then the leaves satisfy (Val), every operation preserves it, and the map $`\mathrm{val}: P_A \to E`$ is a $`\Sigma`$-homomorphism. With equality $`\equiv`$, $`P_A`$ is isomorphic to its image in $`E`$. Hence $`P_A`$ satisfies every equational law that $`E`$ satisfies, and may claim every category $`E`$ has (`Field`, `FunctionSpace`, …). ([Proof](proofs.md#a4-proposition-2).)
 
-So **`SymbolicExpression` needs only (S) and (T), not (CR)**. Equality comes from the value, so different normal forms of one term would merely be different presentations of one element. Confluence is still wanted, for G7 (a deterministic display), but correctness does not depend on it.
+So, given (Coef) for $`R`$, **`SymbolicExpression` needs only (S) and (T), not (CR)**. Equality comes from the value, so different normal forms of one term would merely be different presentations of one element. Confluence is still wanted, for G7 (a deterministic display), but correctness does not depend on it.
 
 **Primitives:**
 
