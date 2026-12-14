@@ -115,7 +115,7 @@ Every group is **sound**: each of its rules holds in `Expression` wherever its l
 - **Rewrite rules of your own on `Symbolic`.** `Symbolic` rewrites automatically only by the axiom groups in $`A`$. A rule made with `rule` or `_rule` needs a domain with pattern matching (a `FunctionSpace`), which `Symbolic` is not; on `SymbolicExpression` such rules work today. For a `Symbolic` term, carry it to `SymbolicExpression` with `eval`, apply the rule there, and read the result back. A matcher for `Symbolic` itself would have to match modulo $`A`$: with `commutativity`, for example, a pattern must match a sum whatever the order of its operands.
 - **Groups beyond `field`,** such as trigonometric identities.
 
-Comments on any of these are welcome in Issues or Discussions ([tutorial §9](docs/tutorial/tutorial.md#9-where-this-can-go)).
+Further directions (noncommutative and graded rungs, Cartan's calculus, something like REDUCE's EXCALC) are collected in [`docs/future-work.md`](docs/future-work.md). Comments on any of these are welcome in Issues or Discussions ([tutorial §9](docs/tutorial/tutorial.md#9-where-this-can-go)).
 
 ## 7. Where to read next
 

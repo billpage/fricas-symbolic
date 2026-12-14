@@ -174,6 +174,8 @@ The options were to keep the written substitution and document the error; to sub
 
 ## 13. Possible extensions and open questions
 
+Proposals that go beyond these, with sources and a possible order, are in [`future-work.md`](future-work.md).
+
 - **Display order of `Symbolic`.** Terms are sorted by $`\prec`$, not by degree: $`(x-y)^3`$ shows as `3*x*y^2-3*y*x^2+x^3-y^3`. A degree order is a possible later change, after wider review ([plan](plans/symbolic-ladder.md) §4).
 - **User rewrite rules on `Symbolic`** (G4). `Symbolic` rewrites automatically only by the groups in $`A`$. A user rule, made with `rule` or `_rule`, is a `RewriteRule` over a `FunctionSpace` with pattern matching, and `Symbolic` is neither (decision 0011), so no rule can be built over it. Two consequences, checked on FriCAS 1.4.0 (script and transcript: [`docs/runs/symbolic-rewrite-rules.input`](runs/symbolic-rewrite-rules.input), [`.out`](runs/symbolic-rewrite-rules.out)):
   - A rule built over `Expression Integer` and applied to a `Symbolic` term seems to work, but the interpreter first converts the term to `Expression Integer`: `sin(b)^2+cos(b)^2` gives `1` of type `Expression Integer`, and the written form is lost.

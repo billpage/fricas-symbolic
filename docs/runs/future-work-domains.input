@@ -1,0 +1,28 @@
+-- FriCAS 1.4.0 domains that docs/future-work.md refers to (§3, §4).
+-- The recorded transcript is docs/runs/future-work-domains.out (see
+-- docs/runs/README.md). Needs no package from this repository.
+
+)set break resume
+
+-- ==== domains
+)abbrev query XDistributedPolynomial
+)abbrev query AntiSymm
+)abbrev query CliffordAlgebra
+)abbrev query DeRhamComplex
+)abbrev query LiePolynomial
+)abbrev query LyndonWord
+)what op LyndonBasis
+
+-- ==== no-interior-product
+-- No operation for the interior product or the Lie derivative.
+)what op interior
+)what op lieDerivative
+
+-- ==== derham
+-- DeRhamComplex has the exterior derivative, in coordinates.
+X := DeRhamComplex(Integer, [x, y, z])
+dx := generator(1)$X
+dy := generator(2)$X
+dx*dy + dy*dx
+f := (x*y)::Expression(Integer)::X
+exteriorDifferential(f*dx)
