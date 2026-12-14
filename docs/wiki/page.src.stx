@@ -61,6 +61,10 @@ Keep what you typed, know what it means
   An expression prints as written; 'form' is the stored tree and 'value' its meaning in
   'Expression Integer'. Asking whether it is zero uses the value.
 
+  A tree that contains the operator ^ is shown as plain text, with TeX output switched off
+  around it: FriCAS 1.4.0's TeX output does not escape ^ in a symbol, and one LaTeX error
+  stops every formula on the page from being rendered.
+
 <<input:quick-start>>
 
   Equality follows the value. Without '@Boolean', '=' builds an **Equation**, as elsewhere in
