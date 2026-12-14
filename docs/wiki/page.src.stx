@@ -1,0 +1,120 @@
+Symbolic (unevaluated) expressions: the fricas-symbolic package
+
+  Author: Bill Page
+
+  Version: <<version>>, for FriCAS 1.4.0 or later
+
+Description
+
+  This page compiles the package and runs examples from its tutorial. It is the successor of
+  SandBoxSymbolicExpressions (2016-17), whose code no longer compiles with FriCAS 1.4.0.
+
+  The 2017 prototype used two different equalities at once, so FriCAS's own algorithms gave
+  wrong answers on it, for example 'sum(x, x=1..10)' was 100. The redesign has two constructors,
+  each with one equality:
+
+  - **!SymbolicExpression**(R, A): every element is a pair, its written form and its value in
+    'Expression R'. Equality is equality of values, so it is an honest **!FunctionSpace**:
+    'integrate', 'sum', 'limit' and so on give the answers of 'Expression R', while the display
+    keeps what was written.
+
+  - **Symbolic**(R, A): terms modulo the axioms A, equal when they have the same normal form.
+    This is for purely syntactic work (unification, rewriting, $1+2 \ne 3$).
+    **!SymbolicEvaluation** interprets a term in any ring that satisfies A, for example in
+    matrices when A has no commutativity.
+
+  A is a list of axiom groups ('identities', 'annihilation', 'involutions', 'numerals',
+  'associativity', 'commutativity', 'linear', 'powers', 'quotients', 'ring', 'field') or one of
+  the presets 'basic', 'polynomial' and 'rational'.
+
+Where to find more
+
+  - "Repository":https://github.com/billpage/fricas-symbolic and
+    "release <<version>>":https://github.com/billpage/fricas-symbolic/releases/tag/<<version>>
+
+  - "Orientation":https://github.com/billpage/fricas-symbolic/blob/main/ORIENTATION.md:
+    the idea, the domains compared, which constructor to use
+
+  - "Tutorial":https://github.com/billpage/fricas-symbolic/blob/main/docs/tutorial/tutorial.md,
+    with nine use cases; also as a
+    "jFriCAS notebook":https://github.com/billpage/fricas-symbolic/blob/main/docs/tutorial/tutorial.ipynb
+
+  - "Specification":https://github.com/billpage/fricas-symbolic/blob/main/docs/spec/sexpr-spec.md
+    and the decision records in 'docs/decisions/'
+
+  - Discussion: fricas-devel, "[ANN] fricas-symbolic 0.1.0" (December 2026); bug reports as
+    "issues in the repository":https://github.com/billpage/fricas-symbolic/issues
+
+Source
+
+  The two files of release <<version>>, unchanged: 'src/algebra/symexpr.spad' defines
+  **!SymbolicExpression**, **!SymbolicTermOrder**, **!SymbolicAxiomGroups**, **!SymbolicNumeral**
+  and **!InputFormEvaluation**; 'src/algebra/symbolic.spad' defines **Symbolic** and
+  **!SymbolicEvaluation**. In your own FriCAS, compile them with ')compile'.
+
+<<spad:src/algebra/symexpr.spad>>
+
+<<spad:src/algebra/symbolic.spad>>
+
+Keep what you typed, know what it means
+
+  An expression prints as written; 'form' is the stored tree and 'value' its meaning in
+  'Expression Integer'. Asking whether it is zero uses the value.
+
+<<input:quick-start>>
+
+  Equality follows the value. Without '@Boolean', '=' builds an **Equation**, as elsewhere in
+  FriCAS.
+
+<<input:equality-is-value>>
+
+Calculus on expressions that remember their form
+
+  'D', 'integrate', 'limit' and 'sum' are the library's own algorithms, run on the value.
+  'check' tests that the value of a result is what its form evaluates to.
+
+<<input:calculus>>
+
+Rewrite rules that act on what was written
+
+  The two addition theorems as rules. In 'big', both rules find their pattern inside a larger
+  expression, because the written structure is kept.
+
+<<input:rules>>
+
+  The same rules on plain 'Expression Integer': in 'big' the products were expanded before the
+  rules could see them, so 'rc rs big' returns 'big' unchanged.
+
+<<input:rules-in-expression>>
+
+Purely syntactic work with Symbolic
+
+  With no axioms nothing is rewritten: 'x+0' is not 'x', and 1+1+1 keeps its shape.
+
+<<input:term-rungs-none>>
+
+  With 'polynomial' (the axioms of a commutative ring) terms are polynomials in their atoms;
+  'sin(x)' is an atom, and no axiom says that $\sin^2 x + \cos^2 x = 1$.
+
+<<input:term-rungs-ring>>
+
+  With 'rational' fractions are reduced.
+
+<<input:term-rungs-field>>
+
+Interpreting a term in a structure
+
+  Without commutativity, 'p*q' and 'q*p' are different terms, and they evaluate to different
+  matrices.
+
+<<input:bridge-matrices>>
+
+  Terms move between axiom lists by reading back their form.
+
+<<input:bridge-readback>>
+
+More
+
+  The tutorial goes on with floats, conversions, the presets and the checks made when a type is
+  built (a list that is not admissible is an error at once). Try your own examples in the
+  SandBox.
