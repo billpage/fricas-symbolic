@@ -1,4 +1,5 @@
--- FriCAS 1.4.0 domains that docs/future-work.md refers to (§3, §4).
+-- FriCAS 1.4.0 domains and constructors that docs/future-work.md refers to
+-- (§2, FW2; §3; §4).
 -- The recorded transcript is docs/runs/future-work-domains.out (see
 -- docs/runs/README.md). Needs no package from this repository.
 
@@ -26,3 +27,20 @@ dy := generator(2)$X
 dx*dy + dy*dx
 f := (x*y)::Expression(Integer)::X
 exteriorDifferential(f*dx)
+
+-- ==== pattern-matching
+-- The constructors behind user rules all require F : FunctionSpace R;
+-- the matcher PatternMatch needs only Subject : PatternMatchable Base.
+)show RewriteRule
+)show ApplyRules
+)show Ruleset
+)show PatternMatch
+-- Which tree and algebra domains are PatternMatchable.
+InputForm has PatternMatchable(Integer)
+SExpression has PatternMatchable(Integer)
+OutputForm has PatternMatchable(Integer)
+Polynomial(Integer) has PatternMatchable(Integer)
+Expression(Integer) has PatternMatchable(Integer)
+-- OutputFormTools has simple structural tests on OutputForm.
+)display op is_symbol?
+)display op has_op?
