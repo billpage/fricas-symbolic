@@ -23,6 +23,15 @@ and the tutorial's commands come from the working tree.
 
 --script writes a FriCAS script instead (compile the files, then the
 commands), to check the page's code with run_fricas before pasting it.
+
+TeX.  The wiki typesets results with FriCAS's TeX output and renders all of
+a page's formulas in one LaTeX run, so a single LaTeX error leaves every
+formula on the page as raw source.  FriCAS 1.4.0's TexFormat escapes only
+'%' and '_' in a symbol, so an InputForm result that contains '^' (or one of
+& # $ ~ { } and backslash) is invalid LaTeX.  Such commands, found from their
+recorded results in docs/tutorial/transcripts/, are wrapped in
+")set output tex off / algebra on" and back, so their results show as plain
+text.
 """
 import argparse
 import re
@@ -31,6 +40,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools' / 'tutorial'))
+from parse_run import parse  # noqa: E402
+
+TRANSCRIPT = ROOT / 'docs' / 'tutorial' / 'transcripts' / 'walkthrough.out'
+TEX_UNSAFE = set('^&#$~{}\\')
+TEX_OFF = [')set output tex off', ')set output algebra on']
+TEX_ON = [')set output algebra off', ')set output tex on']
 TEMPLATE = ROOT / 'docs' / 'wiki' / 'page.src.stx'
 TUTORIAL_INPUT = ROOT / 'docs' / 'tutorial' / 'tutorial.input'
 PLACEHOLDER = re.compile(r'^<<(spad|input):([\w./-]+)>>$', re.M)
@@ -47,6 +63,22 @@ def input_sections():
     return secs
 
 
+def tex_unsafe_commands():
+    """Commands whose recorded result is an InputForm that TexFormat turns
+    into invalid LaTeX."""
+    secs, _ = parse(str(TRANSCRIPT))
+    return {c['in'] for cmds in secs.values() for c in cmds
+            if c['type'] == 'InputForm'
+            and TEX_UNSAFE & set(''.join(c['out']))}
+
+
+def with_tex_guard(lines, unsafe):
+    out = []
+    for line in lines:
+        out += TEX_OFF + [line] + TEX_ON if line in unsafe else [line]
+    return out
+
+
 def placeholders():
     return PLACEHOLDER.findall(TEMPLATE.read_text())
 
@@ -61,6 +93,7 @@ def at_ref(ref, path):
 
 def build(version):
     secs = input_sections()
+    unsafe = tex_unsafe_commands()
 
     def fill(m):
         kind, arg = m.group(1), m.group(2)
@@ -71,7 +104,8 @@ def build(version):
             return '\\begin{spad}\n' + text + '\n\\end{spad}'
         if arg not in secs:
             sys.exit(f'error: tutorial.input has no section {arg!r}')
-        return '\\begin{axiom}\n' + '\n'.join(secs[arg]) + '\n\\end{axiom}'
+        lines = with_tex_guard(secs[arg], unsafe)
+        return '\\begin{axiom}\n' + '\n'.join(lines) + '\n\\end{axiom}'
 
     text = PLACEHOLDER.sub(fill, TEMPLATE.read_text())
     return text.replace('<<version>>', version)
