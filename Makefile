@@ -5,7 +5,10 @@
 #   make tutorial     run docs/tutorial/tutorial.input; the log is build/tutorial/run.log
 #   make tutorial-md  regenerate docs/tutorial/tutorial.md from its template and transcripts
 #   make tutorial-md-check   fail if tutorial.md is out of date (needs no FriCAS)
-#   make lint         check the math in the markdown documents, and tutorial-md-check
+#   make notebook   regenerate docs/tutorial/tutorial.ipynb (jFriCAS) the same way
+#   make notebook-check      fail if tutorial.ipynb is out of date (needs no FriCAS)
+#   make lint         check the math in the markdown documents, tutorial-md-check
+#                     and notebook-check
 #   make clean
 #
 # FRICAS names the FriCAS command (default: fricas on the PATH). Each check
@@ -18,7 +21,8 @@ FRICAS ?= fricas
 BUILD  := build
 TOP    := $(CURDIR)
 
-.PHONY: check check-symexpr check-symbolic tutorial tutorial-md tutorial-md-check lint clean
+.PHONY: check check-symexpr check-symbolic tutorial tutorial-md tutorial-md-check \
+        notebook notebook-check lint clean
 
 check: check-symexpr check-symbolic
 
@@ -55,7 +59,13 @@ tutorial-md:
 tutorial-md-check:
 	python3 tools/tutorial/build_tutorial.py --check
 
-lint: tutorial-md-check
+notebook:
+	python3 tools/tutorial/build_notebook.py
+
+notebook-check:
+	python3 tools/tutorial/build_notebook.py --check
+
+lint: tutorial-md-check notebook-check
 	python3 tools/check_md_math.py docs/ references/ README.md ORIENTATION.md \
 	  CONTRIBUTING.md GLOSSARY.md AGENTS.md AI-USE.md
 

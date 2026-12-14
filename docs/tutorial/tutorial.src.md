@@ -130,6 +130,8 @@ To work interactively, start FriCAS in the repository directory and compile the 
 )compile src/algebra/symbolic.spad
 ```
 
+The same tutorial is also a Jupyter notebook for the [jFriCAS](https://github.com/fricas/jfricas) kernel, [`tutorial.ipynb`](tutorial.ipynb) (open it from this directory; its first cell compiles the two files).
+
 `symexpr.spad` defines `SymbolicExpression`, `SymbolicTermOrder`, `SymbolicAxiomGroups`, `SymbolicNumeral` and `InputFormEvaluation`. `symbolic.spad` defines `Symbolic` and `SymbolicEvaluation`. If you load compiled libraries with `)lib` instead, load the directory twice (a FriCAS 1.4.0 ordering issue with `)lib )dir`).
 
 In the transcripts below, `SE` stands for `SymbolicExpression(Integer, [basic])` and is introduced with a macro, `==>`. A `Type:` line is shown only when the type of a result is itself informative; results in the domain being demonstrated are not annotated.
