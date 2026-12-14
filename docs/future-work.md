@@ -28,6 +28,14 @@ Proposals are numbered FW1, FW2, … so that they can be cited.
 - The matcher itself does not need `FunctionSpace`: `PatternMatch(Base, Subject, Pat)`, which exports `is?`, needs only `Subject : PatternMatchable(Base)`.
 - None of FriCAS's tree domains is `PatternMatchable`: `InputForm`, `SExpression` and `OutputForm` are not, while `Polynomial Integer` and `Expression Integer` are.
 
+**Matching without rules already exists in FriCAS.** `Polynomial Integer` is `PatternMatchable` but not a `FunctionSpace`, and this is a building block rather than a place for rules. `PolynomialCategory` gets `patternMatch` from `PatternMatchPolynomialCategory`, which decomposes a polynomial with `isPlus`, `isTimes` and `isExpt` and takes the matcher for its variables as an argument. `Expression`'s own `patternMatch` passes its representation, a polynomial over kernels, to that package, with `PatternMatchKernel` for the kernels; `Fraction` matches numerator and denominator through `PatternMatchQuotientFieldCategory`. Used directly ([`docs/runs/future-work-domains.input`](runs/future-work-domains.input), section "polynomial-matching"):
+
+- `patternMatch(y^2+3, a^2+3, new())` on `Polynomial Integer` gives `[[key=a, entry=y]]`, and the pattern `a^3+3` does not match;
+- `is?` works with the polynomial domain itself as pattern type, `PatternMatch(Integer, P, P)`; the third argument must be `ConvertibleTo Pattern Integer`, which `Pattern Integer` is not. Converting a polynomial to a pattern makes its symbols match variables, so a literal symbol cannot be written in such a pattern;
+- `RewriteRule(Integer, Integer, Polynomial Integer)` is not a valid type, and a rule written in the interpreter, over `Expression Integer`, converts a polynomial before rewriting it.
+
+So FriCAS separates matching, which any `PatternMatchable` domain may offer, from applying rules, which only a `FunctionSpace` gets. Route 2 below follows that division.
+
 The fricas-devel thread "pattern matching" (23–25 March 2026) started from a request by Martin R. to match `InputForm`. Waldek Hebisch's answers: there is no matching for `InputForm`; `Pattern` assumes FriCAS expressions, with operators and kernels, so a matcher for `InputForm` should probably not use that machinery; a matcher for one tree domain is easy to write, and the hard parts are a notation for match variables (he suggested something like `?(x)`) and support in the language; `OutputFormTools` has simple structural tests for `OutputForm`. Peter Broadbery described work on matching in the Aldor language (aldor issue #175).
 
 Three routes for `Symbolic`:
@@ -35,6 +43,37 @@ Three routes for `Symbolic`:
 1. **Today:** carry the term to `SymbolicExpression` with `eval`, apply the rule there, and read the result back ([`docs/runs/symbolic-rewrite-rules.input`](runs/symbolic-rewrite-rules.input)). A rule built over `Expression Integer` and applied to a `Symbolic` term converts the term to `Expression` and loses its form.
 2. **`Symbolic` as `PatternMatchable`:** implement `patternMatch` on normal forms, so that `is?` works. Rule application would still need a package of its own, since `ApplyRules` requires `FunctionSpace`. Matching must respect $`A`$: under `commutativity` a pattern has to match a sum whatever the order of its operands (AC matching), and patterns themselves must be normalised.
 3. **A tree matcher for `InputForm`**, with explicit match variables, as Waldek outlined. It would be useful upstream independently of this package (Martin R. needed it), and `Symbolic` could match its normal forms with it. A candidate upstream contribution, to be discussed on fricas-devel first.
+4. **A matcher with a proof** (FW25), which would give routes 2 and 3 a specification and a correctness theorem.
+
+**FW25. Matching and rewriting with a proof.** Instead of a heuristic matcher, rules on `Symbolic` can rest on the theory of equational matching and unification, which is mature and partly machine-checked (Baader and Snyder; Baader and Nipkow, ch. 10).
+
+*The problem.* A pattern is a term over $`\Sigma`$ with match variables $`V`$, disjoint from the symbols $`X`$. For an admissible $`A`$ and a normal form $`t`$, the $`A`$-matching problem $`p \le_A t`$ asks for substitutions $`\sigma : V \to T`$ with
+
+```math
+p\sigma =_A t, \qquad\text{equivalently}\qquad N_A(p\sigma) = t \quad\text{by (N1) and (N2)}.
+```
+
+A set $`M`$ of solutions is *complete* if every solution is an instance, modulo $`=_A`$, of a member of $`M`$. A matcher `matches(p, t)` would be required to be
+
+- **(M1) sound:** $`N_A(p\sigma) = t`$ for every returned $`\sigma`$;
+- **(M2) complete:** its result is a complete set of solutions;
+- **(M3) minimal:** no member is an instance of another;
+- **(M4) terminating.**
+
+Whether finite complete sets exist depends on the theory, its *unification type*: syntactic unification is unitary, $`C`$ and $`AC`$ are finitary, $`A`$ is infinitary for unification. Matching is easier: the subject is fixed, and under $`A`$ and $`AC`$ each variable takes a non-empty part of it, so the solutions are finite; deciding $`AC`$-matching is NP-complete (Benanav, Kapur and Narendran).
+
+*Two levels.*
+
+1. **Structural matching** against the stored normal form, treating its container structurally: syntactically for P0/M0, modulo $`C`$ for P1/M1, by segments of a list for P2/M2, by sub-multisets for P3/M3 and for the term lists of P4, M4 and M5, with optional identity elements as in FriCAS's `optional`. Finite in every rung. Certified algorithms exist: syntactic matching and unification in Isabelle (AFP entry *First-Order Terms*), and matching for free, commutative and $`AC`$ symbols in Coq (Contejean 2004). Structural matching is sound for $`=_A`$ but not complete when $`A`$ has inverses or distributivity: under P4 the pattern $`x + y`$ matches $`a`$ with $`x \mapsto a - z,\ y \mapsto z`$ for every $`z`$, which no split of the subject produces.
+2. **Theory matching**, complete modulo $`=_A`$, where an algorithm with a completeness theorem exists: $`C`$, $`AC`$ (Stickel's algorithm; certified in PVS by Ayala-Rincón et al. 2022), and the commutative/monoidal theories (abelian monoids and groups, the rungs P4, M4, M5) through linear Diophantine systems (Baader and Nutt). Matchers may then contain fresh variables: $`\{x \mapsto a - z,\ y \mapsto z\}`$ is one most general solution of the example above. Terms mixing these operators with free symbols ($`\sin`$, user operators) need the combination method of Baader and Schulz. For the Ring and Field rungs, matching means solving polynomial equations; no complete algorithm is proposed, and those rungs would stay structural.
+
+*Rewriting.* A rule $`l \to r`$ applied to an element $`t`$ of `Symbolic(R, A)` matches $`l`$ against a subterm of the normal form and renormalises: $`t = C[l\sigma] \leadsto N_A(C[r\sigma])`$. This is Marché's normalised rewriting, which generalises rewriting modulo a theory $`E`$ and allows $`E`$ to be abelian groups or commutative rings; termination needs only a reduction ordering compatible with $`AC`$. Whether a user's rule set is confluent modulo $`A`$ is decided by critical pairs, and computing them needs $`A`$-unification, not only matching. That is where unification, rather than matching, enters.
+
+*Verification, as for the rest of the package.* The labels (M1)–(M4) in a decision record and the specification; a Lean mirror of the structural matcher for each rung, proving (M1)–(M4) against $`N_A`$, starting with P0 (syntactic) and P3 (multisets); and a differential test against Maude, which implements matching and unification modulo associativity, commutativity and identity (not installed in the containers yet).
+
+*Interface.* FriCAS's `patternMatch` returns one `PatternMatchResult`, a single substitution or failure, so it cannot return a complete set. The proposal is `matches : (Pattern, %) -> List Substitution` with (M1)–(M4), `patternMatch` returning its first member for compatibility, and a package that applies rules to `Symbolic` by normalised rewriting.
+
+*First step.* A decision record that defines the matching problem and (M1)–(M4), adopts structural matching for every rung, and the theory matching of P1 and P3 first. The structural matcher for P0 is the `InputForm` matcher of route 3, so it could go upstream with its proof.
 
 ## 3. Noncommutative and graded rungs
 
@@ -148,3 +187,13 @@ The questions of §2 are independent of this order.
 - V. G. Kac, "Lie superalgebras", *Advances in Mathematics* 26 (1977) 8–96.
 - C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993).
 - E. Schrüfer, *EXCALC: A Differential Geometry Package*, in the REDUCE User's Manual, §20.21.
+- F. Baader, W. Snyder, "Unification theory", in J. A. Robinson, A. Voronkov (eds.), *Handbook of Automated Reasoning*, vol. I, Elsevier (2001) 447–533.
+- F. Baader, T. Nipkow, *Term Rewriting and All That*, Cambridge University Press (1998), ch. 10.
+- F. Baader, K. U. Schulz, "Unification in the union of disjoint equational theories: combining decision procedures", *J. Symbolic Computation* 21 (1996) 211–243.
+- F. Baader, W. Nutt, "Adding homomorphisms to commutative/monoidal theories, or: How algebra can help in equational unification", DFKI Research Report RR-90-16 (1990).
+- D. Benanav, D. Kapur, P. Narendran, "Complexity of matching problems", *J. Symbolic Computation* 3 (1987) 203–216.
+- M. E. Stickel, "A unification algorithm for associative-commutative functions", *J. ACM* 28(3) (1981) 423–434.
+- C. Marché, "Normalized rewriting: an alternative to rewriting modulo a set of equations", *J. Symbolic Computation* 21 (1996).
+- E. Contejean, "A certified AC matching algorithm", in *Rewriting Techniques and Applications (RTA 2004)*, LNCS 3091, Springer (2004) 70–84.
+- M. Ayala-Rincón, M. Fernández, G. Ferreira Silva, D. Nantes-Sobrinho, "A certified algorithm for AC-unification", in *Formal Structures for Computation and Deduction (FSCD 2022)*, LIPIcs (2022) 8:1–8:21.
+- C. Sternagel, R. Thiemann, "First-Order Terms", *Archive of Formal Proofs* (2018).

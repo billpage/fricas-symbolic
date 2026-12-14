@@ -1,10 +1,10 @@
 status: ok
 variant: release, output: 1d
-script: /home/wspage/fricas-work/host-runs/20261213-210832-runs-future-work-domains2/20261213-210832-runs-future-work-domains2.input
+script: /home/wspage/fricas-work/host-runs/20261213-224618-runs-future-work-domains3/20261213-224618-runs-future-work-domains3.input
 ---
-)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/9cfb25e/docs/runs/future-work-domains.input && sha256sum s.input
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/f000ae9/docs/runs/future-work-domains.input && sha256sum s.input
 
-7f565445a84cfa71b73c1b95153baaf4e5770f1aead87f162ec6fc91b021bfdd  s.input
+be98810c5e8ed55d6a5d024b36512d6eb846bf09f4372885fa190ccf449e5162  s.input
 )read s.input
 
 -- FriCAS 1.4.0 domains and constructors that docs/future-work.md refers to
@@ -174,4 +174,78 @@ There is one unexposed function called is_symbol? :
 
 There is one unexposed function called has_op? :
    [1] (OutputForm,Symbol) -> Boolean from OutputFormTools
+
+-- ==== polynomial-matching
+-- Polynomial Integer is PatternMatchable (through
+-- PatternMatchPolynomialCategory, the layer Expression's own matcher uses),
+-- but it is not a FunctionSpace: matching works, rules do not.
+P ==> Polynomial Integer
+
+   Type: Void
+pa := convert('a)@Pattern(Integer)
+
+a
+
+   Type: Pattern(Integer)
+p : P := y^2 + 3
+
+y^2+3
+
+   Type: Polynomial(Integer)
+patternMatch(p, pa^2 + 3, new()$PatternMatchResult(Integer, P))
+
+[[key=a, entry=y]]
+
+   Type: PatternMatchResult(Integer,Polynomial(Integer))
+patternMatch(p, pa^3 + 3, new()$PatternMatchResult(Integer, P))
+
+Does not match
+
+   Type: PatternMatchResult(Integer,Polynomial(Integer))
+-- The third argument of PatternMatch must be ConvertibleTo Pattern Base;
+-- Pattern Integer is not, so the next type is not valid (intended error).
+Pattern(Integer) has ConvertibleTo(Pattern(Integer))
+
+false
+
+   Type: Boolean
+is?(p, pa^2 + 3)$PatternMatch(Integer, P, Pattern Integer)
+
+   PatternMatch(Integer,Polynomial(Integer),Pattern(Integer)) is not a valid type.
+
+   Continuing to read the file...
+
+is?(p, a^2 + 3)$PatternMatch(Integer, P, P)
+
+true
+
+   Type: Boolean
+is?(p, a^3 + 3)$PatternMatch(Integer, P, P)
+
+false
+
+   Type: Boolean
+-- No rule over Polynomial Integer (intended error); a rule from the
+-- interpreter is over Expression Integer and converts the polynomial.
+RewriteRule(Integer, Integer, P)
+
+   RewriteRule(Integer,Integer,Polynomial(Integer)) is not a valid type.
+
+   Continuing to read the file...
+
+r := rule (x^2 == z)
+
+x^2==z
+
+   Type: RewriteRule(Integer,Integer,Expression(Integer))
+q : P := y^2 + 1
+
+y^2+1
+
+   Type: Polynomial(Integer)
+r q
+
+z+1
+
+   Type: Expression(Integer)
 -- ==== end

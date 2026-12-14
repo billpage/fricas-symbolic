@@ -44,3 +44,25 @@ Expression(Integer) has PatternMatchable(Integer)
 -- OutputFormTools has simple structural tests on OutputForm.
 )display op is_symbol?
 )display op has_op?
+
+-- ==== polynomial-matching
+-- Polynomial Integer is PatternMatchable (through
+-- PatternMatchPolynomialCategory, the layer Expression's own matcher uses),
+-- but it is not a FunctionSpace: matching works, rules do not.
+P ==> Polynomial Integer
+pa := convert('a)@Pattern(Integer)
+p : P := y^2 + 3
+patternMatch(p, pa^2 + 3, new()$PatternMatchResult(Integer, P))
+patternMatch(p, pa^3 + 3, new()$PatternMatchResult(Integer, P))
+-- The third argument of PatternMatch must be ConvertibleTo Pattern Base;
+-- Pattern Integer is not, so the next type is not valid (intended error).
+Pattern(Integer) has ConvertibleTo(Pattern(Integer))
+is?(p, pa^2 + 3)$PatternMatch(Integer, P, Pattern Integer)
+is?(p, a^2 + 3)$PatternMatch(Integer, P, P)
+is?(p, a^3 + 3)$PatternMatch(Integer, P, P)
+-- No rule over Polynomial Integer (intended error); a rule from the
+-- interpreter is over Expression Integer and converts the polynomial.
+RewriteRule(Integer, Integer, P)
+r := rule (x^2 == z)
+q : P := y^2 + 1
+r q
