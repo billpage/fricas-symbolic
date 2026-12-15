@@ -1151,6 +1151,31 @@ SymbolicExpression(R, A) : Exports == Implementation where
     rootsOf(p : SUP %, y : SY) : List % == [lift r for r in rootsOf(supv p, y)$E]
     zeroOf(p : SUP %, y : SY) : % == lift zeroOf(supv p, y)$E
     zerosOf(p : SUP %, y : SY) : List % == [lift r for r in zerosOf(supv p, y)$E]
+    rootSum(x : %, p : SUP %, y : SY) : % == lift rootSum(value x, supv p, y)$E
+    minPoly(k : K) : SUP % ==
+        map(lift, minPoly(lowerK k)$E)$SparseUnivariatePolynomialFunctions2(E, %)
+    definingPolynomial(x : %) : % == lift definingPolynomial(value x)
+
+    -- algebraic numbers (RetractableTo AlgebraicNumber, from
+    -- AlgebraicallyClosedFunctionSpace; R has RetractableTo Integer)
+    coerce(a : AlgebraicNumber) : % == lift(a::E)
+    retractIfCan(x : %) : Union(AlgebraicNumber, "failed") ==
+        retractIfCan(value x)@Union(AlgebraicNumber, "failed")
+
+    -- linear algebra over R (LinearlyExplicitOver R, from FunctionSpace):
+    -- the system of the values
+    matv(m : Matrix %) : Matrix E ==
+        map(value, m)$MatrixCategoryFunctions2(%, Vector %, Vector %, Matrix %,
+                                               E, Vector E, Vector E, Matrix E)
+    vecv(v : Vector %) : Vector E == map(value, v)$VectorFunctions2(%, E)
+    reducedSystem(m : Matrix %) : Matrix R == reducedSystem(matv m)$E
+    reducedSystem(m : Matrix %, v : Vector %) : Record(mat : Matrix R, vec : Vector R) ==
+        reducedSystem(matv m, vecv v)$E
+    if R has LinearlyExplicitOver Integer then
+        reducedSystem(m : Matrix %) : Matrix Integer ==
+            reducedSystem(matv m)@Matrix(Integer)
+        reducedSystem(m : Matrix %, v : Vector %) : Record(mat : Matrix Integer, vec : Vector Integer) ==
+            reducedSystem(matv m, vecv v)@Record(mat : Matrix Integer, vec : Vector Integer)
 
     -- combinatorial and primitive functions
     sbv(s : SegmentBinding %) : SegmentBinding E ==

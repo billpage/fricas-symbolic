@@ -5,6 +5,7 @@ FriCAS results quoted in the documentation outside the tutorial come from the sc
 | Script | Transcript | Used in |
 |---|---|---|
 | [`orientation.input`](orientation.input) | [`orientation.out`](orientation.out) | [`ORIENTATION.md`](../../ORIENTATION.md): §1, the table and the session of §3, and the remarks of §3 and §6 |
+| [`exports.input`](exports.input) | [`exports.out`](exports.out) | [`docs/spec/realisation.md`](../spec/realisation.md) §1: every operation that the categories of the two constructors promise is implemented |
 | [`future-work-domains.input`](future-work-domains.input) | [`future-work-domains.out`](future-work-domains.out) | [`docs/future-work.md`](../future-work.md) FW2, §3 and §4: which FriCAS 1.4.0 domains exist; no interior product or Lie derivative; what `RewriteRule` and the pattern matcher require; matching on `Polynomial Integer` without rules |
 | [`symbolic-exponents.input`](symbolic-exponents.input) | [`symbolic-exponents.out`](symbolic-exponents.out) | [`docs/future-work.md`](../future-work.md) FW19 and FW26: symbolic exponents in `Expression Integer`, `SymbolicExpression` and `Symbolic`; the sign $`(-1)^k`$ |
 | [`symbolic-rewrite-rules.input`](symbolic-rewrite-rules.input) | [`symbolic-rewrite-rules.out`](symbolic-rewrite-rules.out) | [`ORIENTATION.md`](../../ORIENTATION.md) §6 and [`docs/rationale.md`](../rationale.md) §13: user rewrite rules on `Symbolic` |

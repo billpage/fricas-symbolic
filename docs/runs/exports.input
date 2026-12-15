@@ -1,0 +1,45 @@
+-- Every operation that the categories of SymbolicExpression(R, A) and
+-- Symbolic(R, A) promise is implemented: docs/spec/realisation.md §1.
+--
+-- The Spad compiler accepts a domain that leaves an export of its
+-- categories undefined; a call then stops at run time with "The function
+-- ... is missing". This script instantiates each constructor and looks up
+-- every exported signature whose condition holds, as the interpreter does
+-- (the domain, then the category default packages). It prints the ones
+-- not found and a count.
+--
+-- The recorded transcript is docs/runs/exports.out (see
+-- docs/runs/README.md). Sections are marked by lines "-- ==== name".
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/exports.input
+
+)set break resume
+
+-- ==== checker
+-- (chk-missing con dom args): con is the constructor name, dom the domain
+-- form, args the substitution of #1, #2 in the exported signatures.
+)lisp (defun pred-holds (p dd) (cond ((eq p t) t) ((null p) t) ((eq (car p) (quote and)) (every (lambda (q) (pred-holds q dd)) (cdr p))) ((eq (car p) (quote |and|)) (every (lambda (q) (pred-holds q dd)) (cdr p))) ((eq (car p) (quote or)) (some (lambda (q) (pred-holds q dd)) (cdr p))) ((eq (car p) (quote |or|)) (some (lambda (q) (pred-holds q dd)) (cdr p))) ((eq (car p) (quote |has|)) (let ((d (cadr p))) (|HasCategory| (if (member d (quote (% $ nil))) dd (|evalDomain| d)) (caddr p)))) (t (error "unknown predicate ~s" p))))
+)lisp (defun chk-missing (con dom subs) (let* ((dd (|evalDomain| dom)) (al (|getOperationAlistFromLisplib| con)) (n 0) (bad 0)) (format t "~%~s~%" dom) (dolist (opl al) (dolist (e (cdr opl)) (let ((sig (sublis subs (car e))) (pred (sublis subs (caddr e)))) (when (pred-holds pred dd) (incf n) (unless (|compiledLookup| (car opl) sig dd) (incf bad) (format t "  missing: ~a : ~s~%" (car opl) sig)))))) (format t "  ~a exported signatures with a true condition, ~a missing~%" n bad) nil))
+
+-- ==== symbolic-expression
+)lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Integer|) (|basic|))) (quote ((|#1| |Integer|))))
+)lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Fraction| (|Integer|)) (|basic|))) (quote ((|#1| |Fraction| (|Integer|)))))
+)lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Float|) (|basic|))) (quote ((|#1| |Float|))))
+)lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|DoubleFloat|) (|basic|))) (quote ((|#1| |DoubleFloat|))))
+
+-- ==== symbolic
+)lisp (chk-missing (quote |Symbolic|) (quote (|Symbolic| (|Integer|) (|polynomial|))) (quote ((|#1| |Integer|))))
+
+-- ==== control
+-- Expression Integer, for comparison. In FriCAS 1.4.0 it exports
+-- PolynomialFactorizationExplicit when R does, but implements only
+-- factorPolynomial: squareFreePolynomial and factorSquareFreePolynomial
+-- are missing there too (called directly, they stop with "is missing from
+-- domain Expression(Integer)"). SymbolicExpression does not export that
+-- category.
+)lisp (chk-missing (quote |Expression|) (quote (|Expression| (|Integer|))) (quote ((|#1| |Integer|))))
+
+-- ==== end
