@@ -34,7 +34,12 @@
 )lisp (chk-missing (quote |Symbolic|) (quote (|Symbolic| (|Integer|) (|polynomial|))) (quote ((|#1| |Integer|))))
 
 -- ==== control
--- Expression Integer, for comparison: no export is missing.
+-- Expression Integer, for comparison. In FriCAS 1.4.0 it exports
+-- PolynomialFactorizationExplicit when R does, but implements only
+-- factorPolynomial: squareFreePolynomial and factorSquareFreePolynomial
+-- are missing there too (called directly, they stop with "is missing from
+-- domain Expression(Integer)"). SymbolicExpression does not export that
+-- category.
 )lisp (chk-missing (quote |Expression|) (quote (|Expression| (|Integer|))) (quote ((|#1| |Integer|))))
 
 -- ==== end
