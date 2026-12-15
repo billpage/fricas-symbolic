@@ -524,7 +524,7 @@ two : SymbolicExpression(Integer, [basic]) := 2
 testTrue("check(x + sqrt(2)) and check(sqrt(2)::SymbolicExpression(Integer, [basic]))")
 testTrue("(x + sqrt(2) = x + sqrt(two))@Boolean")
 testTrue("(retract(sqrt(two) + 1)@AlgebraicNumber = sqrt(2) + 1)@Boolean")
-testTrue("retractIfCan(x + 1)@Union(AlgebraicNumber, _\"failed_\") case _\"failed_\"")
+testTrue("retractIfCan(x + 1)@Union(AlgebraicNumber, _"failed_") case _"failed_"")
 testTrue("check(('x)::SymbolicExpression(Fraction(Integer), [basic]) + sqrt(2))")
 testTrue("check(('x)::SymbolicExpression(Float, [basic]) + sqrt(2))")
 -- rootSum, minPoly, definingPolynomial
