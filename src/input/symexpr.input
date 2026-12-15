@@ -488,4 +488,30 @@ testLibraryError("eval(y/(x^2-1), x = 1)")
 xftestTrue("(eval((x^2-1)/(x-1), x = 1) = 3)@Boolean")
 xftestEquals("unparse(form(eval((x^2-1)/(x-1), x = y)))", "_"y+1_"")
 
+testcase "(Coef): the coefficient domain's elements are numerals (spec 3.1, decision 0018)"
+-- the four admitted coefficient domains
+testTrue("check(('x)::SymbolicExpression(Integer, [basic]) + 1)")
+testTrue("check(('x)::SymbolicExpression(Fraction(Integer), [basic]) + 1/2)")
+testTrue("check(('x)::SymbolicExpression(Float, [basic]) + 1)")
+testTrue("check(('x)::SymbolicExpression(DoubleFloat, [basic]) + 1)")
+-- coefficient domains whose elements are not numerals are refused
+testLibraryError("('x)::SymbolicExpression(Polynomial(Integer), [basic])")
+testLibraryError("('x)::SymbolicExpression(Expression(Integer), [basic])")
+testLibraryError("('x)::SymbolicExpression(Complex(Integer), [basic])")
+testLibraryError("('x)::SymbolicExpression(SymbolicExpression(Integer, [basic]), [polynomial])")
+-- Kurt Pagani's example (fricas-devel, 2026-12-13): mixing two axiom lists
+-- made the interpreter build a tower, and P*B-B*P gave a wrong 0
+B : SymbolicExpression(Integer, [basic]) := 'B
+P : SymbolicExpression(Integer, [polynomial]) := 'P
+testLibraryError("B*P")
+testLibraryError("P*B-B*P")
+-- ordinary mixing with Expression, Polynomial and Fraction Integer is unchanged
+y : Expression(Integer) := 'y
+z : Polynomial(Integer) := 'z
+testTrue("check(B + y) and check(B + z) and check(B + 1/2)")
+-- reading one into the other's domain combines them
+Bp := convert(form B)@Symbolic(Integer, [polynomial])
+Pp := convert(form P)@Symbolic(Integer, [polynomial])
+testTrue("(Bp*Pp - Pp*Bp = 0)@Boolean")
+
 statistics()

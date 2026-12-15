@@ -835,4 +835,16 @@ testTrue("(#[s for s in S | dF s] > 0)@Boolean")
 testTrue("(#[s for s in S | dG s] > 0)@Boolean")
 xftestTrue("(#[s for s in S | dD s] = 0)@Boolean")
 
+testcase "(Coef): the coefficient domain's elements are numerals (spec 3.1, decision 0018)"
+-- the four admitted coefficient domains
+testTrue("(#unparse(form(('x)::Symbolic(Integer, [polynomial]) + 1)) > 0)@Boolean")
+testTrue("(#unparse(form(('x)::Symbolic(Fraction(Integer), [polynomial]) + 1/2)) > 0)@Boolean")
+testTrue("(#unparse(form(('x)::Symbolic(Float, [polynomial]) + 1)) > 0)@Boolean")
+testTrue("(#unparse(form(('x)::Symbolic(DoubleFloat, [polynomial]) + 1)) > 0)@Boolean")
+-- coefficient domains whose elements are not numerals are refused
+testLibraryError("('x)::Symbolic(Polynomial(Integer), [polynomial])")
+testLibraryError("('x)::Symbolic(Expression(Integer), [polynomial])")
+testLibraryError("('x)::Symbolic(Complex(Integer), [polynomial])")
+testLibraryError("('x)::Symbolic(SymbolicExpression(Integer, [basic]), [polynomial])")
+
 statistics()
