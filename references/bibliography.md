@@ -23,10 +23,20 @@ Works cited in the specification and notes. Links and DOIs have not yet been che
 ## Computer algebra
 
 - R. W. Gosper, "Decision procedure for indefinite hypergeometric summation", *Proc. Natl. Acad. Sci. USA* 75 (1978) 40–42.
+- S. M. Watt, "Algorithms for symbolic polynomials", in *Computer Algebra in Scientific Computing (CASC 2006)*, LNCS 4194, Springer (2006) 302–; doi:10.1007/11870814_26. Polynomials whose exponents are integer-valued polynomials in parameters; future work FW26.
+- S. M. Watt, "Two families of algorithms for symbolic polynomials", in *Challenges in Symbolic Computation Software*, Dagstuhl Seminar Proceedings 06271 (2006) 1–20; doi:10.4230/DagSemProc.06271.15. GCD and factorization of symbolic polynomials; FW26.
+- S. M. Watt, "Specialization of symbolic polynomials" (2017), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2017-cai-sympol-specialize.pdf (venue not yet checked). Evaluation of the parameters as a homomorphism, and what it preserves; FW26.
+- S. M. Watt, "On the future of computer algebra systems at the threshold of 2010", ASCM 2009 / MACIS 2009, Fukuoka (2009), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2009-macis-nextcas.pdf. §5, "The Great Unknown": symbols of unknown type; rationale §7.
+- E. Schrüfer, *EXCALC: A Differential Geometry Package*, REDUCE User's Manual §20.21, https://reduce-algebra.sourceforge.io/manual/manualse147.html. Forms of symbolic degree and an unspecified dimension; future work §5, FW19, FW20.
 - FriCAS sources, release 1.4.0: `rule.spad`, `expr.spad`, `fspace.spad`, `integrat.spad`, `combfunc.spad`, `unittest.spad`. https://github.com/fricas/fricas
+
+## Operator calculus
+
+- Z. Oziewicz, G. A. Vázquez Coutiño, "Categorical analysis", arXiv:math/0101115 (2001). Quasi-derivations, $`D(xy) = (Dx)y + x\,Dy + (Dx)(Dy)`$; future work FW15.
 
 ## Discussion
 
 - fricas-devel, "Symbolic (unevaluated) Expressions", 2016-11-14 to 2017-02-25. https://groups.google.com/g/fricas-devel
 - fricas-devel, "fricas: trigonometric simplification.", 2017-01-25 to 2017-02-21.
+- fricas-devel, "[ANN] fricas-symbolic 0.1.0: symbolic (unevaluated) expressions for FriCAS", from 2026-12-12; Kurt Pagani's messages of 2026-12-13 and 2026-12-15 point to EXCALC, to Watt (2009, 2017) and to Oziewicz and Vázquez Coutiño (2001).
 - FriCAS wiki: SandBoxSymbolicExpressions, SandBoxSymbolicTrig. https://wiki.fricas.org

@@ -1,0 +1,215 @@
+status: ok
+variant: release, output: 1d
+script: /home/wspage/fricas-work/host-runs/20261215-103729-runs-symbolic-exponents/20261215-103729-runs-symbolic-exponents.input
+---
+)lib )dir /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents
+
+   SymbolicTermOrder is now explicitly exposed in frame initial
+   SymbolicTermOrder will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is now explicitly exposed in frame initial
+   SymbolicNumeral will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is now explicitly exposed in frame initial
+   SymbolicAxiomGroups will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is now explicitly exposed in frame initial
+   SymbolicExpression will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is now explicitly exposed in frame initial
+   SymbolicEvaluation will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is now explicitly exposed in frame initial
+   Symbolic will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMB.NRLIB/SYMB
+   InputFormEvaluation is now explicitly exposed in frame initial
+   InputFormEvaluation will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/INFEVAL.NRLIB/INFEVAL
+)lib )dir /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents
+
+   SymbolicTermOrder is already explicitly exposed in frame initial
+   SymbolicTermOrder will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMORD.NRLIB/SYMORD
+   SymbolicNumeral is already explicitly exposed in frame initial
+   SymbolicNumeral will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMNUM.NRLIB/SYMNUM
+   SymbolicAxiomGroups is already explicitly exposed in frame initial
+   SymbolicAxiomGroups will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMGRP.NRLIB/SYMGRP
+   SymbolicExpression is already explicitly exposed in frame initial
+   SymbolicExpression will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMEXPR.NRLIB/SYMEXPR
+   SymbolicEvaluation is already explicitly exposed in frame initial
+   SymbolicEvaluation will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMEVAL.NRLIB/SYMEVAL
+   Symbolic is already explicitly exposed in frame initial
+   Symbolic will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/SYMB.NRLIB/SYMB
+   InputFormEvaluation is already explicitly exposed in frame initial
+   InputFormEvaluation will be automatically loaded when needed from
+      /home/fricas/work/runs/ASUS-20261215-103721-runs-compile-exponents/INFEVAL.NRLIB/INFEVAL
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/17964d0/docs/runs/symbolic-exponents.input && sha256sum s.input
+
+8ac54020e15bb77de7877974aeef9dd3c80a23b4f47656f9218ef649c756496f  s.input
+)read s.input
+
+-- Symbolic exponents and symbolic degrees in FriCAS 1.4.0 and in
+-- fricas-symbolic: docs/future-work.md FW19 and FW26.
+--
+-- The recorded transcript is docs/runs/symbolic-exponents.out (see
+-- docs/runs/README.md). Sections are marked by lines "-- ==== name".
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/symbolic-exponents.input
+
+)set break resume
+
+-- ==== expression
+-- Expression Integer decides some identities of symbolic exponents and
+-- misses others; factor does not see x^(2*n)-1 as a difference of squares.
+E ==> Expression Integer
+
+   Type: Void
+a : E := x^(2*n) - (x^n)^2
+
+0
+
+   Type: Expression(Integer)
+b : E := x^(n+m) - x^n*x^m
+
+x^(n+m)-x^m*x^n
+
+   Type: Expression(Integer)
+d : E := x^(n*(n+1)) - (x^n)^(n+1)
+
+-(x^n)^(n+1)+x^(n^2+n)
+
+   Type: Expression(Integer)
+factor(x^(2*n) - 1)$E
+
+x^(2*n)-1
+
+   Type: Factored(Expression(Integer))
+c : E := (x^(2*n) - 1)/(x^n - 1)
+
+(x^(2*n)-1)/(x^n-1)
+
+   Type: Expression(Integer)
+normalize(c)
+
+%e^(n*log(x))+1
+
+   Type: Expression(Integer)
+
+-- ==== symbolic-expression
+-- SymbolicExpression decides equality by the value, so it inherits the
+-- answers of Expression Integer.
+SB ==> SymbolicExpression(Integer, [basic])
+
+   Type: Void
+xs : SB := 'x
+
+x
+
+   Type: SymbolicExpression(Integer,[basic])
+ns : SB := 'n
+
+n
+
+   Type: SymbolicExpression(Integer,[basic])
+ms : SB := 'm
+
+m
+
+   Type: SymbolicExpression(Integer,[basic])
+e1 := xs^(2*ns) - (xs^ns)^2
+
+x^(2*n)-(x^n)^2
+
+   Type: SymbolicExpression(Integer,[basic])
+zero? e1
+
+true
+
+   Type: Boolean
+e2 := xs^(ns+ms) - xs^ns*xs^ms
+
+x^(n+m)-x^n*x^m
+
+   Type: SymbolicExpression(Integer,[basic])
+zero? e2
+
+false
+
+   Type: Boolean
+check e2
+
+true
+
+   Type: Boolean
+
+-- ==== sign
+-- The sign (-1)^k of a form of symbolic degree k: its square is not
+-- decided to be 1.
+ks : SB := 'k
+
+k
+
+   Type: SymbolicExpression(Integer,[basic])
+s := (-1)^ks
+
+(-1)^k
+
+   Type: SymbolicExpression(Integer,[basic])
+zero?(s*s - 1)
+
+false
+
+   Type: Boolean
+zero?((-1)^(2*ks) - 1)
+
+false
+
+   Type: Boolean
+
+-- ==== symbolic
+-- Symbolic has powers with numeric exponents only.
+SY ==> Symbolic(Integer, [polynomial])
+
+   Type: Void
+xy : SY := 'x
+
+x
+
+   Type: Symbolic(Integer,[polynomial])
+ny : SY := 'n
+
+n
+
+   Type: Symbolic(Integer,[polynomial])
+xy^3
+
+x^3
+
+   Type: Symbolic(Integer,[polynomial])
+-- intended error: no operation ^ with a Symbolic exponent
+xy^ny
+
+   There are 15 exposed and 23 unexposed library operations named ^ having 2 argument(s) but none was determined
+      to be applicable. Use HyperDoc Browse, or issue
+                                                     )display op ^
+      to learn more about the available operations. Perhaps package-calling the operation or using coercions on
+      the arguments will allow you to apply the operation.
+
+   Cannot find a definition or applicable library operation named ^ with argument type(s)
+                                             Symbolic(Integer,[polynomial])
+                                             Symbolic(Integer,[polynomial])
+
+      Perhaps you should use "@" to indicate the required return type, or "$" to specify which version of the
+      function you need.
+
+   Continuing to read the file...
+
+-- ==== end
