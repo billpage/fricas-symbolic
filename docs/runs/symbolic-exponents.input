@@ -1,0 +1,55 @@
+-- Symbolic exponents and symbolic degrees in FriCAS 1.4.0 and in
+-- fricas-symbolic: docs/future-work.md FW19 and FW26.
+--
+-- The recorded transcript is docs/runs/symbolic-exponents.out (see
+-- docs/runs/README.md). Sections are marked by lines "-- ==== name".
+--
+-- To run it with FriCAS 1.4.0 or later:
+--   )compile src/algebra/symexpr.spad
+--   )compile src/algebra/symbolic.spad
+--   )read docs/runs/symbolic-exponents.input
+
+)set break resume
+
+-- ==== expression
+-- Expression Integer decides some identities of symbolic exponents and
+-- misses others; factor does not see x^(2*n)-1 as a difference of squares.
+E ==> Expression Integer
+a : E := x^(2*n) - (x^n)^2
+b : E := x^(n+m) - x^n*x^m
+d : E := x^(n*(n+1)) - (x^n)^(n+1)
+factor(x^(2*n) - 1)$E
+c : E := (x^(2*n) - 1)/(x^n - 1)
+normalize(c)
+
+-- ==== symbolic-expression
+-- SymbolicExpression decides equality by the value, so it inherits the
+-- answers of Expression Integer.
+SB ==> SymbolicExpression(Integer, [basic])
+xs : SB := 'x
+ns : SB := 'n
+ms : SB := 'm
+e1 := xs^(2*ns) - (xs^ns)^2
+zero? e1
+e2 := xs^(ns+ms) - xs^ns*xs^ms
+zero? e2
+check e2
+
+-- ==== sign
+-- The sign (-1)^k of a form of symbolic degree k: its square is not
+-- decided to be 1.
+ks : SB := 'k
+s := (-1)^ks
+zero?(s*s - 1)
+zero?((-1)^(2*ks) - 1)
+
+-- ==== symbolic
+-- Symbolic has powers with numeric exponents only.
+SY ==> Symbolic(Integer, [polynomial])
+xy : SY := 'x
+ny : SY := 'n
+xy^3
+-- intended error: no operation ^ with a Symbolic exponent
+xy^ny
+
+-- ==== end

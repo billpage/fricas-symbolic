@@ -120,6 +120,8 @@ The alternative uses the universal property. $`T/{=_A}`$ is the free algebra in 
 
 The analogy: a polynomial ring is the free commutative algebra, and choosing values for its variables determines the value of every polynomial. `Symbolic(R, A)` is "the polynomial ring of the theory $`A`$". The same view explains why an algebra such as a graded-commutative one can be a valid $`A`$ with no conversion to `Expression`. Decision [0011](decisions/0011-bridge-by-evaluation.md).
 
+**A symbol of unknown type.** Watt (2009, §5) asked that a computer algebra system handle symbols that stand for values of unknown type, before the structure they belong to is known, and noted that earlier systems blur the roles of a symbol: programming variable, indeterminate, parameter, quantified symbol and unification variable. An atom of `Symbolic(R, A)` is such a symbol. All that is known of it is the axioms $`A`$, and the universal property says that it may later be given a value in any algebra that satisfies them. Of Watt's roles, fricas-symbolic keeps three apart: the interpreter's variables, names bound to elements (`x : P := 'x`); the atoms, indeterminates of the free algebra to which `eval` gives values; and the pattern variables of rewrite rules (FW2). Quantified symbols occur only in the specification and the Lean proofs. Parameters as a kind of their own, such as the exponent parameters of [FW26](future-work.md), are proposed, not built. Watt's earlier remark that the algebraic structure of a domain defined by rewrite rules is often unclear (Watt 2006, talk abstract) is the problem that the ladder of §5 answers for the rungs it covers.
+
 ## 8. Numerals and floats
 
 Bill's decision: floats are numerals, "even though equivalence is not exact, floats are normally treated as real values in almost all applications". Three facts shaped the details:
@@ -195,4 +197,6 @@ Proposals that go beyond these, with sources and a possible order, are in [`futu
 - J.-P. Jouannaud, H. Kirchner, "Completion of a set of rules modulo a set of equations", *SIAM J. Comput.* 15(4) (1986) 1155–1194.
 - G. E. Peterson, M. E. Stickel, "Complete sets of reductions for some equational theories", *J. ACM* 28(2) (1981) 233–264.
 - A. Rubio, R. Nieuwenhuis, "A total AC-compatible ordering based on RPO", *Theoret. Comput. Sci.* 142 (1995) 209–227.
+- S. M. Watt, "Symbolic computation versus computer algebra", talk, Symbolic Computation Group, University of Waterloo, 9 June 2006 (abstract).
+- S. M. Watt, "On the future of computer algebra systems at the threshold of 2010", invited talk at the joint conference ASCM 2009 and MACIS 2009, Fukuoka, 14–17 December 2009; [paper](https://cs.uwaterloo.ca/~smwatt/pub/reprints/2009-macis-nextcas.pdf).
 - fricas-devel, "Symbolic (unevaluated) Expressions", 2016-11-14 to 2017-02-25, and "fricas: trigonometric simplification", 2017-01-25 to 2017-02-21 (fricas-devel archive, Google Groups).
