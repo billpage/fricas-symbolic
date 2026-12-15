@@ -514,4 +514,28 @@ Bp := convert(form B)@Symbolic(Integer, [polynomial])
 Pp := convert(form P)@Symbolic(Integer, [polynomial])
 testTrue("(Bp*Pp - Pp*Bp = 0)@Boolean")
 
+testcase "exports of FunctionSpace and AlgebraicallyClosedFunctionSpace are implemented, through the value (spec 4.3)"
+-- the categories promise these; they were missing and stopped with
+-- "The function ... is missing" (x + sqrt(2), run sexpr-missing-probe)
+x : SymbolicExpression(Integer, [basic]) := 'x
+y : SymbolicExpression(Integer, [basic]) := 'y
+two : SymbolicExpression(Integer, [basic]) := 2
+-- coerce from AlgebraicNumber, and the retractions to it
+testTrue("check(x + sqrt(2)) and check(sqrt(2)::SymbolicExpression(Integer, [basic]))")
+testTrue("(x + sqrt(2) = x + sqrt(two))@Boolean")
+testTrue("(retract(sqrt(two) + 1)@AlgebraicNumber = sqrt(2) + 1)@Boolean")
+testTrue("retractIfCan(x + 1)@Union(AlgebraicNumber, _\"failed_\") case _\"failed_\"")
+testTrue("check(('x)::SymbolicExpression(Fraction(Integer), [basic]) + sqrt(2))")
+testTrue("check(('x)::SymbolicExpression(Float, [basic]) + sqrt(2))")
+-- rootSum, minPoly, definingPolynomial
+p : SparseUnivariatePolynomial(SymbolicExpression(Integer, [basic])) := monomial(1, 2) - 2
+testTrue("(rootSum(x + y, p, 'y) = 2*x)@Boolean")
+testTrue("check(rootSum(x + y, p, 'y))")
+testEquals("degree minPoly(retract(sqrt(two))@Kernel(SymbolicExpression(Integer, [basic])))", "2")
+testTrue("(value definingPolynomial(sqrt(two)) = definingPolynomial(sqrt(2::Expression(Integer))))@Boolean")
+-- linear algebra over R and over Integer
+testEquals("reducedSystem(matrix [[3*two, 1], [two, 5]])@Matrix(Integer)", "matrix [[6, 1], [2, 5]]")
+testEquals("reducedSystem(matrix [[x, 1], [2, x]])@Matrix(Integer)", "matrix [[1, 0], [0, 1], [0, 1], [2, 0]]")
+testEquals("(reducedSystem(matrix [[two, 1], [1, 1]], vector [1, two])).vec", "vector [1, 2]")
+
 statistics()

@@ -1154,6 +1154,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
     rootSum(x : %, p : SUP %, y : SY) : % == lift rootSum(value x, supv p, y)$E
     minPoly(k : K) : SUP % ==
         map(lift, minPoly(lowerK k)$E)$SparseUnivariatePolynomialFunctions2(E, %)
+    definingPolynomial(x : %) : % == lift definingPolynomial(value x)
 
     -- algebraic numbers (RetractableTo AlgebraicNumber, from
     -- AlgebraicallyClosedFunctionSpace; R has RetractableTo Integer)
