@@ -1,8 +1,8 @@
 # 0018. The coefficient domain's elements are numerals: refuse other coefficient domains when the type is built
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-14
-- Decided by: —
+- Decided by: Bill Page, 2026-12-15
 - Spec: §3.1 (new hypothesis (Coef)), §4.3 Proposition 2 and its proof (A.4), Realisation §1
 
 ## Context
@@ -41,9 +41,11 @@ What the package needs (runs `d0018-coefficient-rings`, `d0018-mixing-and-numeri
 
 ## Decision
 
-Option 2, proposed. New hypothesis **(Coef)** in spec §3.1: every element of $`R`$ is a numeral, so $`[\![\mathrm{convert}(c)]\!] = c`$ for every $`c \in R`$; in FriCAS this means that $`R`$ is one of `Integer`, `Fraction Integer`, `Float` and `DoubleFloat`. Proposition 2 states (Coef) as a hypothesis and its proof gains the base case for leaves. `SymbolicExpression(R, A)` and `Symbolic(R, A)` signal an error when they are instantiated with any other $`R`$.
+Option 2. New hypothesis **(Coef)** in spec §3.1: every element of $`R`$ is a numeral, so $`[\![\mathrm{convert}(c)]\!] = c`$ for every $`c \in R`$; in FriCAS this means that $`R`$ is one of `Integer`, `Fraction Integer`, `Float` and `DoubleFloat`. Proposition 2 states (Coef) as a hypothesis and its proof gains the base case for leaves. `SymbolicExpression(R, A)` and `Symbolic(R, A)` signal an error when they are instantiated with any other $`R`$.
 
 A prototype (branch `claude/decision-0018-prototype`, commit `05e0161`, runs `d0018-proto-probes` and `d0018-proto-make-check`) adds the check to both constructors. The four domains are admitted; `Polynomial Integer`, `Fraction Polynomial Integer`, `Expression Integer`, `Complex Integer`, `SymbolicExpression(Integer,[basic])` as $`R`$ of either constructor are refused with "the coefficient domain must be Integer, Fraction Integer, Float or DoubleFloat"; Kurt's `B*P`, `B*P-P*B` and `P*B-B*P` stop with that error instead of giving a result; `x + y` with `y` an `Expression Integer` or `Polynomial Integer`, and `x + 1/2`, are unchanged; `make check` gives 236 and 407 tests with 0 unexpected failures or passes, as on `main`.
+
+Implemented as the prototype's check (comments now cite Realisation §1), with the tests listed under Consequences. `make check` gives 248 and 415 tests with 0 unexpected failures or passes (run `d0018-impl-make-check`, branch `claude/decision-0018-impl`, commit `ae409c2`); run `d0018-impl-probe-messages` shows that each must-fail case stops with the constructor's message, not with another error.
 
 Option 4 is left open, for a later decision if a use appears. Option 3 is recorded as future work.
 
@@ -54,5 +56,5 @@ Option 4 is left open, for a later decision if a use appears. Option 3 is record
 - `Complex Integer` and other coefficient domains are no longer accepted. They were not tested or documented, and `Complex Integer` failed (Val) already.
 - No test, document or recorded run uses another coefficient domain, so nothing else changes. The Lean development is unaffected: its model already takes numerals from $`\mathbb Q`$.
 - The prototype's message names the constructor but not the offending domain; naming it would help when the interpreter built the type.
-- Tests (with the implementation): in `symexpr.input` and `symbolic.input`, a testcase "(Coef): the coefficient domain's elements are numerals (spec 3.1, decision 0018)", with the four admitted domains instantiated, and must-fail cases (`testLibraryError`) for `Polynomial Integer`, `Expression Integer`, `Complex Integer`, `SymbolicExpression(Integer, [basic])` as $`R`$ of each constructor, and Kurt's `B*P`.
+- Tests: in `symexpr.input` and `symbolic.input`, the testcase "(Coef): the coefficient domain's elements are numerals (spec 3.1, decision 0018)". It builds both constructors over the four admitted domains, and has must-fail cases (`testLibraryError`) for `Polynomial Integer`, `Expression Integer`, `Complex Integer` and `SymbolicExpression(Integer, [basic])` as $`R`$ of each constructor. In `symexpr.input` it also has Kurt's `B*P` and `P*B-B*P` as must-fail cases, checks that mixing with `Expression Integer`, `Polynomial Integer` and `1/2` keeps (Val), and that reading both into `Symbolic(Integer, [polynomial])` gives `B*P - P*B = 0`.
 - Separate from this decision: in the same runs `x + sqrt(2)` on `SymbolicExpression(Integer, [basic])` stops with "The function coerce with signature AlgebraicNumber -> % is missing" (run `d0018-mixing-and-numeric`); to be recorded and fixed on its own.
