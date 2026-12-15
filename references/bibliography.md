@@ -23,7 +23,7 @@ Works cited in the specification and notes. Links and DOIs have not yet been che
 ## Computer algebra
 
 - R. W. Gosper, "Decision procedure for indefinite hypergeometric summation", *Proc. Natl. Acad. Sci. USA* 75 (1978) 40–42.
-- S. M. Watt, "Algorithms for symbolic polynomials", in *Computer Algebra in Scientific Computing (CASC 2006)*, LNCS 4194, Springer (2006) 302–; doi:10.1007/11870814_26. Polynomials whose exponents are integer-valued polynomials in parameters; future work FW26.
+- S. M. Watt, "Algorithms for symbolic polynomials", in *Computer Algebra in Scientific Computing (CASC 2006)*, LNCS 4194, Springer (2006) 302 ff.; doi:10.1007/11870814_26. Polynomials whose exponents are integer-valued polynomials in parameters; future work FW26.
 - S. M. Watt, "Two families of algorithms for symbolic polynomials", in *Challenges in Symbolic Computation Software*, Dagstuhl Seminar Proceedings 06271 (2006) 1–20; doi:10.4230/DagSemProc.06271.15. GCD and factorization of symbolic polynomials; FW26.
 - S. M. Watt, "Specialization of symbolic polynomials" (2017), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2017-cai-sympol-specialize.pdf (venue not yet checked). Evaluation of the parameters as a homomorphism, and what it preserves; FW26.
 - S. M. Watt, "On the future of computer algebra systems at the threshold of 2010", ASCM 2009 / MACIS 2009, Fukuoka (2009), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2009-macis-nextcas.pdf. §5, "The Great Unknown": symbols of unknown type; rationale §7.

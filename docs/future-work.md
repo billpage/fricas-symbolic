@@ -197,7 +197,7 @@ The questions of §2 are independent of this order.
 - C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993).
 - E. Schrüfer, *EXCALC: A Differential Geometry Package*, in the REDUCE User's Manual, §20.21.
 - Z. Oziewicz, G. A. Vázquez Coutiño, "Categorical analysis", arXiv:math/0101115 (2001).
-- S. M. Watt, "Algorithms for symbolic polynomials", in *Computer Algebra in Scientific Computing (CASC 2006)*, LNCS 4194, Springer (2006) 302–; doi:10.1007/11870814_26. (Watt 2006a.)
+- S. M. Watt, "Algorithms for symbolic polynomials", in *Computer Algebra in Scientific Computing (CASC 2006)*, LNCS 4194, Springer (2006) 302 ff.; doi:10.1007/11870814_26. (Watt 2006a.)
 - S. M. Watt, "Two families of algorithms for symbolic polynomials", in *Challenges in Symbolic Computation Software*, Dagstuhl Seminar Proceedings 06271 (2006) 1–20; doi:10.4230/DagSemProc.06271.15. (Watt 2006b.)
 - S. M. Watt, "Specialization of symbolic polynomials" (2017), [author's copy](https://cs.uwaterloo.ca/~smwatt/pub/reprints/2017-cai-sympol-specialize.pdf); the venue is not yet checked. (Watt 2017.)
 - F. Baader, W. Snyder, "Unification theory", in J. A. Robinson, A. Voronkov (eds.), *Handbook of Automated Reasoning*, vol. I, Elsevier (2001) 447–533.
