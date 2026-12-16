@@ -171,7 +171,7 @@ EXCALC computes with exterior forms and vectors in the notation of modern differ
 
 ## 6. Smaller items
 
-- **Upstream reports** prepared or noted in this project: the `)lib` ordering bug for constructor signatures (load twice), the `Format1D` reset by `)compile` and `)lib`, and the alias report in [`docs/upstream/alias-kernel-cache`](upstream/alias-kernel-cache/README.md).
+- **Upstream reports**: the problems found in FriCAS itself, with evidence and status, are listed in [`docs/upstream/README.md`](upstream/README.md).
 - **`make check` robustness.** The Makefile's `FRICAS ?= fricas` is overridden by FriCAS's own environment variable of the same name inside a FriCAS session or its container; renaming the Makefile variable (e.g. `FRICAS_CMD`) would remove the trap.
 
 ## 7. A possible order

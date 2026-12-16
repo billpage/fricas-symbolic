@@ -1,0 +1,26 @@
+# Problems found in FriCAS
+
+Defects and limitations of FriCAS itself, found while building fricas-symbolic. Each is independent of this package, unless noted. The list is meant as the starting point for fixing them upstream.
+
+How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
+
+Status as of 2026-12-16.
+
+| # | Problem | Kind | Seen on | Evidence | Status | Next step |
+|---|---|---|---|---|---|---|
+| 1 | `TexFormat` escapes only `_` in symbols, so `^ & # $ % ~ { } \` give invalid TeX; `latex('^)` is `"^"` | bug | 1.4.0, master | [fricas/fricas#252](https://github.com/fricas/fricas/pull/252) | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) | Wait for the commit upstream |
+| 2 | `Expression R` exports `PolynomialFactorizationExplicit` when `R` does, but implements only `factorPolynomial`: `squareFreePolynomial` and `factorSquareFreePolynomial` stop with "is missing from domain Expression(Integer)" | bug | 1.4.0; `master` source unchanged (`src/algebra/expr.spad`) | [`docs/runs/exports.out`](../runs/exports.out), section `control`; direct calls in run `20261215-123858-exports-controls` | Found, not reported | A pull request implementing both, or a question first if delegating to the coefficient polynomial ring is not the intended design |
+| 3 | A domain defined as an alias of `Expression Integer` (`Implementation ==> Expression Integer`) makes `Expression Integer` return the alias's kernels, and wrong integrals | bug | 1.4.0, master build of 2026-11-24 | [`alias-kernel-cache/`](alias-kernel-cache/README.md): report, `.spad`, repro and unit test | Draft report for fricas-devel | Bill posts it; the questions in the report decide whether a fix is wanted |
+| 4 | `)lib` computes constructor signatures (COSIG) in load order, and `)lib )dir` loads in reverse alphabetical order; a domain whose argument's category is loaded later gets `NIL`, so its types print as `(error "Bad value")` and declarations fail. Workaround: `)lib` twice | bug | 1.4.0 | Runs `ASUS-20261124-193719-cosig-repro4` and `…-cosig-lib-order`; cause in `set_dbstruct` / `compute_cosig` | Minimal repro exists, not in this repo | Put the repro here as a report; check on current `master` |
+| 5 | `)compile` and `)lib` reset the `Format1D` output format set by `setFormat!$JFriCASSupport`, probably by instantiating `JFriCASSupport` again | bug | 1.4.0 | Seen in the run tool, which re-applies the format after each system command, and in the jFriCAS notebook's set-up cells | Noted only | Make a repro in a bare session; check on `master` |
+| 6 | The Spad compiler accepts a domain that leaves an export of its categories without an implementation or default; the call then fails at run time with "The function … is missing" | missing warning | 1.4.0 | Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards | Noted only | Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them |
+| 7 | A category that depends on the value of a domain parameter, such as `if member?('ring, A) then CommonRing`, fails with `System error: formatInfo` | language limitation | 1.4.0 | [Decision 0011](../decisions/0011-bridge-by-evaluation.md) | Worked around (free algebra plus `eval`) | Minimal repro; ask on fricas-devel whether it is meant to work |
+
+## Not FriCAS problems
+
+Things that looked like FriCAS defects and are not, kept so they are not reported by mistake:
+
+- `operator('Beta)$CommonOperators` gives the 2-argument `Beta`; the 3-argument one is a separate operator named `Beta3` internally (likewise `Gamma` and `ellipticE`). FriCAS's own `InputForm` round trip of `Beta(x, y, z)` works (run `20261216-092859-upstream-arity-roundtrip`). Code that rebuilds an operator from its name must choose by the number of arguments, as decision 0019 does.
+- `is?(k, operator('nthRoot)$CommonOperators)` is `false` for a kernel of `Expression Integer`: `CommonOperators` hands out a fresh copy without the properties that the packages add, and `BasicOperator`'s `=` compares the sets of property keys (run `20261215-152834-twins-controls`).
+- `testEquals` of FriCAS's unit-test package compares the two sides by `InputForm` when the domain has `ConvertibleTo InputForm`. That is documented behaviour; for `SymbolicExpression` it compares written forms, so tests of value equality use `testTrue` with `=`.
+- Each function space has its own copies of the operators, with functions typed for it; a domain that uses another domain's copies in its own kernels breaks. That is FriCAS's design, and the reason for decision 0019.
