@@ -11,7 +11,7 @@ Status as of 2026-12-16.
 | # | Problem | Kind | Status |
 |---|---|---|---|
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
-| 2 | [Missing factorization exports of `Expression R`](#2-missing-factorization-exports-of-expression-r) | bug | Found, not reported |
+| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fix ready on fricas-dev, pull request not yet opened |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Minimal repro exists, not in this repo |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
@@ -28,13 +28,21 @@ Status as of 2026-12-16.
 - **Evidence:** [fricas/fricas#252](https://github.com/fricas/fricas/pull/252).
 - **Next step:** Wait for the commit upstream.
 
-### 2. Missing factorization exports of `Expression R`
+### 2. Missing factorization exports
 
-`Expression R` exports `PolynomialFactorizationExplicit` when `R` does, but implements only `factorPolynomial`: `squareFreePolynomial` and `factorSquareFreePolynomial` stop with "is missing from domain Expression(Integer)".
+The category `PolynomialFactorizationExplicit` exports `squareFreePolynomial` and `factorSquareFreePolynomial`, but has no default for them, and several of its domains do not implement them:
 
-- **Seen on:** 1.4.0; `master` source unchanged (`src/algebra/expr.spad`).
-- **Evidence:** [`docs/runs/exports.out`](../runs/exports.out), section `control`; direct calls in run `20261215-123858-exports-controls`.
-- **Next step:** A pull request implementing both, or a question first if delegating to the coefficient polynomial ring is not the intended design.
+| Domain | `squareFreePolynomial` | `factorSquareFreePolynomial` |
+|---|---|---|
+| `Expression R`, `AlgebraicNumber`, `SimpleAlgebraicExtension` | missing | missing |
+| `Fraction`, `Polynomial`, `Complex` | missing | present |
+
+This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP('x, EXPR INT))` stops with "factorSquareFreePolynomial … is missing from domain Expression(Integer)", and likewise over `AlgebraicNumber` and `SimpleAlgebraicExtension`.
+
+- **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
+- **Evidence:** runs `20261216-111052-expr-pfe-repro`, `20261216-111124-pfe-missing-survey` and `20261216-111150-pfe-user-visible`; first found in [`docs/runs/exports.out`](../runs/exports.out), section `control`. Ralf Hemmecke reported the missing `squareFreePolynomial` of `Fraction Integer` on fricas-devel ("bugs connected to PolynomialFactorizationExplicit", 2019-12-10); Waldek Hebisch answered that parts of this machinery are still unimplemented.
+- **Fix:** two defaults in the category (`src/algebra/catdef.spad`), `squareFree(p)$P` and `factorPolynomial(p)`, on branch [`claude/upstream-pfe-defaults`](https://github.com/billpage/fricas-dev/tree/claude/upstream-pfe-defaults) of fricas-dev (`6eb8593`), with a test in `bugs2026.input`. The 10 new tests fail on `master` and pass with the fix; the outputs of the test suite and the example inputs (172 files) are otherwise the same on both builds.
+- **Next step:** Bill opens the pull request.
 
 ### 3. Kernels of an alias of `Expression Integer`
 
