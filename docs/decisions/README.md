@@ -49,3 +49,4 @@ What this commits the package to, and what it rules out.
 | [0016](0016-one-name-per-domain.md) | Names for the first release: `Symbolic(R, A)`, `SymbolicExpression(R, A)`, presets, and one spelling for each axiom set | Accepted, 2026-12-11 |
 | [0017](0017-eval-is-a-function-of-the-element.md) | `eval` is a function of the element: substitute into the value when the written form becomes undefined | Accepted, 2026-12-12 |
 | [0018](0018-numeral-coefficients.md) | The coefficient domain's elements are numerals: refuse other coefficient domains when the type is built | Accepted, 2026-12-15 |
+| [0019](0019-operators-and-special-functions.md) | The operators of `SymbolicExpression` are its own, and it exports the special functions | Proposed, 2026-12-15 |
