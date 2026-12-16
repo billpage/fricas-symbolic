@@ -538,4 +538,89 @@ testEquals("reducedSystem(matrix [[3*two, 1], [two, 5]])@Matrix(Integer)", "matr
 testEquals("reducedSystem(matrix [[x, 1], [2, x]])@Matrix(Integer)", "matrix [[1, 0], [0, 1], [0, 1], [2, 0]]")
 testEquals("(reducedSystem(matrix [[two, 1], [1, 1]], vector [1, two])).vec", "vector [1, 2]")
 
+testcase "(K): the kernels of % and their operator functions correspond to those of the value (Realisation 1, decision 0019)"
+-- these stopped FriCAS with "The value ... is not of type CONS" before
+-- decision 0019: Kernel % called functions written for Expression R
+x : SymbolicExpression(Integer, [basic]) := 'x
+y : SymbolicExpression(Integer, [basic]) := 'y
+f := operator 'f
+g := D(f(x), 'x)
+-- display and InputForm of a kernel are those of the value's kernel
+testTrue("((first kernels sqrt(x))::OutputForm = (first kernels sqrt(value x))::OutputForm)@Boolean")
+testTrue("((first kernels sqrt(2::SymbolicExpression(Integer, [basic])))::OutputForm = (first kernels sqrt(2::Expression(Integer)))::OutputForm)@Boolean")
+testTrue("((first kernels summation(x, 'x))::OutputForm = (first kernels summation(value x, 'x))::OutputForm)@Boolean")
+testTrue("((first kernels g)::OutputForm = (first kernels value g)::OutputForm)@Boolean")
+testTrue("(convert(first kernels g)@InputForm = convert(first kernels value g)@InputForm)@Boolean")
+testTrue("((first kernels integral(sin(x)/x, 'x))::OutputForm = (first kernels integral(sin(value x)/value x, 'x))::OutputForm)@Boolean")
+-- two rootOf kernels: the kernel cache compares them (%specialEqual)
+p1 : SparseUnivariatePolynomial(SymbolicExpression(Integer, [basic])) := monomial(1, 5) + monomial(1, 1) + x::SparseUnivariatePolynomial(SymbolicExpression(Integer, [basic]))
+p2 : SparseUnivariatePolynomial(SymbolicExpression(Integer, [basic])) := monomial(1, 5) + monomial(2, 1) + x::SparseUnivariatePolynomial(SymbolicExpression(Integer, [basic]))
+a := rootOf(p1, 'a)
+b := rootOf(p2, 'b)
+testEquals("#kernels(a + b)", "2")
+testTrue("(numer(a + b) = numer(a) + numer(b))@Boolean")
+testTrue("check(a + b)")
+-- the kernels of an element, lowered, are the kernels of its value
+testTrue("([kernel(operator(operator k)$Expression(Integer), [value t for t in argument k], height k)$Kernel(Expression(Integer)) for k in kernels(a + b + sqrt(x) + exp(y))] = kernels value(a + b + sqrt(x) + exp(y)))@Boolean")
+-- a twin is = to the operator of Expression R, and its functions act on %
+o := operator('nthRoot)$CommonOperators
+testTrue("(operator(o)$SymbolicExpression(Integer, [basic]) = operator(o)$Expression(Integer))@Boolean")
+testTrue("check(evaluate(operator(operator('exp)$CommonOperators)$SymbolicExpression(Integer, [basic]), [x])$BasicOperatorFunctions1(SymbolicExpression(Integer, [basic])) :: SymbolicExpression(Integer, [basic]))")
+testEquals("#derivative(operator(operator('sin)$CommonOperators)$SymbolicExpression(Integer, [basic]))$BasicOperatorFunctions1(SymbolicExpression(Integer, [basic]))", "1")
+
+testcase "(K) guard: every property key on the operators of Expression Integer is one the twins know (Realisation 1, decision 0019)"
+-- The twins of SymbolicExpression wrap the six keys whose functions are
+-- typed for the function space; the other keys are markers or functions on
+-- OutputForm or InputForm, copied as they are.  A key that a later FriCAS
+-- adds fails here, and must be classified (and wrapped if its function is
+-- typed for the function space) before the domain is used with it.
+twinned : List Symbol := ['%specialDisp, '%specialInput, '%specialEqual, '%specialDiff, '%eval, '%diff]
+plain : List Symbol := ['%display, '%input, '%diffDisp, '%dummyVar, '%alg, 'any, 'linear, 'elem, 'trig, 'rtrig, 'htrig, 'prim, 'comb, 'special, 'odd, 'even]
+-- the operators of CommonOperators that Expression Integer uses
+names : List Symbol := ['%box, '%defint, '%defprod, '%defsum, '%diff, '%eis, '%erfis, '%erfs, '%iint, '%logGamma, '%paren, '%quote, '%root_sum, 'Beta, 'Chi, 'Ci, 'Ei, 'Gamma, 'POWER, 'Shi, 'Si, 'abs, 'acos, 'acosh, 'acot, 'acoth, 'acsc, 'acsch, 'airyAi, 'airyAiPrime, 'airyBi, 'airyBiPrime, 'angerJ, 'asec, 'asech, 'asin, 'asinh, 'atan, 'atanh, 'besselI, 'besselJ, 'besselK, 'besselY, 'binomial, 'ceiling, 'charlierC, 'conjugate, 'cos, 'cosh, 'cot, 'coth, 'csc, 'csch, 'digamma, 'dilog, 'diracDelta, 'ellipticE, 'ellipticF, 'ellipticK, 'ellipticPi, 'erf, 'erfi, 'exp, 'factorial, 'floor, 'fractionPart, 'fresnelC, 'fresnelS, 'hahnQ, 'hahnR, 'hahnS, 'hahn_p, 'hankelH1, 'hankelH2, 'hermiteH, 'hypergeometricF, 'integral, 'jacobiCn, 'jacobiDn, 'jacobiP, 'jacobiSn, 'jacobiTheta, 'jacobiZeta, 'kelvinBei, 'kelvinBer, 'kelvinKei, 'kelvinKer, 'krawtchoukK, 'kummerM, 'kummerU, 'laguerreL, 'lambertW, 'legendreP, 'legendreQ, 'lerchPhi, 'li, 'log, 'lommelS1, 'lommelS2, 'meijerG, 'meixnerM, 'meixnerP, 'nthRoot, 'permutation, 'pi, 'polygamma, 'polylog, 'product, 'racahR, 'riemannZeta, 'rootOf, 'sec, 'sech, 'sign, 'sin, 'sinh, 'struveH, 'struveL, 'summation, 'tan, 'tanh, 'unitStep, 'weberE, 'weierstrassP, 'weierstrassPInverse, 'weierstrassPPrime, 'weierstrassSigma, 'weierstrassZeta, 'whittakerM, 'whittakerW, 'wilsonW]
+ops := [operator(operator(s)$CommonOperators)$Expression(Integer) for s in names]
+allKeys : List Symbol := removeDuplicates concat [keys properties op for op in ops]
+testEquals("[k for k in allKeys | not member?(k, concat(twinned, plain))]", "empty()$List(Symbol)")
+-- every twinned key occurs, so the guard is not empty
+testTrue("every?((k : Symbol) : Boolean +-> member?(k, allKeys), twinned)")
+-- the twin of each operator has the same keys, so it is = to the original
+testTrue("every?((s : Symbol) : Boolean +-> (operator(operator(s)$CommonOperators)$SymbolicExpression(Integer, [basic]) = operator(operator(s)$CommonOperators)$Expression(Integer))@Boolean, names)")
+
+testcase "special functions stay in the domain (Realisation 1, decision 0019)"
+-- before decision 0019 these built Expression(SymbolicExpression ...),
+-- where x is a constant: D(abs(x), 'x) was 0 and eval(abs(x), x = -2)
+-- was abs(x)
+x : SymbolicExpression(Integer, [basic]) := 'x
+y : SymbolicExpression(Integer, [basic]) := 'y
+one : SymbolicExpression(Integer, [basic]) := 1
+two : SymbolicExpression(Integer, [basic]) := 2
+three : SymbolicExpression(Integer, [basic]) := 3
+-- check exists only in SymbolicExpression: these fail to resolve in the tower
+testTrue("check abs(x) and check Gamma(x) and check besselJ(x, y)")
+testTrue("(D(abs(x), 'x) = abs(x)/x)@Boolean")
+testTrue("(D(Gamma(x), 'x) = Gamma(x)*digamma(x))@Boolean")
+testTrue("(D(abs(x) + x^2, 'x) = (abs(x) + 2*x^2)/x)@Boolean")
+testTrue("check D(abs(x) + x^2, 'x)")
+-- testEquals compares written forms (InputForm); these compare values
+testTrue("(eval(abs(x), 'x = -2) = 2)@Boolean")
+testTrue("(eval(Gamma(x), 'x = 3) = 2)@Boolean")
+testTrue("(abs(-x) = abs(x))@Boolean")
+testTrue("check abs(-x)")
+-- other arities
+testTrue("check Beta(x, y) and check Beta(x, y, two) and check Gamma(x, y)")
+testTrue("check ellipticE(x) and check ellipticE(x, y)")
+testTrue("check legendreP(x, y, two) and check jacobiP(x, y, two, three)")
+testTrue("check hankelH1(x, y) and check lommelS1(x, y, two)")
+-- the Liouvillian functions
+testTrue("(D(erf(x), 'x) = 2*exp(-x^2)/sqrt(pi()))@Boolean")
+testTrue("check erf(x) and check Ei(x) and check li(x) and check dilog(x)")
+testTrue("check integrate(exp(-x^2), 'x)")
+-- arguments that are lists
+testTrue("check hypergeometricF([one, two], [three], x)")
+testTrue("check meijerG([one], [two], [three], [y], x)")
+testTrue("check D(hypergeometricF([one, two], [three], x), 'x)")
+-- the coefficient domains
+testTrue("check abs(('x)::SymbolicExpression(Float, [basic]))")
+testTrue("check Gamma(('x)::SymbolicExpression(Fraction(Integer), [basic]))")
+
 statistics()
