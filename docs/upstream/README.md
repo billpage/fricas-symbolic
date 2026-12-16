@@ -6,15 +6,75 @@ How such work goes (project rules): one problem per branch and pull request, bas
 
 Status as of 2026-12-16.
 
-| # | Problem | Kind | Seen on | Evidence | Status | Next step |
-|---|---|---|---|---|---|---|
-| 1 | `TexFormat` escapes only `_` in symbols, so `^ & # $ % ~ { } \` give invalid TeX; `latex('^)` is `"^"` | bug | 1.4.0, master | [fricas/fricas#252](https://github.com/fricas/fricas/pull/252) | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) | Wait for the commit upstream |
-| 2 | `Expression R` exports `PolynomialFactorizationExplicit` when `R` does, but implements only `factorPolynomial`: `squareFreePolynomial` and `factorSquareFreePolynomial` stop with "is missing from domain Expression(Integer)" | bug | 1.4.0; `master` source unchanged (`src/algebra/expr.spad`) | [`docs/runs/exports.out`](../runs/exports.out), section `control`; direct calls in run `20261215-123858-exports-controls` | Found, not reported | A pull request implementing both, or a question first if delegating to the coefficient polynomial ring is not the intended design |
-| 3 | A domain defined as an alias of `Expression Integer` (`Implementation ==> Expression Integer`) makes `Expression Integer` return the alias's kernels, and wrong integrals | bug | 1.4.0, master build of 2026-11-24 | [`alias-kernel-cache/`](alias-kernel-cache/README.md): report, `.spad`, repro and unit test | Draft report for fricas-devel | Bill posts it; the questions in the report decide whether a fix is wanted |
-| 4 | `)lib` computes constructor signatures (COSIG) in load order, and `)lib )dir` loads in reverse alphabetical order; a domain whose argument's category is loaded later gets `NIL`, so its types print as `(error "Bad value")` and declarations fail. Workaround: `)lib` twice | bug | 1.4.0 | Runs `ASUS-20261124-193719-cosig-repro4` and `…-cosig-lib-order`; cause in `set_dbstruct` / `compute_cosig` | Minimal repro exists, not in this repo | Put the repro here as a report; check on current `master` |
-| 5 | `)compile` and `)lib` reset the `Format1D` output format set by `setFormat!$JFriCASSupport`, probably by instantiating `JFriCASSupport` again | bug | 1.4.0 | Seen in the run tool, which re-applies the format after each system command, and in the jFriCAS notebook's set-up cells | Noted only | Make a repro in a bare session; check on `master` |
-| 6 | The Spad compiler accepts a domain that leaves an export of its categories without an implementation or default; the call then fails at run time with "The function … is missing" | missing warning | 1.4.0 | Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards | Noted only | Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them |
-| 7 | A category that depends on the value of a domain parameter, such as `if member?('ring, A) then CommonRing`, fails with `System error: formatInfo` | language limitation | 1.4.0 | [Decision 0011](../decisions/0011-bridge-by-evaluation.md) | Worked around (free algebra plus `eval`) | Minimal repro; ask on fricas-devel whether it is meant to work |
+## Summary
+
+| # | Problem | Kind | Status |
+|---|---|---|---|
+| 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
+| 2 | [Missing factorization exports of `Expression R`](#2-missing-factorization-exports-of-expression-r) | bug | Found, not reported |
+| 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
+| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Minimal repro exists, not in this repo |
+| 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
+| 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
+| 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
+
+## The problems
+
+### 1. TeX output of special characters in symbols
+
+`TexFormat` escapes only `_` in symbols, so `^ & # $ % ~ { } \` give invalid TeX; `latex('^)` is `"^"`.
+
+- **Seen on:** 1.4.0, master.
+- **Evidence:** [fricas/fricas#252](https://github.com/fricas/fricas/pull/252).
+- **Next step:** Wait for the commit upstream.
+
+### 2. Missing factorization exports of `Expression R`
+
+`Expression R` exports `PolynomialFactorizationExplicit` when `R` does, but implements only `factorPolynomial`: `squareFreePolynomial` and `factorSquareFreePolynomial` stop with "is missing from domain Expression(Integer)".
+
+- **Seen on:** 1.4.0; `master` source unchanged (`src/algebra/expr.spad`).
+- **Evidence:** [`docs/runs/exports.out`](../runs/exports.out), section `control`; direct calls in run `20261215-123858-exports-controls`.
+- **Next step:** A pull request implementing both, or a question first if delegating to the coefficient polynomial ring is not the intended design.
+
+### 3. Kernels of an alias of `Expression Integer`
+
+A domain defined as an alias of `Expression Integer` (`Implementation ==> Expression Integer`) makes `Expression Integer` return the alias's kernels, and wrong integrals.
+
+- **Seen on:** 1.4.0, master build of 2026-11-24.
+- **Evidence:** [`alias-kernel-cache/`](alias-kernel-cache/README.md): report, `.spad`, repro and unit test.
+- **Next step:** Bill posts it; the questions in the report decide whether a fix is wanted.
+
+### 4. Constructor signatures depend on `)lib` order
+
+`)lib` computes constructor signatures (COSIG) in load order, and `)lib )dir` loads in reverse alphabetical order; a domain whose argument's category is loaded later gets `NIL`, so its types print as `(error "Bad value")` and declarations fail. Workaround: `)lib` twice.
+
+- **Seen on:** 1.4.0.
+- **Evidence:** Runs `ASUS-20261124-193719-cosig-repro4` and `…-cosig-lib-order`; cause in `set_dbstruct` / `compute_cosig`.
+- **Next step:** Put the repro here as a report; check on current `master`.
+
+### 5. `)compile` and `)lib` reset the output format
+
+`)compile` and `)lib` reset the `Format1D` output format set by `setFormat!$JFriCASSupport`, probably by instantiating `JFriCASSupport` again.
+
+- **Seen on:** 1.4.0.
+- **Evidence:** Seen in the run tool, which re-applies the format after each system command, and in the jFriCAS notebook's set-up cells.
+- **Next step:** Make a repro in a bare session; check on `master`.
+
+### 6. No compiler warning for a missing export
+
+The Spad compiler accepts a domain that leaves an export of its categories without an implementation or default; the call then fails at run time with "The function … is missing".
+
+- **Seen on:** 1.4.0.
+- **Evidence:** Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards.
+- **Next step:** Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them.
+
+### 7. Categories that depend on a parameter's value
+
+A category that depends on the value of a domain parameter, such as `if member?('ring, A) then CommutativeRing`, fails with `System error: formatInfo`.
+
+- **Seen on:** 1.4.0.
+- **Evidence:** [Decision 0011](../decisions/0011-bridge-by-evaluation.md).
+- **Next step:** Minimal repro; ask on fricas-devel whether it is meant to work.
 
 ## Not FriCAS problems
 
