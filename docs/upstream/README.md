@@ -11,9 +11,9 @@ Status as of 2026-12-16.
 | # | Problem | Kind | Status |
 |---|---|---|---|
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
-| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request open (2026-12-16) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
-| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Minimal repro exists, not in this repo |
+| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fix ready on fricas-dev, pull request not yet opened |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
@@ -42,7 +42,7 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
 - **Evidence:** runs `20261216-111052-expr-pfe-repro`, `20261216-111124-pfe-missing-survey` and `20261216-111150-pfe-user-visible`; first found in [`docs/runs/exports.out`](../runs/exports.out), section `control`. Ralf Hemmecke reported the missing `squareFreePolynomial` of `Fraction Integer` on fricas-devel ("bugs connected to PolynomialFactorizationExplicit", 2019-12-10); Waldek Hebisch answered that parts of this machinery are still unimplemented.
 - **Fix:** two defaults in the category (`src/algebra/catdef.spad`), `squareFree(p)$P` and `factorPolynomial(p)`, on branch [`claude/upstream-pfe-defaults`](https://github.com/billpage/fricas-dev/tree/claude/upstream-pfe-defaults) of fricas-dev (`6eb8593`), with a test in `bugs2026.input`. The 10 new tests fail on `master` and pass with the fix; the outputs of the test suite and the example inputs (172 files) are otherwise the same on both builds.
-- **Next step:** Bill opens the pull request.
+- **Next step:** wait for review upstream.
 
 ### 3. Kernels of an alias of `Expression Integer`
 
@@ -54,11 +54,17 @@ A domain defined as an alias of `Expression Integer` (`Implementation ==> Expres
 
 ### 4. Constructor signatures depend on `)lib` order
 
-`)lib` computes constructor signatures (COSIG) in load order, and `)lib )dir` loads in reverse alphabetical order; a domain whose argument's category is loaded later gets `NIL`, so its types print as `(error "Bad value")` and declarations fail. Workaround: `)lib` twice.
+The COSIG of a constructor records which of its arguments are types. `)lib` computes it when it loads the constructor, and takes an argument for a non-type if its category is not known yet. `)lib )dir` loads in reverse alphabetical order of the abbreviations, so this happens whenever the category's abbreviation sorts before that of a domain using it. Then, for `ACat`, `BDom` and `PairDom(A : ACat, B : ACat)` in one library:
 
-- **Seen on:** 1.4.0.
-- **Evidence:** Runs `ASUS-20261124-193719-cosig-repro4` and `…-cosig-lib-order`; cause in `set_dbstruct` / `compute_cosig`.
-- **Next step:** Put the repro here as a report; check on current `master`.
+- the type prints as `PairDom((|BDom|),(|BDom|))`, and its `InputForm` contains `(error "Bad value")`, so it cannot be read back;
+- an assignment that should be refused with "Cannot convert" stops with a Lisp `System error` instead.
+
+Workaround: `)lib` twice. Building the databases is not affected, because it computes every COSIG again at the end. The current fricas-symbolic is not affected either: none of its constructors takes an argument from one of its own categories. The 2017 `sexpr.spad`, where this was found, did.
+
+- **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
+- **Evidence:** [`lib-order/`](lib-order/repro.input): library and repro; on 1.4.0 runs `20261216-114505-lib-order-compile` and `20261216-114511-lib-order-repro`. Cause in `set_dbstruct` / `compute_cosig` (`src/interp/gdata.boot`).
+- **Fix:** compute COSIG again after all constructors given to the command are loaded, on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev (`7fa6f47`), with a test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps. Not covered: Aldor libraries (`.asy`), and a category loaded by a later, separate `)lib` command.
+- **Next step:** Bill opens the pull request.
 
 ### 5. `)compile` and `)lib` reset the output format
 

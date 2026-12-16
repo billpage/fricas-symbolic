@@ -1,0 +1,18 @@
+-- Upstream problem 4: )library computes cosig in load order.
+-- First, in another session and in this directory:  )compile example.spad
+-- Then start a fresh session here and read this file.
+)set break resume
+)lib )dir .
+-- cosig of PairDom: should be (NIL T T)
+)lisp (|get_database| '|PairDom| 'cosig)
+P := PairDom(PairDom(BDom, BDom), BDom)
+-- stops with "Bad value"
+interpret(P::InputForm)
+c : CDom(Integer, PairDom(BDom, BDom)) := cdom 5
+-- an error of the user, but it stops with a Lisp system error
+d : CDom(Integer, BDom) := c
+-- after a second )lib all of this is right
+)lib )dir .
+)lisp (|get_database| '|PairDom| 'cosig)
+interpret(P::InputForm)
+d : CDom(Integer, BDom) := c
