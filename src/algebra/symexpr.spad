@@ -395,6 +395,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
   -- as in Expression R (decision 0010).
   Exports ==> Join(AlgebraicallyClosedFunctionSpace R,
                    TranscendentalFunctionCategory, PrimitiveFunctionCategory,
+                   LiouvillianFunctionCategory, SpecialFunctionCategory,
                    CombinatorialOpsCategory, ConvertibleTo InputForm) with
     if R has PatternMatchable Integer and R has ConvertibleTo Pattern Integer then
       PatternMatchable Integer
@@ -462,23 +463,85 @@ SymbolicExpression(R, A) : Exports == Implementation where
     coerce(e : E) : % == lift e
     convert(x : %) : IF == form x
 
+    liftOp : OP -> OP
+    lowerOp : OP -> OP
+    lowerK : K -> KE
     fsym(s : SY) : IF == convert(s)@IF
     app(s : SY, l : List %) : IF ==
         empty? l => fsym s
         convert(concat(fsym s, [form a for a in l])$List(IF))$IF
     arith(s : SY, l : List %, v : E) : % == node(app(s, l), v, s, empty(), l)
     opnode(op : OP, l : List %, v : E) : % ==
-        node(app(name op, l), v, name op, [op], l)
+        node(app(name op, l), v, name op, [lowerOp op], l)
     -- the operator as Expression R uses it in its kernels
     eop(s : SY) : OP == operator(operator(s)$CommonOperators)$E
     u1(s : SY, x : %, v : E) : % == opnode(eop s, [x], v)
     b2(s : SY, x : %, y : %, v : E) : % == opnode(eop s, [x, y], v)
 
+    -- Operators of %.  FriCAS gives each function space its own copy of
+    -- an operator, and the packages over a function space F put functions
+    -- typed for F on that copy (Kernel F calls %specialDisp,
+    -- %specialEqual and %specialInput; BasicOperatorFunctions1 F reads
+    -- %eval and %diff; FunctionSpace F reads %specialDiff).  The copies of
+    -- E carry functions on E, so the kernels of % use a twin of each such
+    -- operator: a copy whose functions apply E's function to the values
+    -- and lift the result.  The twin goes back to E's copy wherever an
+    -- operator is passed to E.  Operators without such functions (symbols,
+    -- user operators, possibly with pattern-matching assertions) are their
+    -- own twins.
+    TwinRec ==> Record(eop : OP, sop : OP)
+    twinOps : List TwinRec := empty()
+    funProps : List SY := ['%specialDisp, '%specialEqual, '%specialInput,
+                           '%specialDiff, '%eval, '%diff]
+    twinDisp(f : List E -> OutputForm) : List % -> OutputForm ==
+        (l : List %) : OutputForm +-> f([value a for a in l])
+    twinInput(f : List E -> IF) : List % -> IF ==
+        (l : List %) : IF +-> f([value a for a in l])
+    twinFun(f : List E -> E) : List % -> % ==
+        (l : List %) : % +-> lift f([value a for a in l])
+    twinSpecialDiff(f : (List E, SY) -> E) : (List %, SY) -> % ==
+        (l : List %, v : SY) : % +-> lift f([value a for a in l], v)
+    twinEqual(f : (KE, KE) -> Boolean) : (K, K) -> Boolean ==
+        (k1 : K, k2 : K) : Boolean +-> f(lowerK k1, lowerK k2)
+    makeTwin(op : OP) : OP ==
+        t := copy op
+        if (f := property(op, '%specialDisp)) case None then
+            setProperty(t, '%specialDisp,
+              twinDisp((f@None) pretend (List E -> OutputForm)) pretend None)
+        if (f := property(op, '%specialInput)) case None then
+            setProperty(t, '%specialInput,
+              twinInput((f@None) pretend (List E -> IF)) pretend None)
+        if (f := property(op, '%specialEqual)) case None then
+            setProperty(t, '%specialEqual,
+              twinEqual((f@None) pretend ((KE, KE) -> Boolean)) pretend None)
+        if (f := property(op, '%specialDiff)) case None then
+            setProperty(t, '%specialDiff,
+              twinSpecialDiff((f@None) pretend ((List E, SY) -> E)) pretend None)
+        if (f := property(op, '%eval)) case None then
+            setProperty(t, '%eval,
+              twinFun((f@None) pretend (List E -> E)) pretend None)
+        if (f := property(op, '%diff)) case None then
+            grads := (f@None) pretend List(List E -> E)
+            setProperty(t, '%diff,
+              [twinFun g for g in grads]$List(List % -> %) pretend None)
+        t
+    liftOp(op : OP) : OP ==
+        not any?((p : SY) : Boolean +-> has?(op, p), funProps) => op
+        for r in twinOps repeat
+            (EQ$Lisp)(r.eop, op) => return r.sop
+        t := makeTwin op
+        twinOps := cons([op, t]$TwinRec, twinOps)
+        t
+    lowerOp(op : OP) : OP ==
+        for r in twinOps repeat
+            (EQ$Lisp)(r.sop, op) => return r.eop
+        op
+
     -- kernels of % correspond one to one with kernels of E
     liftK(k : KE) : K ==
-        kernel(operator k, [lift a for a in argument k], height k)$K
+        kernel(liftOp operator k, [lift a for a in argument k], height k)$K
     lowerK(k : K) : KE ==
-        kernel(operator k, [value a for a in argument k], height k)$KE
+        kernel(lowerOp operator k, [value a for a in argument k], height k)$KE
     liftP(p : SMPE) : SMP ==
         map((k : KE) : SMP +-> liftK(k)::SMP, (r : R) : SMP +-> r::SMP,
             p)$PolynomialCategoryLifting(IndexedExponents KE, KE, R, SMPE, SMP)
@@ -495,7 +558,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
     smaller?(x : %, y : %) : Boolean == smaller?(value x, value y)$E
     characteristic() == 0
     belong? op == belong?(op)$E
-    operator op == operator(op)$E
+    operator op == liftOp(operator(op)$E)
 
     coerce(n : Integer) : % == numNode(n::NM)
     coerce(r : R) : % == lift(r::E)
@@ -519,11 +582,11 @@ SymbolicExpression(R, A) : Exports == Implementation where
     -- op itself is passed on: it may be a copy carrying pattern-matching
     -- assertions (FunctionSpaceAssertions), which must not be lost.
     elt(op : OP, args : List %) : % ==
-        empty? args => lift elt(op, empty()$List(E))$E
-        opnode(op, args, elt(op, [value a for a in args])$E)
+        empty? args => lift elt(lowerOp op, empty()$List(E))$E
+        opnode(op, args, elt(lowerOp op, [value a for a in args])$E)
     kernel(op : OP, args : List %) : % ==
-        empty? args => lift kernel(op, empty()$List(E))$E
-        opnode(op, args, kernel(op, [value a for a in args])$E)
+        empty? args => lift kernel(lowerOp op, empty()$List(E))$E
+        opnode(op, args, kernel(lowerOp op, [value a for a in args])$E)
 
     -- Presentation axioms (spec section 5.3), applied at the root of a new
     -- node.  Every rule returns an operand, a numeral or -x, so the stored
@@ -1029,7 +1092,7 @@ SymbolicExpression(R, A) : Exports == Implementation where
             "failed"
         ke := k::KE
         -- an operator node keeps its written operands in its kernel
-        opkernel? x => kernel(operator ke, kids x, height ke)$K
+        opkernel? x => kernel(liftOp operator ke, kids x, height ke)$K
         liftK ke
 
     -- rebuild an operator node through this domain's own function, so
@@ -1192,6 +1255,102 @@ SymbolicExpression(R, A) : Exports == Implementation where
     integral(x : %, s : SY) : % == lift integral(value x, s)
     integral(x : %, s : SegmentBinding %) : % == lift integral(value x, sbv s)
 
+    -- LiouvillianFunctionCategory and SpecialFunctionCategory (decision
+    -- 0019): an operator node whose value is the function in Expression R,
+    -- like sin.  Without them the interpreter built Expression(%), where the
+    -- variables of % are constants.  Generated from FriCAS 1.4.0's
+    -- src/algebra/trigcat.spad.
+    fnode(s : SY, l : List %, v : E) : % == opnode(eop s, l, v)
+    Ei(x1 : %) : % == fnode('Ei, [x1], Ei(value x1))
+    Si(x1 : %) : % == fnode('Si, [x1], Si(value x1))
+    Ci(x1 : %) : % == fnode('Ci, [x1], Ci(value x1))
+    Shi(x1 : %) : % == fnode('Shi, [x1], Shi(value x1))
+    Chi(x1 : %) : % == fnode('Chi, [x1], Chi(value x1))
+    li(x1 : %) : % == fnode('li, [x1], li(value x1))
+    dilog(x1 : %) : % == fnode('dilog, [x1], dilog(value x1))
+    erf(x1 : %) : % == fnode('erf, [x1], erf(value x1))
+    erfi(x1 : %) : % == fnode('erfi, [x1], erfi(value x1))
+    fresnelS(x1 : %) : % == fnode('fresnelS, [x1], fresnelS(value x1))
+    fresnelC(x1 : %) : % == fnode('fresnelC, [x1], fresnelC(value x1))
+    abs(x1 : %) : % == fnode('abs, [x1], abs(value x1))
+    sign(x1 : %) : % == fnode('sign, [x1], sign(value x1))
+    unitStep(x1 : %) : % == fnode('unitStep, [x1], unitStep(value x1))
+    ceiling(x1 : %) : % == fnode('ceiling, [x1], ceiling(value x1))
+    floor(x1 : %) : % == fnode('floor, [x1], floor(value x1))
+    fractionPart(x1 : %) : % == fnode('fractionPart, [x1], fractionPart(value x1))
+    diracDelta(x1 : %) : % == fnode('diracDelta, [x1], diracDelta(value x1))
+    conjugate(x1 : %) : % == fnode('conjugate, [x1], conjugate(value x1))
+    Gamma(x1 : %) : % == fnode('Gamma, [x1], Gamma(value x1))
+    Beta(x1 : %, x2 : %) : % == fnode('Beta, [x1, x2], Beta(value x1, value x2))
+    Beta(x1 : %, x2 : %, x3 : %) : % == fnode('Beta, [x1, x2, x3], Beta(value x1, value x2, value x3))
+    digamma(x1 : %) : % == fnode('digamma, [x1], digamma(value x1))
+    polygamma(x1 : %, x2 : %) : % == fnode('polygamma, [x1, x2], polygamma(value x1, value x2))
+    Gamma(x1 : %, x2 : %) : % == fnode('Gamma, [x1, x2], Gamma(value x1, value x2))
+    besselJ(x1 : %, x2 : %) : % == fnode('besselJ, [x1, x2], besselJ(value x1, value x2))
+    besselY(x1 : %, x2 : %) : % == fnode('besselY, [x1, x2], besselY(value x1, value x2))
+    besselI(x1 : %, x2 : %) : % == fnode('besselI, [x1, x2], besselI(value x1, value x2))
+    besselK(x1 : %, x2 : %) : % == fnode('besselK, [x1, x2], besselK(value x1, value x2))
+    airyAi(x1 : %) : % == fnode('airyAi, [x1], airyAi(value x1))
+    airyAiPrime(x1 : %) : % == fnode('airyAiPrime, [x1], airyAiPrime(value x1))
+    airyBi(x1 : %) : % == fnode('airyBi, [x1], airyBi(value x1))
+    airyBiPrime(x1 : %) : % == fnode('airyBiPrime, [x1], airyBiPrime(value x1))
+    lambertW(x1 : %) : % == fnode('lambertW, [x1], lambertW(value x1))
+    polylog(x1 : %, x2 : %) : % == fnode('polylog, [x1, x2], polylog(value x1, value x2))
+    weierstrassP(x1 : %, x2 : %, x3 : %) : % == fnode('weierstrassP, [x1, x2, x3], weierstrassP(value x1, value x2, value x3))
+    weierstrassPPrime(x1 : %, x2 : %, x3 : %) : % == fnode('weierstrassPPrime, [x1, x2, x3], weierstrassPPrime(value x1, value x2, value x3))
+    weierstrassSigma(x1 : %, x2 : %, x3 : %) : % == fnode('weierstrassSigma, [x1, x2, x3], weierstrassSigma(value x1, value x2, value x3))
+    weierstrassZeta(x1 : %, x2 : %, x3 : %) : % == fnode('weierstrassZeta, [x1, x2, x3], weierstrassZeta(value x1, value x2, value x3))
+    weierstrassPInverse(x1 : %, x2 : %, x3 : %) : % == fnode('weierstrassPInverse, [x1, x2, x3], weierstrassPInverse(value x1, value x2, value x3))
+    whittakerM(x1 : %, x2 : %, x3 : %) : % == fnode('whittakerM, [x1, x2, x3], whittakerM(value x1, value x2, value x3))
+    whittakerW(x1 : %, x2 : %, x3 : %) : % == fnode('whittakerW, [x1, x2, x3], whittakerW(value x1, value x2, value x3))
+    angerJ(x1 : %, x2 : %) : % == fnode('angerJ, [x1, x2], angerJ(value x1, value x2))
+    weberE(x1 : %, x2 : %) : % == fnode('weberE, [x1, x2], weberE(value x1, value x2))
+    struveH(x1 : %, x2 : %) : % == fnode('struveH, [x1, x2], struveH(value x1, value x2))
+    struveL(x1 : %, x2 : %) : % == fnode('struveL, [x1, x2], struveL(value x1, value x2))
+    kummerM(x1 : %, x2 : %, x3 : %) : % == fnode('kummerM, [x1, x2, x3], kummerM(value x1, value x2, value x3))
+    kummerU(x1 : %, x2 : %, x3 : %) : % == fnode('kummerU, [x1, x2, x3], kummerU(value x1, value x2, value x3))
+    legendreP(x1 : %, x2 : %, x3 : %) : % == fnode('legendreP, [x1, x2, x3], legendreP(value x1, value x2, value x3))
+    legendreQ(x1 : %, x2 : %, x3 : %) : % == fnode('legendreQ, [x1, x2, x3], legendreQ(value x1, value x2, value x3))
+    kelvinBei(x1 : %, x2 : %) : % == fnode('kelvinBei, [x1, x2], kelvinBei(value x1, value x2))
+    kelvinBer(x1 : %, x2 : %) : % == fnode('kelvinBer, [x1, x2], kelvinBer(value x1, value x2))
+    kelvinKei(x1 : %, x2 : %) : % == fnode('kelvinKei, [x1, x2], kelvinKei(value x1, value x2))
+    kelvinKer(x1 : %, x2 : %) : % == fnode('kelvinKer, [x1, x2], kelvinKer(value x1, value x2))
+    ellipticK(x1 : %) : % == fnode('ellipticK, [x1], ellipticK(value x1))
+    ellipticE(x1 : %) : % == fnode('ellipticE, [x1], ellipticE(value x1))
+    ellipticE(x1 : %, x2 : %) : % == fnode('ellipticE, [x1, x2], ellipticE(value x1, value x2))
+    ellipticF(x1 : %, x2 : %) : % == fnode('ellipticF, [x1, x2], ellipticF(value x1, value x2))
+    ellipticPi(x1 : %, x2 : %, x3 : %) : % == fnode('ellipticPi, [x1, x2, x3], ellipticPi(value x1, value x2, value x3))
+    jacobiSn(x1 : %, x2 : %) : % == fnode('jacobiSn, [x1, x2], jacobiSn(value x1, value x2))
+    jacobiCn(x1 : %, x2 : %) : % == fnode('jacobiCn, [x1, x2], jacobiCn(value x1, value x2))
+    jacobiDn(x1 : %, x2 : %) : % == fnode('jacobiDn, [x1, x2], jacobiDn(value x1, value x2))
+    jacobiZeta(x1 : %, x2 : %) : % == fnode('jacobiZeta, [x1, x2], jacobiZeta(value x1, value x2))
+    jacobiTheta(x1 : %, x2 : %) : % == fnode('jacobiTheta, [x1, x2], jacobiTheta(value x1, value x2))
+    lerchPhi(x1 : %, x2 : %, x3 : %) : % == fnode('lerchPhi, [x1, x2, x3], lerchPhi(value x1, value x2, value x3))
+    riemannZeta(x1 : %) : % == fnode('riemannZeta, [x1], riemannZeta(value x1))
+    charlierC(x1 : %, x2 : %, x3 : %) : % == fnode('charlierC, [x1, x2, x3], charlierC(value x1, value x2, value x3))
+    hahn_p(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %, x6 : %) : % == fnode('hahn_p, [x1, x2, x3, x4, x5, x6], hahn_p(value x1, value x2, value x3, value x4, value x5, value x6))
+    hahnQ(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %) : % == fnode('hahnQ, [x1, x2, x3, x4, x5], hahnQ(value x1, value x2, value x3, value x4, value x5))
+    hahnR(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %) : % == fnode('hahnR, [x1, x2, x3, x4, x5], hahnR(value x1, value x2, value x3, value x4, value x5))
+    hahnS(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %) : % == fnode('hahnS, [x1, x2, x3, x4, x5], hahnS(value x1, value x2, value x3, value x4, value x5))
+    hermiteH(x1 : %, x2 : %) : % == fnode('hermiteH, [x1, x2], hermiteH(value x1, value x2))
+    jacobiP(x1 : %, x2 : %, x3 : %, x4 : %) : % == fnode('jacobiP, [x1, x2, x3, x4], jacobiP(value x1, value x2, value x3, value x4))
+    krawtchoukK(x1 : %, x2 : %, x3 : %, x4 : %) : % == fnode('krawtchoukK, [x1, x2, x3, x4], krawtchoukK(value x1, value x2, value x3, value x4))
+    laguerreL(x1 : %, x2 : %, x3 : %) : % == fnode('laguerreL, [x1, x2, x3], laguerreL(value x1, value x2, value x3))
+    meixnerM(x1 : %, x2 : %, x3 : %, x4 : %) : % == fnode('meixnerM, [x1, x2, x3, x4], meixnerM(value x1, value x2, value x3, value x4))
+    meixnerP(x1 : %, x2 : %, x3 : %, x4 : %) : % == fnode('meixnerP, [x1, x2, x3, x4], meixnerP(value x1, value x2, value x3, value x4))
+    racahR(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %, x6 : %) : % == fnode('racahR, [x1, x2, x3, x4, x5, x6], racahR(value x1, value x2, value x3, value x4, value x5, value x6))
+    wilsonW(x1 : %, x2 : %, x3 : %, x4 : %, x5 : %, x6 : %) : % == fnode('wilsonW, [x1, x2, x3, x4, x5, x6], wilsonW(value x1, value x2, value x3, value x4, value x5, value x6))
+    hankelH1(x1 : %, x2 : %) : % == fnode('hankelH1, [x1, x2], hankelH1(value x1, value x2))
+    hankelH2(x1 : %, x2 : %) : % == fnode('hankelH2, [x1, x2], hankelH2(value x1, value x2))
+    lommelS1(x1 : %, x2 : %, x3 : %) : % == fnode('lommelS1, [x1, x2, x3], lommelS1(value x1, value x2, value x3))
+    lommelS2(x1 : %, x2 : %, x3 : %) : % == fnode('lommelS2, [x1, x2, x3], lommelS2(value x1, value x2, value x3))
+    -- arguments that are lists are not operands of a node: the value, lifted
+    hypergeometricF(la : List %, lb : List %, z : %) : % ==
+        lift hypergeometricF([value a for a in la], [value b for b in lb], value z)
+    meijerG(la : List %, lb : List %, lc : List %, ld : List %, z : %) : % ==
+        lift meijerG([value a for a in la], [value b for b in lb],
+                     [value c for c in lc], [value d for d in ld], value z)
+
     -- display (spec section 6, realisation 6): built from the written tree; leaves and
     -- results of library algorithms show Expression's own output
     -- Explicit parentheses, so that the displayed text reads back as the
@@ -1245,6 +1404,8 @@ SymbolicExpression(R, A) : Exports == Implementation where
 
     -- structural evaluation of a written form in Expression R (no
     -- interpreter), for the invariant check
+    evalF : IF -> E
+    evalL(g : IF) : List E == [evalF a for a in rest destruct(g)$IF]
     evalF(f : IF) : E ==
         (u := numeralForm(f)$SymbolicTermOrder) case Record(fl : Boolean, q : RN) =>
             u.fl => value((fromForm(f)$NM)::NM)$NM
@@ -1252,6 +1413,11 @@ SymbolicExpression(R, A) : Exports == Implementation where
         symbol?(f)$IF => symbol(f)$IF :: E
         l := destruct(f)$IF
         s := symbol(first l)$IF
+        -- hypergeometricF and meijerG take lists, written (construct ...)
+        s = 'hypergeometricF and #l = 4 =>
+            hypergeometricF(evalL l.2, evalL l.3, evalF l.4)$E
+        s = 'meijerG and #l = 6 =>
+            meijerG(evalL l.2, evalL l.3, evalL l.4, evalL l.5, evalF l.6)$E
         a := [evalF g for g in rest l]
         s = '_+ => reduce(_+, a)
         s = '_- =>
@@ -1368,6 +1534,8 @@ InputFormEvaluation(D : Ring) : with
             return elt(operator(s)$CommonOperators, l)$D
         error concat(["InputFormEvaluation: no interpretation in D of the operator ", string s])
 
+    evalList : (INF, Symbol -> D, (Symbol, List D) -> D) -> List D
+
     evalForm(f : INF, phi : Symbol -> D) : D == evalForm(f, phi, defaultOperators)
 
     evalForm(f : INF, phi : Symbol -> D, psi : (Symbol, List D) -> D) : D ==
@@ -1409,4 +1577,24 @@ InputFormEvaluation(D : Ring) : with
             if D has RadicalCategory then
                 return nthRoot(ev first args, integer(second args)$INF)
             error "InputFormEvaluation: nthRoot needs D to have radicals"
+        -- hypergeometricF and meijerG take lists, written (construct ...)
+        s = 'hypergeometricF and #args = 3 =>
+            if D has SpecialFunctionCategory and D has RetractableTo(Integer) then
+                return hypergeometricF(evalList(first args, phi, psi),
+                         evalList(second args, phi, psi), ev third args)
+            error "InputFormEvaluation: hypergeometricF needs D to have special functions"
+        s = 'meijerG and #args = 5 =>
+            if D has SpecialFunctionCategory and D has RetractableTo(Integer) then
+                return meijerG(evalList(first args, phi, psi),
+                         evalList(second args, phi, psi),
+                         evalList(third args, phi, psi),
+                         evalList(args.4, phi, psi), ev args.5)
+            error "InputFormEvaluation: meijerG needs D to have special functions"
         psi(s, [ev g for g in args])
+
+    evalList(g : INF, phi : Symbol -> D, psi : (Symbol, List D) -> D) : List D ==
+        atom?(g)$INF => error concat(["InputFormEvaluation: not a list: ", unparse g])
+        l := destruct(g)$INF
+        not (symbol?(first l)$INF and symbol(first l)$INF = 'construct) =>
+            error concat(["InputFormEvaluation: not a list: ", unparse g])
+        [evalForm(a, phi, psi) for a in rest l]
