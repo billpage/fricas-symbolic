@@ -1461,6 +1461,10 @@ SymbolicExpression(R, A) : Exports == Implementation where
         s = 'factorial => factorial(first a)$E
         s = 'binomial => binomial(first a, second a)$E
         s = 'permutation => permutation(first a, second a)$E
+        -- names with two arities: CommonOperators gives the first one
+        s = 'Gamma and #a = 2 => Gamma(first a, second a)$E
+        s = 'Beta and #a = 3 => Beta(first a, second a, third a)$E
+        s = 'ellipticE and #a = 2 => ellipticE(first a, second a)$E
         elt(operator(operator(s)$CommonOperators)$E, a)$E
     check x == evalF(form x) = value x
 
@@ -1530,6 +1534,12 @@ InputFormEvaluation(D : Ring) : with
                 s = 'tanh => return tanh a
         if D has RadicalCategory then
             if #l = 1 and s = 'sqrt then return sqrt first l
+        -- names with two arities: CommonOperators gives the first one
+        if D has SpecialFunctionCategory then
+            if #l = 2 then
+                s = 'Gamma => return Gamma(first l, second l)
+                s = 'ellipticE => return ellipticE(first l, second l)
+            if #l = 3 and s = 'Beta then return Beta(first l, second l, third l)
         if D has ExpressionSpace then
             return elt(operator(s)$CommonOperators, l)$D
         error concat(["InputFormEvaluation: no interpretation in D of the operator ", string s])
