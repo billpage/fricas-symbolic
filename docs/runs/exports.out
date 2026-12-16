@@ -1,54 +1,54 @@
 status: ok
 variant: release, output: 1d
-script: /home/wspage/fricas-work/host-runs/20261215-123936-runs-exports2/20261215-123936-runs-exports2.input
+script: /home/wspage/fricas-work/host-runs/20261215-220235-runs-exports-0019/20261215-220235-runs-exports-0019.input
 ---
-)lib )dir /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2
+)lib )dir /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b
 
    SymbolicTermOrder is now explicitly exposed in frame initial 
    SymbolicTermOrder will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMORD.NRLIB/SYMORD
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMORD.NRLIB/SYMORD
    SymbolicNumeral is now explicitly exposed in frame initial 
    SymbolicNumeral will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMNUM.NRLIB/SYMNUM
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMNUM.NRLIB/SYMNUM
    SymbolicAxiomGroups is now explicitly exposed in frame initial 
    SymbolicAxiomGroups will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMGRP.NRLIB/SYMGRP
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMGRP.NRLIB/SYMGRP
    SymbolicExpression is now explicitly exposed in frame initial 
    SymbolicExpression will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMEXPR.NRLIB/SYMEXPR
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMEXPR.NRLIB/SYMEXPR
    SymbolicEvaluation is now explicitly exposed in frame initial 
    SymbolicEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMEVAL.NRLIB/SYMEVAL
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMEVAL.NRLIB/SYMEVAL
    Symbolic is now explicitly exposed in frame initial 
    Symbolic will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMB.NRLIB/SYMB
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMB.NRLIB/SYMB
    InputFormEvaluation is now explicitly exposed in frame initial 
    InputFormEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/INFEVAL.NRLIB/INFEVAL
-)lib )dir /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/INFEVAL.NRLIB/INFEVAL
+)lib )dir /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b
 
    SymbolicTermOrder is already explicitly exposed in frame initial 
    SymbolicTermOrder will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMORD.NRLIB/SYMORD
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMORD.NRLIB/SYMORD
    SymbolicNumeral is already explicitly exposed in frame initial 
    SymbolicNumeral will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMNUM.NRLIB/SYMNUM
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMNUM.NRLIB/SYMNUM
    SymbolicAxiomGroups is already explicitly exposed in frame initial 
    SymbolicAxiomGroups will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMGRP.NRLIB/SYMGRP
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMGRP.NRLIB/SYMGRP
    SymbolicExpression is already explicitly exposed in frame initial 
    SymbolicExpression will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMEXPR.NRLIB/SYMEXPR
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMEXPR.NRLIB/SYMEXPR
    SymbolicEvaluation is already explicitly exposed in frame initial 
    SymbolicEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMEVAL.NRLIB/SYMEVAL
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMEVAL.NRLIB/SYMEVAL
    Symbolic is already explicitly exposed in frame initial 
    Symbolic will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/SYMB.NRLIB/SYMB
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/SYMB.NRLIB/SYMB
    InputFormEvaluation is already explicitly exposed in frame initial 
    InputFormEvaluation will be automatically loaded when needed from 
-      /home/fricas/work/runs/ASUS-20261215-123926-runs-compile-exports2/INFEVAL.NRLIB/INFEVAL
-)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/d733c33/docs/runs/exports.input && sha256sum s.input
+      /home/fricas/work/runs/ASUS-20261215-220225-runs-compile-exports-0019b/INFEVAL.NRLIB/INFEVAL
+)system curl -sSfo s.input https://raw.githubusercontent.com/billpage/fricas-symbolic/fed784a/docs/runs/exports.input && sha256sum s.input
 
 368cf69c18acaff0a8ba8f348c94aeb6764d66acf558b0d81eb7c4c509ea344f  s.input
 )read s.input
@@ -87,22 +87,22 @@ Value = CHK-MISSING
 )lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Integer|) (|basic|))) (quote ((|#1| |Integer|))))
 
 (|SymbolicExpression| (|Integer|) (|basic|))
-  260 exported signatures with a true condition, 0 missing
+  345 exported signatures with a true condition, 0 missing
 Value = NIL
 )lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Fraction| (|Integer|)) (|basic|))) (quote ((|#1| |Fraction| (|Integer|)))))
 
 (|SymbolicExpression| (|Fraction| (|Integer|)) (|basic|))
-  260 exported signatures with a true condition, 0 missing
+  345 exported signatures with a true condition, 0 missing
 Value = NIL
 )lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|Float|) (|basic|))) (quote ((|#1| |Float|))))
 
 (|SymbolicExpression| (|Float|) (|basic|))
-  257 exported signatures with a true condition, 0 missing
+  342 exported signatures with a true condition, 0 missing
 Value = NIL
 )lisp (chk-missing (quote |SymbolicExpression|) (quote (|SymbolicExpression| (|DoubleFloat|) (|basic|))) (quote ((|#1| |DoubleFloat|))))
 
 (|SymbolicExpression| (|DoubleFloat|) (|basic|))
-  257 exported signatures with a true condition, 0 missing
+  342 exported signatures with a true condition, 0 missing
 Value = NIL
 
 -- ==== symbolic
