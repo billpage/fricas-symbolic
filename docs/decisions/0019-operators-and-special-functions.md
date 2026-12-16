@@ -1,8 +1,8 @@
 # 0019. The operators of `SymbolicExpression` are its own, and it exports the special functions
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15
-- Decided by: —
+- Decided by: Bill Page, 2026-12-15
 - Spec: Realisation §1 (new paragraphs "Operators and kernels" and "Special functions"); new label (K). The spec itself does not change: §4.3 already defines the semantic primitives through the value.
 
 ## Context
@@ -40,7 +40,7 @@ For defect 2:
 
 ## Decision
 
-Option 1 for each defect, proposed.
+Option 1 for each defect.
 
 **Operators and kernels.** `liftK` and `lowerK` are mutually inverse bijections between the kernels of `%` and those of `Expression R`, and they commute with what an operator's functions do: displaying a kernel, converting it to `InputForm`, comparing it in the kernel cache, evaluating, differentiating. The exported `operator` returns the twin, so a library package over `SymbolicExpression` gets functions on `SymbolicExpression`.
 
@@ -55,10 +55,15 @@ The prototype is branch `claude/decision-0019-prototype` (`549aac8`), changing o
 
 ## Consequences
 
+- Implemented on branch `claude/decision-0019-impl`, changing `src/algebra/symexpr.spad` and `src/input/symexpr.input`. Two things beyond the prototype:
+  - Both evaluators of written forms (`check`'s and `InputFormEvaluation`) choose `Gamma`, `Beta` and `ellipticE` by their number of arguments. `CommonOperators` gives the first operator of a name, so `check` of `Beta(x, y, 2)`, `Gamma(x, y)` or `ellipticE(x, y)` stopped with "Wrong number of arguments" (run `20261215-220030-d0019-impl-probe-failures`). These are the only names of `CommonOperators` with two arities.
+  - A survey of every operator of `CommonOperators` that `Expression Integer` uses found 22 property keys (run `20261215-215834-d0019-keys-survey3`). Besides the six that the twins wrap there are 16 others: the markers `%alg`, `%dummyVar`, `any`, `linear`, `elem`, `trig`, `rtrig`, `htrig`, `prim`, `comb`, `special`, `odd` and `even`, and three functions that do not depend on $`F`$ (`%display` on `OutputForm`, `%input` on `InputForm`, `%diffDisp` on `OutputForm`, set for `hypergeometricF` and `meijerG`). The twins copy those as they are.
+- `make check`: 298 and 415 tests, 0 unexpected failures or passes (run `20261215-220112-d0019-impl-make-check2`). The new tests run against `main`'s code fail 28 times: 9 of the 13 in "(K)" and 19 of the 21 for special functions (run `20261215-220138-d0019-tests-against-main`). The guard, given a list without `%diffDisp`, names it (same run).
+- FriCAS's unit-test package compares the two sides of `testEquals` by `InputForm`, which for `SymbolicExpression` is the written form; tests that mean equality of values use `testTrue` with `=`.
 - Realisation §1 gains two paragraphs, "Operators and kernels" and "Special functions", and the INDEX a label (K) for the correspondence of kernels.
-- Tests, with the implementation:
+- Tests, in `src/input/symexpr.input`:
   - A testcase "(K): the kernels of `%` and their operator functions correspond to those of the value (Realisation §1, decision 0019)". It covers display and `InputForm` of `nthRoot`, `summation`, `%diff` and `integral` kernels; `kernels` and `numer` with two `rootOf` kernels; lowered kernels equal to the value's kernels; and a twin `=` to the operator of `Expression R`.
-  - A key guard: the property keys on the operators of `Expression Integer` are among the six known ones, so that a key added by a later FriCAS that holds a function typed for $`F`$ fails a test instead of a computation.
+  - A testcase "(K) guard": every property key on the operators of `Expression Integer` is one of the 22 known ones, so that a key added by a later FriCAS fails a test instead of a computation; each of the six wrapped keys occurs; and the twin of every operator is `=` to the original.
   - A testcase "special functions stay in the domain (Realisation §1, decision 0019)" with the rows of the table above, other arities (`Beta`, `Gamma(x, y)`, `ellipticE`, `legendreP`, `jacobiP`), `erf` and its derivative, `hypergeometricF` and `meijerG` with `check`, and the type of `abs(x)`.
 - `docs/runs/exports.out` is recorded again; the counts change from 260 to 345.
 - Limits:
