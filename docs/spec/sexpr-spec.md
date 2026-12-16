@@ -28,6 +28,8 @@
 
 The sources of the goals are in the [rationale](../rationale.md#2-where-the-goals-come-from).
 
+**A specification that builds on this one.** The [specification of a FriCAS package for Oziewicz's coordinate-free operator calculus](https://github.com/billpage/oziewicz/blob/main/supplement/fricas_package_spec.md), in `billpage/oziewicz` (Page 2026), takes this specification as its foundation. Its §10.4 proposes a layer shared with fricas-symbolic: axiom groups per operator, rungs for noncommutative, graded and Clifford algebras, and targets of `eval` other than `Expression`. Its §10.3 follows the Lean work of this project. Each proposal changes this specification only through a decision record; they are tracked as FW8–FW18 in [future work §3 and §4](../future-work.md#3-noncommutative-and-graded-rungs). That document was written on 2 December 2026, at commit `73bb9b7` of this repository, before the names of [decision 0016](../decisions/0016-one-name-per-domain.md): its `SymbolicTerm(R, A)` is `Symbolic(R, A)`, `GeneralSymbolicExpression(R, A)` is `SymbolicExpression(R, A)` and `SymbolicTermFunctions2` is `SymbolicEvaluation`. The package itself was paused on 3 December 2026, with Lean as its record; its proposals for this specification stand.
+
 G1 and G3 constrain what the *form* may do automatically, and G2 and G6 constrain what *equality* must mean. No single equality meets both. FriCAS's `Ring` and `FunctionSpace` promise that `=`, `zero?`, `numer`, `denom` and `kernels` describe one structure. With syntactic equality, a ring requires the axioms to prove distributivity, so $`(x+1)^2`$ equals $`x^2+2x+1`$ and normal forms are expanded polynomials, against G1. With semantic equality, $`1+2`$ cannot be distinguished from $`3`$, against G3. The design therefore has two constructors, each with one equality (§4).
 
 ## 3. Terms, values and axioms
@@ -383,6 +385,7 @@ where $`\mathrm{display}_{1D}`$ is the text the interpreter prints and $`\mathrm
 
 ## References
 
+- B. Page, [*Specification: a coordinate-free operator calculus in FriCAS*](https://github.com/billpage/oziewicz/blob/main/supplement/fricas_package_spec.md), `supplement/fricas_package_spec.md` in [`billpage/oziewicz`](https://github.com/billpage/oziewicz) (2026); §10 relates it to this specification (§2).
 - G. Birkhoff, "On the structure of abstract algebras", *Proc. Cambridge Phil. Soc.* 31 (1935) 433–454.
 - P. Burmeister, *A Model Theoretic Oriented Approach to Partial Algebras*, Akademie-Verlag (1986).
 - D. E. Knuth, P. B. Bendix, "Simple word problems in universal algebras", in *Computational Problems in Abstract Algebra*, Pergamon (1970) 263–297.
