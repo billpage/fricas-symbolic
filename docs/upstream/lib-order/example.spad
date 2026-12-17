@@ -1,0 +1,28 @@
+)abbrev category ACAT ACat
+++ A category whose abbreviation sorts before the domains that use it.
+ACat() : Category == SetCategory with
+    foo : % -> Integer
+      ++ foo(x) is an example
+
+)abbrev domain BDOM BDom
+++ A domain of the category above.
+BDom() : ACat == Integer add
+    foo(x) == x pretend Integer
+
+)abbrev domain PAIRD PairDom
+++ A domain with two arguments from the category above.
+PairDom(A : ACat, B : ACat) : ACat with
+    pr : Integer -> %
+      ++ pr(n) is an example
+  == Integer add
+    foo(x) == x pretend Integer
+    pr(n) == n pretend %
+
+)abbrev domain CDOM CDom
+++ A domain with a ring and an argument from the category above.
+CDom(R : Ring, A : ACat) : ACat with
+    cdom : Integer -> %
+      ++ cdom(n) is an example
+  == Integer add
+    foo(x) == x pretend Integer
+    cdom(n) == n pretend %
