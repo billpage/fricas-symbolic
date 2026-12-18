@@ -19,6 +19,8 @@ Status as of 2026-12-16.
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
 | 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Cause found, not reported |
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
 
 ## The problems
 
@@ -136,12 +138,45 @@ stops with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined". Aldor itse
 - **Together with problem 8:** independent of it. With this fix, operations still need the constructor's name (`f(3)$SquareMap`); with the trial change of problem 8 as well, `f 3` works.
 - **Next step:** Bill opens the pull request.
 
+### 10. Aldor cannot index a `Matrix`
+
+Element access of a FriCAS `Matrix` from Aldor fails at run time: `m(i, j)`, `qelt(m, i, j)` and `m(i, j) := v` all stop with
+
+```
+The value #2A((11 12) (21 22)) is not of type VECTOR
+```
+
+Other matrix operations, such as `row`, `determinant` and `rank`, work. Worse, the failure leaks into Spad code: once Aldor code has instantiated a package with a `Matrix` parameter, such as `LinearSystemMatrixPackage(Q, Vector Q, Vector Q, Matrix Q)`, that instance is shared with the interpreter, and its `solve` and `particularSolution` then fail in the same way for the rest of the session, also when called from the interpreter. If the interpreter instantiates the package first, everything works.
+
+- **Seen on:** 1.4.0 and the dev build (`master` with the fixes of problems 1, 2, 4 and 9); Aldor `7814859a`.
+- **Evidence:** runs `20261218-120414-aldor-matrix-index` (indexing, dev), `20261218-120243-lsmp-aldor-first` (dev) and `20261218-120258-lsmp-aldor-first-release` (1.4.0): the interpreter's `particularSolution` fails after Aldor called `rank`.
+- **Cause:** the `extend Matrix` in `src/aldor/aldor/axextend.as` still treats a matrix as a vector of row vectors, while FriCAS stores it as a two-dimensional Lisp array. The extension also redefines `qelt` and `qsetelt!`, so a `Matrix` domain passed from Aldor carries these versions, and `LinearSystemMatrixPackage`'s `aSolution` calls them (SBCL backtrace: `LSMP;aSolution` → `C140-axextend-qelt`). The extension dates from before the change of representation; it was last changed in 2016 ("generalize Matrix in Aldor interface").
+- **Fix:** define the extension's `apply` and `set!` by FriCAS's own `qelt` and `qsetelt!`, and drop its copies of those two: branch [`claude/upstream-aldor-matrix`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-matrix) of fricas-dev (`7092d56`). The new test `aldor5.input` (element access, assignment, and the shared package) fails in 5 of its 6 tests on 1.4.0 and passes with the fix; `aldor1`–`aldor3` still pass. fricas-dev's CI with Aldor, which builds the interface in full, passes with no unexpected failures (run 50346584085).
+- **Next step:** Bill opens the pull request. It touches the same line of `src/input/Makefile.in` as the fix of problem 9, so whichever is merged second needs that line adjusted.
+
+### 11. `extend` of a FriCAS domain breaks the session
+
+An Aldor file that extends a domain of the FriCAS library compiles, but loading it makes FriCAS take the file as the definition of that domain ("Integer will be automatically loaded when needed from" the file). The next use of the domain recurses until the control stack is exhausted:
+
+```
+#include "fricas"
+extend Integer: with { triple: % -> % } == add {
+    triple(n: %): % == n + n + n;
+}
+```
+
+- **Seen on:** dev build, Aldor `7814859a`; run `20261218-120750-aldor-full-E-extend`.
+- **Cause:** not looked for. The extensions in `axextend.as` work because they are built into `libfricas.al`, not loaded with `)library`.
+- **Workaround:** do not `extend` FriCAS domains in user files; put the operations in a package.
+
 ### Other limitations noted
 
-Seen while working on problems 8 and 9, on `master` with the fix of problem 9 except where noted; causes not looked for.
+Seen while working on problems 8–11, on `master` with the fix of problem 9 except where noted; causes not looked for unless stated.
 
 - **Spad code cannot use an Aldor category.** A Spad domain declared in one, or a Spad package with a parameter from one, stops in the compiler with a Lisp error ("… is not of type LIST"). A Spad package that uses an Aldor *domain* works (1.4.0, run `20261216-202216-dual-aldor`).
-- **`)show` lists no operations for an Aldor category,** with the trial change of problem 8 too.
+- **`)show` lists no operations for an Aldor category,** with the trial change of problem 8 too, and stops with "key not in table" for an Aldor package or an instantiated Aldor domain such as `)show Wrap(Fraction Integer)` (dev build, run `20261218-120735-aldor-full-D2-categories`).
+- **Aldor code cannot see Spad code compiled in the same session**, only the library built into FriCAS ("No meaning for identifier"). The interface's own generator bridges this (dev build, run `20261218-120957-aldor-full-G3-spad-bridge`, a package and a domain with a parameter): after `)compile` of the Spad file, `)lisp (progn (|setForeignStyle| '|ForeignImport|) (|setConditionalCast| nil) (with-open-file (s "spadlib.ap" :direction :output :if-exists :supersede) (let ((*print-circle* nil)) (pprint (|makeAxExportForm| "x" '(|MySp| |MyCounter|)) s))) (set (foam::axiomxl-file-init-name "spadlib") NOPfuncall))`, then `)system aldor -Y $FRICAS/algebra -L FriCASLib=fricas -fao=spadlib.ao spadlib.ap`, and in the Aldor file `#library SpadLib "spadlib.ao"` and `import from SpadLib`. The no-op initializer is what FriCAS itself gives its library unit `fricas` (`createInitializers` in `src/interp/daase.lisp`). The `run_fricas` tool now does all of this with `aldor_uses_spad=True` ([billpage/fricas-docker](https://github.com/billpage/fricas-docker) branch `claude/aldor-spad-bridge`); it also works for Spad categories.
+- **A conditional default looks unconditional to Aldor.** `AbelianGroup`'s default for `*: (Integer, %) -> %` applies only `if not (% has Ring)`, so every ring must define it. The interface passes the default to Aldor without the condition, so an Aldor ring that leaves it out compiles, and the first polynomial over it stops with "Function: ?*? : (Integer, %) -> % is missing from domain" (dev build, run `20261218-120507-aldor-full-C-field`; with the operation defined, run `20261218-120523-aldor-full-C2-field`).
 - **Automatic abbreviations collide within a file.** FriCAS derives the abbreviation of an Aldor constructor from its name, for a long name the first seven letters. It checks for a clash only with constructors already loaded, so `FirstLongDomainName` and `FirstLongDomainType` in one file both get `FIRSTLO`, which then means the last one (1.4.0; `asyAbbreviation` in `src/interp/as.boot`). A comment line `+++ Abbrev: NAME` before the constructor sets the abbreviation.
 - **A failed Aldor compilation is not an error.** FriCAS prints Aldor's messages and goes on with the script, even with `)set breakmode quit` (1.4.0). The `run_fricas` tool adds a check of its own.
 
