@@ -1,0 +1,674 @@
+-- Recorded run: Kurt Pagani's formulary for Maxwell's equations on R^4 in
+-- FriCAS, with his package ExteriorCalculus (EXTCALC, from
+-- https://github.com/nilqed/spadlib, MIT licence) built on FriCAS's
+-- DeRhamComplex. The equations are his new_formulary_r4.input unchanged; only
+-- the first line, quickLoad "extcalc", is replaced by fetching extcalc.spad at
+-- a fixed commit and compiling it. See README.md in this directory.
+--
+-- The transcript is formulary_r4_extcalc.out. extcalc.spad is compiled in a
+-- FriCAS sub-process so that its compiler output stays out of the transcript;
+-- the compile log is left in extcalc-compile.log in the run directory.
+-- Judge the run by statistics(): "unexpected failures: 0" and
+-- "unexpected passes: 0". Must-fail checks are xftestTrue.
+
+)set break resume
+
+)system curl -sSL -o extcalc.spad https://raw.githubusercontent.com/nilqed/spadlib/c88ffd70b2043ccd9fa7955f791c6c97b45af55b/extcalc/src/extcalc.spad
+
+)system sha256sum extcalc.spad
+
+20c718c2c779a5b8d44bec0306ac70640ed0343ae472fda3ac8b4a33426297d8  extcalc.spad
+)system echo ')compile extcalc.spad' | fricas -nosman > extcalc-compile.log 2>&1; ls -d EXTCALC.NRLIB
+
+EXTCALC.NRLIB
+)lib EXTCALC
+
+   ExteriorCalculus is now explicitly exposed in frame initial 
+   ExteriorCalculus will be automatically loaded when needed from 
+      /home/fricas/work/runs/ASUS-20261217-220722-formulary_r4_extcalc/EXTCALC.NRLIB/EXTCALC
+)expose UnittestCount UnittestAux Unittest
+
+   UnittestCount is now explicitly exposed in frame initial 
+   UnittestAux is now explicitly exposed in frame initial 
+   Unittest is now explicitly exposed in frame initial 
+
+testsuite "EXCALC R4"
+
+   All user variables and function definitions have been cleared.
+   Type: Void
+
+-- testcase clears the workspace, so the definitions are inside the test case.
+testcase "FW18, FW22: formulary R4, Minkowski signature (-,-,-,+), extcalc"
+
+   All user variables and function definitions have been cleared.
+   Type: Void
+
+M:=EXTCALC [x[i] for i in 1..4]
+
+ExteriorCalculus([x[1], x[2], x[3], x[4]])
+
+   Type: Type
+dX:=generators()$M  -- dX.1 ... dX.4 basis one forms
+
+[dx[1], dx[2], dx[3], dx[4]]
+
+   Type: List(DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]]))
+DRC:=DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]])
+
+DeRhamComplex(Integer, [x[1], x[2], x[3], x[4]])
+
+   Type: Type
+RR:=Expression Integer
+
+Expression(Integer)
+
+   Type: Type
+VRR:=Vector RR
+
+Vector(Expression(Integer))
+
+   Type: Type
+
+VF0(f:RR):DRC == f * one()$M
+
+   Function declaration VF0 : Expression(Integer) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) has been added 
+      to workspace.
+   Type: Void
+VF1(X:VRR):DRC == X.1 * dX.1 + X.2 * dX.2 + X.3 * dX.3
+
+   Function declaration VF1 : Vector(Expression(Integer)) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) has been
+      added to workspace.
+   Type: Void
+VF2(X:VRR):DRC == X.1 * dX.2*dX.3 - X.2 * dX.1*dX.3 + X.3 * dX.1*dX.2
+
+   Function declaration VF2 : Vector(Expression(Integer)) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) has been
+      added to workspace.
+   Type: Void
+VF3(f:RR):DRC == f * dX.1*dX.2*dX.3
+
+   Function declaration VF3 : Expression(Integer) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) has been added 
+      to workspace.
+   Type: Void
+_*(x:DRC):DRC == hodgeStar(g,x)$M
+
+   Function declaration ?* : DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],x[2],x[3]
+      ,x[4]]) has been added to workspace.
+   Type: Void
+
+div(X:VRR):RR == D(X.1,x[1])$RR + D(X.2,x[2])$RR + D(X.3,x[3])$RR
+
+   Function declaration div : Vector(Expression(Integer)) -> Expression(Integer) has been added to workspace.
+   Type: Void
+
+curl(X:VRR):VRR == vector [D(X.3,x[2])$RR - D(X.2,x[3])$RR,_
+                           D(X.1,x[3])$RR - D(X.3,x[1])$RR,_
+                           D(X.2,x[1])$RR - D(X.1,x[2])$RR]
+
+   Function declaration curl : Vector(Expression(Integer)) -> Vector(Expression(Integer)) has been added to 
+      workspace.
+   Type: Void
+
+grad(f:RR):VRR == vector [D(f,x[1])$RR, D(f,x[2])$RR, D(f,x[3])$RR]
+
+   Function declaration grad : Expression(Integer) -> Vector(Expression(Integer)) has been added to workspace.
+   Type: Void
+
+D4(X:VRR):VRR == vector [D(X.1,x[4])$RR, D(X.2,x[4])$RR ,D(X.3,x[4])$RR] 
+
+   Function declaration D4 : Vector(Expression(Integer)) -> Vector(Expression(Integer)) has been added to 
+      workspace.
+   Type: Void
+
+Laps(f:RR):RR == div grad f
+
+   Function declaration Laps : Expression(Integer) -> Expression(Integer) has been added to workspace.
+   Type: Void
+Lapv(X:VRR):VRR == vector [Laps X.i for i in 1..3]
+
+   Function declaration Lapv : Vector(Expression(Integer)) -> Vector(Expression(Integer)) has been added to 
+      workspace.
+   Type: Void
+
+delta(x:DRC):DRC == * (d (* x))
+
+   Function declaration delta : DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],x[2],x
+      [3],x[4]]) has been added to workspace.
+   Type: Void
+
+LdR(x:DRC):DRC == d(delta x) + delta(d x)
+
+   Function declaration LdR : DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],x[2],x[3
+      ],x[4]]) has been added to workspace.
+   Type: Void
+
+i(u:VRR,x:DRC):DRC == interiorProduct(u,x)$M
+
+   Function declaration i : (Vector(Expression(Integer)), DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]])) -> 
+      DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) has been added to workspace.
+   Type: Void
+
+cross(X:VRR,Y:VRR):VRR == vector [X.2*Y.3-X.3*Y.2, X.3*Y.1-X.1*Y.3, X.1*Y.2-X.2*Y.1]
+
+   Function declaration cross : (Vector(Expression(Integer)), Vector(Expression(Integer))) -> Vector(Expression(
+      Integer)) has been added to workspace.
+   Type: Void
+dot3(X:VRR,Y:VRR):RR == X.1*Y.1 + X.2*Y.2 + X.3*Y.3 
+
+   Function declaration dot3 : (Vector(Expression(Integer)), Vector(Expression(Integer))) -> Expression(Integer) 
+      has been added to workspace.
+   Type: Void
+
+eta:=dX.1*dX.2*dX.3*dX.4
+
+dx[1]*dx[2]*dx[3]*dx[4]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+
+-- Metric
+g:=diagonalMatrix([-1,-1,-1,1])::SquareMatrix(4,EXPR INT)
+
+[[-1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]]
+
+   Type: SquareMatrix(4,Expression(Integer))
+
+-- Vector and scalar fields
+D:=vectorField(D)$M
+
+[D[1](x[1], x[2], x[3], x[4]), D[2](x[1], x[2], x[3], x[4]), D[3](x[1], x[2], x[3], x[4]), D[4](x[1], x[2], x[3], x[4])]
+
+   Type: Vector(Expression(Integer))
+H:=vectorField(H)$M
+
+[H[1](x[1], x[2], x[3], x[4]), H[2](x[1], x[2], x[3], x[4]), H[3](x[1], x[2], x[3], x[4]), H[4](x[1], x[2], x[3], x[4])]
+
+   Type: Vector(Expression(Integer))
+j:=vectorField(j)$M
+
+[j[1](x[1], x[2], x[3], x[4]), j[2](x[1], x[2], x[3], x[4]), j[3](x[1], x[2], x[3], x[4]), j[4](x[1], x[2], x[3], x[4])]
+
+   Type: Vector(Expression(Integer))
+a:=vectorField(a)$M
+
+[a[1](x[1], x[2], x[3], x[4]), a[2](x[1], x[2], x[3], x[4]), a[3](x[1], x[2], x[3], x[4]), a[4](x[1], x[2], x[3], x[4])]
+
+   Type: Vector(Expression(Integer))
+u:=vectorField(u)$M
+
+[u[1](x[1], x[2], x[3], x[4]), u[2](x[1], x[2], x[3], x[4]), u[3](x[1], x[2], x[3], x[4]), u[4](x[1], x[2], x[3], x[4])]
+
+   Type: Vector(Expression(Integer))
+rho:=scalarField(rho)$M
+
+rho(x[1], x[2], x[3], x[4])
+
+   Type: Expression(Integer)
+Phi:=scalarField(Phi)$M
+
+Phi(x[1], x[2], x[3], x[4])
+
+   Type: Expression(Integer)
+
+-- Forms
+J := VF3 rho - VF2 j * dX.4
+
+   Compiling function VF3 with type Expression(Integer) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) 
+   Compiling function VF2 with type Vector(Expression(Integer)) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) 
+
+-j[1](x[1], x[2], x[3], x[4])*dx[2]*dx[3]*dx[4]+j[2](x[1], x[2], x[3], x[4])*dx[1]*dx[3]*dx[4]-j[3](x[1], x[2], x[3], x[4])*dx[1]*dx[2]*dx[4]+rho(x[1], x[2], x[3], x[4])*dx[1]*dx[2]*dx[3]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+F := VF2 D - VF1 H * dX.4
+
+   Compiling function VF1 with type Vector(Expression(Integer)) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) 
+
+-H[3](x[1], x[2], x[3], x[4])*dx[3]*dx[4]-H[2](x[1], x[2], x[3], x[4])*dx[2]*dx[4]+D[1](x[1], x[2], x[3], x[4])*dx[2]*dx[3]-H[1](x[1], x[2], x[3], x[4])*dx[1]*dx[4]-D[2](x[1], x[2], x[3], x[4])*dx[1]*dx[3]+D[3](x[1], x[2], x[3], x[4])*dx[1]*dx[2]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+%F := VF2 H + VF1 D * dX.4
+
+D[3](x[1], x[2], x[3], x[4])*dx[3]*dx[4]+D[2](x[1], x[2], x[3], x[4])*dx[2]*dx[4]+H[1](x[1], x[2], x[3], x[4])*dx[2]*dx[3]+D[1](x[1], x[2], x[3], x[4])*dx[1]*dx[4]-H[2](x[1], x[2], x[3], x[4])*dx[1]*dx[3]+H[3](x[1], x[2], x[3], x[4])*dx[1]*dx[2]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+A := VF1 a - VF0 Phi * dX.4
+
+   Compiling function VF0 with type Expression(Integer) -> DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) 
+
+-Phi(x[1], x[2], x[3], x[4])*dx[4]+a[3](x[1], x[2], x[3], x[4])*dx[3]+a[2](x[1], x[2], x[3], x[4])*dx[2]+a[1](x[1], x[2], x[3], x[4])*dx[1]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+
+-- Equations to check
+eq3:=test(* F = %F)
+
+   Compiling function * with type DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],x[2]
+      ,x[3],x[4]]) 
+
+true
+
+   Type: Boolean
+eq5:=test(* (* F) = -F)
+
+true
+
+   Type: Boolean
+eq6:=test(* VF2 D = VF1 D * dX.4)
+
+true
+
+   Type: Boolean
+eq7:=test(* (VF1 H * dX.4) = - VF2 H)
+
+true
+
+   Type: Boolean
+eq8:=test(* (VF2 D * dX.4) = - VF1 D)
+
+true
+
+   Type: Boolean
+eq9:=test(* VF3 rho = - VF0 rho * dX.4)
+
+true
+
+   Type: Boolean
+eq10:=test(* VF1 a = - VF2 a * dX.4)
+
+true
+
+   Type: Boolean
+eq11:=test(* (VF0 Phi * dX.4) = - VF3 Phi)
+
+true
+
+   Type: Boolean
+
+eq12:=test(d J = -VF3(D(rho,x[4],1)$RR + div j)*dX.4)
+
+   Compiling function div with type Vector(Expression(Integer)) -> Expression(Integer) 
+
+true
+
+   Type: Boolean
+eq13:=test(d F = VF3(div D) + VF2(D4 D - curl H)*dX.4)
+
+   Compiling function D4 with type Vector(Expression(Integer)) -> Vector(Expression(Integer)) 
+   Compiling function curl with type Vector(Expression(Integer)) -> Vector(Expression(Integer)) 
+
+true
+
+   Type: Boolean
+eq14:=test(d (* F) = VF3(div H) + VF2(D4 H + curl D)*dX.4)
+
+true
+
+   Type: Boolean
+
+eq15:=test(d A = VF2(curl a) - VF1(grad Phi + D4 a)*dX.4)
+
+   Compiling function grad with type Expression(Integer) -> Vector(Expression(Integer)) 
+
+true
+
+   Type: Boolean
+eq16:=test(* (d A) = VF2(grad Phi + D4 a) + VF1(curl a)*dX.4)
+
+true
+
+   Type: Boolean
+eq17:=test(d (* (d A)) = VF3(Laps Phi + D(div a,x[4])$RR) +_
+                       VF2(curl curl a + D4(grad Phi) + D4(D4 a))*dX.4)
+
+   Compiling function Laps with type Expression(Integer) -> Expression(Integer) 
+
+true
+
+   Type: Boolean
+eq18:=test(delta (d A) = -VF1(curl curl a + D4(grad Phi) + D4(D4 a)) -_
+                         VF0(Laps Phi + D(div a,x[4])$RR)*dX.4) 
+
+   Compiling function delta with type DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],
+      x[2],x[3],x[4]]) 
+
+true
+
+   Type: Boolean
+
+eq19:=test(d (* A) = -VF3(D(Phi,x[4])$RR + div a)*dX.4)
+
+true
+
+   Type: Boolean
+eq20:=test(* (d (* A)) = VF0(D(Phi,x[4])$RR + div a))
+
+true
+
+   Type: Boolean
+eq21:=test(d delta(A) = VF1(D4(grad Phi)+grad div a)+_
+                        VF0(D(Phi,x[4],2)$RR+D(div a,x[4])$RR)*dX.4)
+
+true
+
+   Type: Boolean
+
+eq22:=test(LdR A = -VF1(curl curl a + D4(D4 a) - grad (div a)) -_
+                    VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)
+
+   Compiling function LdR with type DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) -> DeRhamComplex(Integer,[x[1],x[
+      2],x[3],x[4]]) 
+
+true
+
+   Type: Boolean
+eq23:=test(LdR A =  VF1(Lapv a - D4(D4 a)) -_
+                    VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)
+
+   Compiling function Lapv with type Vector(Expression(Integer)) -> Vector(Expression(Integer)) 
+
+true
+
+   Type: Boolean
+
+eq27:=test(i(u,F) = VF1(cross(D,u)+u.4*H(1..3))-VF0(dot3(H,u))*dX.4)
+
+   Compiling function i with type (Vector(Expression(Integer)), DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]])) -> 
+      DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]]) 
+   Compiling function cross with type (Vector(Expression(Integer)), Vector(Expression(Integer))) -> Vector(
+      Expression(Integer)) 
+   Compiling function dot3 with type (Vector(Expression(Integer)), Vector(Expression(Integer))) -> Expression(
+      Integer) 
+
+true
+
+   Type: Boolean
+eq28:=test(i(u,* F) = VF1(cross(H,u)- u.4 * D(1..3)::VRR) + VF0(dot3(D,u))*dX.4)
+
+true
+
+   Type: Boolean
+
+eq29:=test(F*F = -2 * dot3(D,H) * eta)
+
+true
+
+   Type: Boolean
+eq30:=test(F*(* F) = (dot3(D,D)-dot3(H,H)) * eta)
+
+true
+
+   Type: Boolean
+
+eq31:=test(A*(* A) = (Phi*Phi - dot3(a,a)) * eta)
+
+true
+
+   Type: Boolean
+eq32:=test(A*J = (Phi*rho-dot3(a,j)) * eta)
+
+true
+
+   Type: Boolean
+
+--- Energy
+
+H':=append(H(1..3),[0])
+
+[H[1](x[1], x[2], x[3], x[4]), H[2](x[1], x[2], x[3], x[4]), H[3](x[1], x[2], x[3], x[4]), 0]
+
+   Type: List(Expression(Integer))
+D':=append(D(1..3),[0])
+
+[D[1](x[1], x[2], x[3], x[4]), D[2](x[1], x[2], x[3], x[4]), D[3](x[1], x[2], x[3], x[4]), 0]
+
+   Type: List(Expression(Integer))
+
+eq33:=test( i(H',F)=VF1(cross(D,H)) - dot3(H,H)*dX.4 )
+
+true
+
+   Type: Boolean
+eq34:=test( i(D',* F)=VF1(cross(H,D)) + dot3(D,D)*dX.4 )
+
+true
+
+   Type: Boolean
+eq35:=test( i(D',* F) +  i(H',F) = - (* (F * (* F)))*dX.4 )
+
+true
+
+   Type: Boolean
+
+eq36:=test( i(D',* F) - i(H', F) = (dot3(D,D)+dot3(H,H))*dX.4 + 2*VF1(cross(H,D)))
+
+true
+
+   Type: Boolean
+eq37:=test( * (i(D',* F) - i(H', F)) = -VF3(dot3(D,D)+dot3(H,H))-2*VF2(cross(H,D))*dX.4)
+
+true
+
+   Type: Boolean
+
+r38:=  d (* (i(D',* F) - i(H', F)))
+
+(2*D[2](x[1], x[2], x[3], x[4])*subscript(H[3], [,1])(x[1], x[2], x[3], x[4])-2*D[1](x[1], x[2], x[3], x[4])*subscript(H[3], [,2])(x[1], x[2], x[3], x[4])+2*H[3](x[1], x[2], x[3], x[4])*subscript(H[3], [,4])(x[1], x[2], x[3], x[4])-2*D[3](x[1], x[2], x[3], x[4])*subscript(H[2], [,1])(x[1], x[2], x[3], x[4])+2*D[1](x[1], x[2], x[3], x[4])*subscript(H[2], [,3])(x[1], x[2], x[3], x[4])+2*H[2](x[1], x[2], x[3], x[4])*subscript(H[2], [,4])(x[1], x[2], x[3], x[4])+2*D[3](x[1], x[2], x[3], x[4])*subscript(H[1], [,2])(x[1], x[2], x[3], x[4])-2*D[2](x[1], x[2], x[3], x[4])*subscript(H[1], [,3])(x[1], x[2], x[3], x[4])+2*H[1](x[1], x[2], x[3], x[4])*subscript(H[1], [,4])(x[1], x[2], x[3], x[4])-2*H[2](x[1], x[2], x[3], x[4])*subscript(D[3], [,1])(x[1], x[2], x[3], x[4])+2*H[1](x[1], x[2], x[3], x[4])*subscript(D[3], [,2])(x[1], x[2], x[3], x[4])+2*D[3](x[1], x[2], x[3], x[4])*subscript(D[3], [,4])(x[1], x[2], x[3], x[4])+2*H[3](x[1], x[2], x[3], x[4])*subscript(D[2], [,1])(x[1], x[2], x[3], x[4])-2*H[1](x[1], x[2], x[3], x[4])*subscript(D[2], [,3])(x[1], x[2], x[3], x[4])+2*D[2](x[1], x[2], x[3], x[4])*subscript(D[2], [,4])(x[1], x[2], x[3], x[4])-2*H[3](x[1], x[2], x[3], x[4])*subscript(D[1], [,2])(x[1], x[2], x[3], x[4])+2*H[2](x[1], x[2], x[3], x[4])*subscript(D[1], [,3])(x[1], x[2], x[3], x[4])+2*D[1](x[1], x[2], x[3], x[4])*subscript(D[1], [,4])(x[1], x[2], x[3], x[4]))*dx[1]*dx[2]*dx[3]*dx[4]
+
+   Type: DeRhamComplex(Integer,[x[1], x[2], x[3], x[4]])
+q38:=dot3((D4(D)-curl(H)),D) --- -(j*D)
+
+D[2](x[1], x[2], x[3], x[4])*subscript(H[3], [,1])(x[1], x[2], x[3], x[4])-D[1](x[1], x[2], x[3], x[4])*subscript(H[3], [,2])(x[1], x[2], x[3], x[4])-D[3](x[1], x[2], x[3], x[4])*subscript(H[2], [,1])(x[1], x[2], x[3], x[4])+D[1](x[1], x[2], x[3], x[4])*subscript(H[2], [,3])(x[1], x[2], x[3], x[4])+D[3](x[1], x[2], x[3], x[4])*subscript(H[1], [,2])(x[1], x[2], x[3], x[4])-D[2](x[1], x[2], x[3], x[4])*subscript(H[1], [,3])(x[1], x[2], x[3], x[4])+D[3](x[1], x[2], x[3], x[4])*subscript(D[3], [,4])(x[1], x[2], x[3], x[4])+D[2](x[1], x[2], x[3], x[4])*subscript(D[2], [,4])(x[1], x[2], x[3], x[4])+D[1](x[1], x[2], x[3], x[4])*subscript(D[1], [,4])(x[1], x[2], x[3], x[4])
+
+   Type: Expression(Integer)
+eq38:=test(2*q38 *eta - r38  + 2*dot3(D4(H)+curl(D),H) * eta = 0)
+
+true
+
+   Type: Boolean
+
+eq39:=test (r38 = VF0(D(dot3(D,D)+dot3(H,H),x[4])$RR)*eta+2*div(cross(D,H))*eta)
+
+true
+
+   Type: Boolean
+
+---- fundamental!
+eq42:=test( d (* (i(D',* F) - i(H', F)))= - 2 * (* (i(H',* (d (* F))) + i(D',* ( d F)))))
+
+true
+
+   Type: Boolean
+
+eq43:=test( i(D',F) = -VF0(dot3(D,H))*dX.4 )
+
+true
+
+   Type: Boolean
+eq44:=test( i(H',* F) = VF0(dot3(D,H))*dX.4 )
+
+true
+
+   Type: Boolean
+
+eq45:=test( (1/2)*delta(i(D',* F) - i(H', F))=i(H',delta F) +i(D',* (d F)))
+
+true
+
+   Type: Boolean
+
+---
+
+-- Must pass: every equation of the formulary.
+testTrue("eq3")
+
+   Type: Void
+testTrue("eq5")
+
+   Type: Void
+testTrue("eq6")
+
+   Type: Void
+testTrue("eq7")
+
+   Type: Void
+testTrue("eq8")
+
+   Type: Void
+testTrue("eq9")
+
+   Type: Void
+testTrue("eq10")
+
+   Type: Void
+testTrue("eq11")
+
+   Type: Void
+testTrue("eq12")
+
+   Type: Void
+testTrue("eq13")
+
+   Type: Void
+testTrue("eq14")
+
+   Type: Void
+testTrue("eq15")
+
+   Type: Void
+testTrue("eq16")
+
+   Type: Void
+testTrue("eq17")
+
+   Type: Void
+testTrue("eq18")
+
+   Type: Void
+testTrue("eq19")
+
+   Type: Void
+testTrue("eq20")
+
+   Type: Void
+testTrue("eq21")
+
+   Type: Void
+testTrue("eq22")
+
+   Type: Void
+testTrue("eq23")
+
+   Type: Void
+testTrue("eq27")
+
+   Type: Void
+testTrue("eq28")
+
+   Type: Void
+testTrue("eq29")
+
+   Type: Void
+testTrue("eq30")
+
+   Type: Void
+testTrue("eq31")
+
+   Type: Void
+testTrue("eq32")
+
+   Type: Void
+testTrue("eq33")
+
+   Type: Void
+testTrue("eq34")
+
+   Type: Void
+testTrue("eq35")
+
+   Type: Void
+testTrue("eq36")
+
+   Type: Void
+testTrue("eq37")
+
+   Type: Void
+testTrue("eq38")
+
+   Type: Void
+testTrue("eq39")
+
+   Type: Void
+testTrue("eq42")
+
+   Type: Void
+testTrue("eq43")
+
+   Type: Void
+testTrue("eq44")
+
+   Type: Void
+testTrue("eq45")
+
+   Type: Void
+
+-- Must fail: one sign or one term changed (the same variants as the REDUCE run).
+xftestTrue("test(* (* F) = F)")
+
+   Type: Void
+xftestTrue("test(d J = VF3(D(rho,x[4],1)$RR + div j)*dX.4)")
+
+   Type: Void
+xftestTrue("test(d F = VF3(div D) + VF2(D4 D + curl H)*dX.4)")
+
+   Type: Void
+xftestTrue("test(LdR A = VF1(Lapv a + D4(D4 a)) - VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)")
+
+   Type: Void
+xftestTrue("test(* VF3 rho = VF0 rho * dX.4)")
+
+   Type: Void
+
+-- Kurt's remark: with a Euclidean signature H becomes -H in the dual of F,
+-- and the double dual of a 2-form changes sign.
+gE := diagonalMatrix([1,1,1,1])::SquareMatrix(4,EXPR INT)
+
+[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+   Type: SquareMatrix(4,Expression(Integer))
+testTrue("test(hodgeStar(gE,F)$M = -VF2 H + VF1 D * dX.4)")
+
+   Type: Void
+testTrue("test(hodgeStar(gE,hodgeStar(gE,F)$M)$M = F)")
+
+   Type: Void
+testTrue("(s(g)$M = -1)@Boolean")
+
+   Type: Void
+testTrue("(s(gE)$M = 1)@Boolean")
+
+   Type: Void
+xftestTrue("test(hodgeStar(gE,F)$M = %F)")
+
+   Type: Void
+
+statistics()
+
+   =============================================================================
+   General WARNINGS:
+   * do not use ')clear completely' before having used 'statistics()'
+     It clears the statistics without warning!
+   * do not forget to pass the arguments of the testXxxx functions as Strings!
+     Otherwise, the test will fail and statistics() will not notice!
+
+   =============================================================================
+   Testsuite: EXCALC R4
+     failed (total): 0 (1)
+
+   =============================================================================
+   testsuite | testcases: failed (total) | tests: failed (total)
+   EXCALC R4                   0     (1)               0    (47)
+   =============================================================================
+   File summary.
+   unexpected failures: 0
+   expected failures: 6
+   unexpected passes: 0
+   total tests: 47
+   Type: Void

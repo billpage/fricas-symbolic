@@ -1,0 +1,81 @@
+% Kurt Pagani's TeXmacs session ineq0 (REDUCE CSL revision 7287), rebuilt from
+% the PDF of the session, in its order. The original .red file is lost.
+% One line is added, marked below: without it a fresh session keeps terms
+% (-1)**(2*n)*beta^#(beta) - beta^#(beta) that are cancelled in the transcript
+% (see README.md). The checks are in ineq0_checks.red.
+off nat;
+
+load_package excalc;
+
+*** .*. redefined
+
+*** × redefined
+
+*** ^ redefined
+
+sgn := 1;
+
+sgn := 1$
+
+let (-1)**(2*q) = 1;
+
+pform(alpha)=p;
+
+pform(beta)=p+1;
+
+exdegree alpha;
+
+p$
+
+omega:=d alpha + # beta;
+
+omega := d(alpha) + #(beta)$
+
+spacedim n;
+
+let (-1)**(2*n) = 1;
+
+   % added: the third line of the ineq1 session
+!W := omega ^ # omega;
+
+!W :=  - ( - 1)**(n**2 + p**2)*#(d(alpha))^#(beta) + ( - 1)**(2*n*p + 2*p**2)*beta^#(beta) - ( - 1)**(n*p + n + p**2)*d(alpha)^beta + d(alpha)^#(d(alpha))$
+
+!A := d alpha ^ # d alpha;
+
+!A := d(alpha)^#(d(alpha))$
+
+!B := beta ^ # beta;
+
+!B := beta^#(beta)$
+
+!C := d (alpha ^ # beta);
+
+!C := ( - 1)**p*alpha^d(#(beta)) + d(alpha)^#(beta)$
+
+!D := !W - !A - !B;
+
+!D :=  - ( - 1)**(n**2 + p**2)*#(d(alpha))^#(beta) + ( - 1)**(2*n*p + 2*p**2)*beta^#(beta) - ( - 1)**(n*p + n + p**2)*d(alpha)^beta - beta^#(beta)$
+
+let (-1)**(2*(n*p+p**2)) = 1;
+
+!D;
+
+ - ( - 1)**(p**2)*(( - 1)**(n**2)*#(d(alpha))^#(beta) + ( - 1)**(n*p + n)*d(alpha)^beta)$
+
+!C - !D;
+
+( - 1)**(n**2 + p**2)*#(d(alpha))^#(beta) + ( - 1)**(n*p + n + p**2)*d(alpha)^beta + ( - 1)**p*alpha^d(#(beta)) + d(alpha)^#(beta)$
+
+# # alpha;
+
+( - 1)**(n*p + p**2)*alpha$
+
+(alpha ^ # beta);
+
+alpha^#(beta)$
+
+(# d alpha ^ # beta) - (d alpha ^ # # beta);
+
+( - 1)**(n*p + n + p**2)*d(alpha)^beta + #(d(alpha))^#(beta)$
+
+end;
