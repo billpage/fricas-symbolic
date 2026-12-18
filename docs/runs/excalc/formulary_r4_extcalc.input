@@ -1,0 +1,205 @@
+-- Recorded run: Kurt Pagani's formulary for Maxwell's equations on R^4 in
+-- FriCAS, with his package ExteriorCalculus (EXTCALC, from
+-- https://github.com/nilqed/spadlib, MIT licence) built on FriCAS's
+-- DeRhamComplex. The equations are his new_formulary_r4.input unchanged; only
+-- the first line, quickLoad "extcalc", is replaced by fetching extcalc.spad at
+-- a fixed commit and compiling it. See README.md in this directory.
+--
+-- The transcript is formulary_r4_extcalc.out. extcalc.spad is compiled in a
+-- FriCAS sub-process so that its compiler output stays out of the transcript;
+-- the compile log is left in extcalc-compile.log in the run directory.
+-- Judge the run by statistics(): "unexpected failures: 0" and
+-- "unexpected passes: 0". Must-fail checks are xftestTrue.
+
+)set break resume
+)system curl -sSL -o extcalc.spad https://raw.githubusercontent.com/nilqed/spadlib/c88ffd70b2043ccd9fa7955f791c6c97b45af55b/extcalc/src/extcalc.spad
+)system sha256sum extcalc.spad
+)system echo ')compile extcalc.spad' | fricas -nosman > extcalc-compile.log 2>&1; ls -d EXTCALC.NRLIB
+)lib EXTCALC
+)expose UnittestCount UnittestAux Unittest
+
+testsuite "EXCALC R4"
+
+-- testcase clears the workspace, so the definitions are inside the test case.
+testcase "FW18, FW22: formulary R4, Minkowski signature (-,-,-,+), extcalc"
+
+M:=EXTCALC [x[i] for i in 1..4]
+dX:=generators()$M  -- dX.1 ... dX.4 basis one forms
+DRC:=DeRhamComplex(Integer,[x[1],x[2],x[3],x[4]])
+RR:=Expression Integer
+VRR:=Vector RR
+
+VF0(f:RR):DRC == f * one()$M
+VF1(X:VRR):DRC == X.1 * dX.1 + X.2 * dX.2 + X.3 * dX.3
+VF2(X:VRR):DRC == X.1 * dX.2*dX.3 - X.2 * dX.1*dX.3 + X.3 * dX.1*dX.2
+VF3(f:RR):DRC == f * dX.1*dX.2*dX.3
+_*(x:DRC):DRC == hodgeStar(g,x)$M
+
+div(X:VRR):RR == D(X.1,x[1])$RR + D(X.2,x[2])$RR + D(X.3,x[3])$RR
+
+curl(X:VRR):VRR == vector [D(X.3,x[2])$RR - D(X.2,x[3])$RR,_
+                           D(X.1,x[3])$RR - D(X.3,x[1])$RR,_
+                           D(X.2,x[1])$RR - D(X.1,x[2])$RR]
+            
+grad(f:RR):VRR == vector [D(f,x[1])$RR, D(f,x[2])$RR, D(f,x[3])$RR]
+
+D4(X:VRR):VRR == vector [D(X.1,x[4])$RR, D(X.2,x[4])$RR ,D(X.3,x[4])$RR] 
+
+Laps(f:RR):RR == div grad f
+Lapv(X:VRR):VRR == vector [Laps X.i for i in 1..3]
+
+delta(x:DRC):DRC == * (d (* x))
+
+LdR(x:DRC):DRC == d(delta x) + delta(d x)
+
+i(u:VRR,x:DRC):DRC == interiorProduct(u,x)$M
+
+cross(X:VRR,Y:VRR):VRR == vector [X.2*Y.3-X.3*Y.2, X.3*Y.1-X.1*Y.3, X.1*Y.2-X.2*Y.1]
+dot3(X:VRR,Y:VRR):RR == X.1*Y.1 + X.2*Y.2 + X.3*Y.3 
+
+eta:=dX.1*dX.2*dX.3*dX.4
+
+-- Metric
+g:=diagonalMatrix([-1,-1,-1,1])::SquareMatrix(4,EXPR INT)
+
+-- Vector and scalar fields
+D:=vectorField(D)$M
+H:=vectorField(H)$M
+j:=vectorField(j)$M
+a:=vectorField(a)$M
+u:=vectorField(u)$M
+rho:=scalarField(rho)$M
+Phi:=scalarField(Phi)$M
+
+-- Forms
+J := VF3 rho - VF2 j * dX.4
+F := VF2 D - VF1 H * dX.4
+%F := VF2 H + VF1 D * dX.4
+A := VF1 a - VF0 Phi * dX.4
+
+-- Equations to check
+eq3:=test(* F = %F)
+eq5:=test(* (* F) = -F)
+eq6:=test(* VF2 D = VF1 D * dX.4)
+eq7:=test(* (VF1 H * dX.4) = - VF2 H)
+eq8:=test(* (VF2 D * dX.4) = - VF1 D)
+eq9:=test(* VF3 rho = - VF0 rho * dX.4)
+eq10:=test(* VF1 a = - VF2 a * dX.4)
+eq11:=test(* (VF0 Phi * dX.4) = - VF3 Phi)
+
+eq12:=test(d J = -VF3(D(rho,x[4],1)$RR + div j)*dX.4)
+eq13:=test(d F = VF3(div D) + VF2(D4 D - curl H)*dX.4)
+eq14:=test(d (* F) = VF3(div H) + VF2(D4 H + curl D)*dX.4)
+
+eq15:=test(d A = VF2(curl a) - VF1(grad Phi + D4 a)*dX.4)
+eq16:=test(* (d A) = VF2(grad Phi + D4 a) + VF1(curl a)*dX.4)
+eq17:=test(d (* (d A)) = VF3(Laps Phi + D(div a,x[4])$RR) +_
+                       VF2(curl curl a + D4(grad Phi) + D4(D4 a))*dX.4)
+eq18:=test(delta (d A) = -VF1(curl curl a + D4(grad Phi) + D4(D4 a)) -_
+                         VF0(Laps Phi + D(div a,x[4])$RR)*dX.4) 
+
+eq19:=test(d (* A) = -VF3(D(Phi,x[4])$RR + div a)*dX.4)
+eq20:=test(* (d (* A)) = VF0(D(Phi,x[4])$RR + div a))
+eq21:=test(d delta(A) = VF1(D4(grad Phi)+grad div a)+_
+                        VF0(D(Phi,x[4],2)$RR+D(div a,x[4])$RR)*dX.4)
+
+eq22:=test(LdR A = -VF1(curl curl a + D4(D4 a) - grad (div a)) -_
+                    VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)
+eq23:=test(LdR A =  VF1(Lapv a - D4(D4 a)) -_
+                    VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)
+
+eq27:=test(i(u,F) = VF1(cross(D,u)+u.4*H(1..3))-VF0(dot3(H,u))*dX.4)
+eq28:=test(i(u,* F) = VF1(cross(H,u)- u.4 * D(1..3)::VRR) + VF0(dot3(D,u))*dX.4)
+
+eq29:=test(F*F = -2 * dot3(D,H) * eta)
+eq30:=test(F*(* F) = (dot3(D,D)-dot3(H,H)) * eta)
+
+eq31:=test(A*(* A) = (Phi*Phi - dot3(a,a)) * eta)
+eq32:=test(A*J = (Phi*rho-dot3(a,j)) * eta)
+
+
+--- Energy
+
+H':=append(H(1..3),[0])
+D':=append(D(1..3),[0])
+
+eq33:=test( i(H',F)=VF1(cross(D,H)) - dot3(H,H)*dX.4 )
+eq34:=test( i(D',* F)=VF1(cross(H,D)) + dot3(D,D)*dX.4 )
+eq35:=test( i(D',* F) +  i(H',F) = - (* (F * (* F)))*dX.4 )
+
+eq36:=test( i(D',* F) - i(H', F) = (dot3(D,D)+dot3(H,H))*dX.4 + 2*VF1(cross(H,D)))
+eq37:=test( * (i(D',* F) - i(H', F)) = -VF3(dot3(D,D)+dot3(H,H))-2*VF2(cross(H,D))*dX.4)
+
+r38:=  d (* (i(D',* F) - i(H', F)))
+q38:=dot3((D4(D)-curl(H)),D) --- -(j*D)
+eq38:=test(2*q38 *eta - r38  + 2*dot3(D4(H)+curl(D),H) * eta = 0)
+
+eq39:=test (r38 = VF0(D(dot3(D,D)+dot3(H,H),x[4])$RR)*eta+2*div(cross(D,H))*eta)
+
+---- fundamental!
+eq42:=test( d (* (i(D',* F) - i(H', F)))= - 2 * (* (i(H',* (d (* F))) + i(D',* ( d F)))))
+
+eq43:=test( i(D',F) = -VF0(dot3(D,H))*dX.4 )
+eq44:=test( i(H',* F) = VF0(dot3(D,H))*dX.4 )
+
+eq45:=test( (1/2)*delta(i(D',* F) - i(H', F))=i(H',delta F) +i(D',* (d F)))
+
+---
+
+-- Must pass: every equation of the formulary.
+testTrue("eq3")
+testTrue("eq5")
+testTrue("eq6")
+testTrue("eq7")
+testTrue("eq8")
+testTrue("eq9")
+testTrue("eq10")
+testTrue("eq11")
+testTrue("eq12")
+testTrue("eq13")
+testTrue("eq14")
+testTrue("eq15")
+testTrue("eq16")
+testTrue("eq17")
+testTrue("eq18")
+testTrue("eq19")
+testTrue("eq20")
+testTrue("eq21")
+testTrue("eq22")
+testTrue("eq23")
+testTrue("eq27")
+testTrue("eq28")
+testTrue("eq29")
+testTrue("eq30")
+testTrue("eq31")
+testTrue("eq32")
+testTrue("eq33")
+testTrue("eq34")
+testTrue("eq35")
+testTrue("eq36")
+testTrue("eq37")
+testTrue("eq38")
+testTrue("eq39")
+testTrue("eq42")
+testTrue("eq43")
+testTrue("eq44")
+testTrue("eq45")
+
+-- Must fail: one sign or one term changed (the same variants as the REDUCE run).
+xftestTrue("test(* (* F) = F)")
+xftestTrue("test(d J = VF3(D(rho,x[4],1)$RR + div j)*dX.4)")
+xftestTrue("test(d F = VF3(div D) + VF2(D4 D + curl H)*dX.4)")
+xftestTrue("test(LdR A = VF1(Lapv a + D4(D4 a)) - VF0(Laps Phi - D(Phi,x[4],2)$RR)*dX.4)")
+xftestTrue("test(* VF3 rho = VF0 rho * dX.4)")
+
+-- Kurt's remark: with a Euclidean signature H becomes -H in the dual of F,
+-- and the double dual of a 2-form changes sign.
+gE := diagonalMatrix([1,1,1,1])::SquareMatrix(4,EXPR INT)
+testTrue("test(hodgeStar(gE,F)$M = -VF2 H + VF1 D * dX.4)")
+testTrue("test(hodgeStar(gE,hodgeStar(gE,F)$M)$M = F)")
+testTrue("(s(g)$M = -1)@Boolean")
+testTrue("(s(gE)$M = 1)@Boolean")
+xftestTrue("test(hodgeStar(gE,F)$M = %F)")
+
+statistics()
+-- ==== end
