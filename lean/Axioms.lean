@@ -111,3 +111,11 @@ import FricasSymbolic
 #print axioms FricasSymbolic.NestedSound.sound4
 #print axioms FricasSymbolic.NestedSound.nf_sound
 #print axioms FricasSymbolic.NestedSound.nf_eq_imp
+#print axioms FricasSymbolic.Assumptions.factor_unique
+#print axioms FricasSymbolic.Assumptions.primeN_injective
+#print axioms FricasSymbolic.Assumptions.primeN_pos_odd
+#print axioms FricasSymbolic.Assumptions.primeN_posN_eq_odd
+#print axioms FricasSymbolic.Assumptions.sign_oddZ
+#print axioms FricasSymbolic.Assumptions.sign_primeN_posN
+#print axioms FricasSymbolic.Assumptions.sign_sq
+#print axioms FricasSymbolic.Assumptions.range_evenPos

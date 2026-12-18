@@ -28,6 +28,7 @@ recorded results are in [`../docs/plans/lean-presentation-axioms.md`](../docs/pl
 | `FricasSymbolic/NestedSound.lean` | P4 + M4: trees read as classes modulo the rules (`rdQ`); every function of the mirror is sound on classes (`sound4`), so `nf` is sound (`nf_sound`) and equal normal forms mean equal terms (`nf_eq_imp`) |
 | `FricasSymbolic/Groups.lean` | E1: the axioms of every group of decision 0009 refine partial evaluation |
 | `FricasSymbolic/RingReadback.lean` | the mirror's read-back is correct and canonical; with R4 the mirror decides `Ring` (`nfR_eq_iff`) |
+| `FricasSymbolic/Assumptions.lean` | A1–A7 for FW27: assumptions as monic charts, unique factorization through a monic, odd primes as `prime ∘ positive`, the signs they decide, the parity normal form, conjunction as pullback ([note](../docs/notes/2026-12-18-assumptions-as-subobjects.md)) |
 | `FricasSymbolic/Confluence.lean` | L4, L5, L6, L8, L9: normal forms, termination, confluence (Theorem 3) |
 | `Axioms.lean` | `#print axioms` of the cited theorems (not part of the library) |
 
