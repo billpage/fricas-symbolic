@@ -27,8 +27,15 @@ Works cited in the specification and notes. Links and DOIs have not yet been che
 - S. M. Watt, "Two families of algorithms for symbolic polynomials", in *Challenges in Symbolic Computation Software*, Dagstuhl Seminar Proceedings 06271 (2006) 1–20; doi:10.4230/DagSemProc.06271.15. GCD and factorization of symbolic polynomials; FW26.
 - S. M. Watt, "Specialization of symbolic polynomials" (2017), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2017-cai-sympol-specialize.pdf (venue not yet checked). Evaluation of the parameters as a homomorphism, and what it preserves; FW26.
 - S. M. Watt, "On the future of computer algebra systems at the threshold of 2010", ASCM 2009 / MACIS 2009, Fukuoka (2009), https://cs.uwaterloo.ca/~smwatt/pub/reprints/2009-macis-nextcas.pdf. §5, "The Great Unknown": symbols of unknown type; rationale §7.
+- R. H. Risch, "Algebraic properties of the elementary functions of analysis", *Amer. J. Math.* 101(4) (1979) 743–759. The structure theorem: when elementary functions satisfy an algebraic relation; the independence of kernels, assumptions note §5.
 - E. Schrüfer, *EXCALC: A Differential Geometry Package*, REDUCE User's Manual §20.21, https://reduce-algebra.sourceforge.io/manual/manualse147.html. Forms of symbolic degree and an unspecified dimension; future work §5, FW19, FW20.
 - FriCAS sources, release 1.4.0: `rule.spad`, `expr.spad`, `fspace.spad`, `integrat.spad`, `combfunc.spad`, `unittest.spad`. https://github.com/fricas/fricas
+
+## Category theory and logic
+
+- S. Mac Lane, I. Moerdijk, *Sheaves in Geometry and Logic: A First Introduction to Topos Theory*, Springer Universitext (1992). Subobjects, images and pullbacks (ch. IV); assumptions as subobjects, FW27.
+- M. Presburger, "Über die Vollständigkeit eines gewissen Systems der Arithmetik ganzer Zahlen, in welchem die Addition als einzige Operation hervortritt", *Comptes Rendus du I congrès de Mathématiciens des Pays Slaves*, Warszawa (1929) 92–101. Decidability of linear integer arithmetic; FW27.
+- Yu. V. Matiyasevich, "Enumerable sets are Diophantine", *Soviet Math. Doklady* 11 (1970) 354–358. Hilbert's tenth problem; FW27.
 
 ## Operator calculus
 
