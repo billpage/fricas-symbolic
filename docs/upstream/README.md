@@ -21,6 +21,7 @@ Status as of 2026-12-16.
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
 | 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
+| 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Noted only |
 
 ## The problems
 
@@ -65,9 +66,20 @@ The COSIG of a constructor records which of its arguments are types. `)lib` comp
 
 Workaround: `)lib` twice. Building the databases is not affected, because it computes every COSIG again at the end. The current fricas-symbolic is not affected either: none of its constructors takes an argument from one of its own categories. The 2017 `sexpr.spad`, where this was found, did.
 
+**Aldor libraries** (checked 2026-12-18 on the dev build, which has the fix of problem 9) have the same problem in two forms:
+
+- *A category defined after the domains that use it, in one file.* The `.asy` lists the constructors in source order, so the domain is registered first and gets the wrong COSIG, even in the session that compiled the file. It is worse than for Spad: the autoload function decides by the COSIG whether to wrap an argument as a domain, so the first use, `prl(3)$PairDomL(BDomL, BDomL)`, stops with "The value |BDomL| is not of type SIMPLE-VECTOR".
+- *A category in another file, loaded after the domain's file* (`)lib adom zcat`). Translating `adom.asy` decides from what is already loaded whether a name is a constructor, so `ZCat` stays a bare symbol in the modemap and the list of ancestors, and `)lib` stops with "The value |ZCat| is not of type LIST"; `YPair` is never registered.
+
+A second `)lib`, or loading the category's file first, avoids both.
+
 - **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
 - **Evidence:** [`lib-order/`](lib-order/repro.input): library and repro; on 1.4.0 runs `20261216-114505-lib-order-compile` and `20261216-114511-lib-order-repro`. Cause in `set_dbstruct` / `compute_cosig` (`src/interp/gdata.boot`).
-- **Fix:** compute COSIG again after all constructors given to the command are loaded, on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev (`7fa6f47`), with a test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps. Not covered: Aldor libraries (`.asy`), and a category loaded by a later, separate `)lib` command.
+- **Evidence for Aldor:** runs `20261218-174719-aldor-cosig-compile2`, `20261218-174728-aldor-cosig-effects` and `20261218-174757-aldor-load-order-backtrace2` (dev build).
+- **Fix:** on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev, two commits on `33e2f42`:
+  - `7fa6f47`: compute COSIG again after all constructors given to the command are loaded; test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps.
+  - `eb7d0b0` (with two test corrections, tip `3ef347c`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor5.input` (with `lorder.as`, `lcat.as`, `ldom.as`). It uses Aldor categories, so it needs the fix of problem 9. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
+- **Not covered:** a category loaded by a later, separate `)lib` command.
 - **Next step:** Bill opens the pull request.
 
 ### 5. `)compile` and `)lib` reset the output format
@@ -168,6 +180,15 @@ extend Integer: with { triple: % -> % } == add {
 - **Seen on:** dev build, Aldor `7814859a`; run `20261218-120750-aldor-full-E-extend`.
 - **Cause:** not looked for. The extensions in `axextend.as` work because they are built into `libfricas.al`, not loaded with `)library`.
 - **Workaround:** do not `extend` FriCAS domains in user files; put the operations in a package.
+
+### 12. `)lib` of an Aldor `.ao` file without `.asy`
+
+`)lib name` takes `name.asy` if it exists, otherwise `name.ao`, which it first has to translate. That second path stops at once with "The function BOOT::OBEY is undefined" (for example with only `zcat.ao` in the directory). The same code also passes a misspelled variable, `make-database?`, which Boot reads as `make - database?`; the fix of problem 4 corrects the spelling but not `OBEY`.
+
+- **Seen on:** the dev build (2026-12-18), `master` source at `33e2f42`.
+- **Evidence:** run `20261218-174840-aldor-ao-only`; `ASHARP` and the `.ao` branch of `merge_info_from_objects` (`src/interp/gdata.boot`).
+- **Workaround:** compile with `-Fasy` (as `)compile` does) and load the `.asy`.
+- **Next step:** report; `OBEY` was presumably replaced by `run_shell_command`.
 
 ### Other limitations noted
 
