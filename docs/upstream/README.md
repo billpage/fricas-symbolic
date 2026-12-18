@@ -186,9 +186,9 @@ extend Integer: with { triple: % -> % } == add {
 `)lib name` takes `name.asy` if it exists, otherwise `name.ao`, which it first has to translate. That second path stops at once with "The function BOOT::OBEY is undefined" (for example with only `zcat.ao` in the directory). The same code also passes a misspelled variable, `make-database?`, which Boot reads as `make - database?`; the fix of problem 4 corrects the spelling but not `OBEY`.
 
 - **Seen on:** the dev build (2026-12-18), `master` source at `33e2f42`.
-- **Evidence:** run `20261218-174840-aldor-ao-only`; `ASHARP` and the `.ao` branch of `merge_info_from_objects` (`src/interp/gdata.boot`).
+- **Evidence:** run `20261218-174840-aldor-ao-only`. `ASHARP` (`src/interp/daase.lisp`) calls `obey`, which no longer exists, on `$spadroot/compiler/bin/aldor`, an old location of the compiler; the `.ao` branch of `merge_info_from_objects` is in `src/interp/gdata.boot`.
 - **Workaround:** compile with `-Fasy` (as `)compile` does) and load the `.asy`.
-- **Next step:** report; `OBEY` was presumably replaced by `run_shell_command`.
+- **Next step:** report, or fix with `run_shell_command` and the configured Aldor compiler (as `)compile` finds it).
 
 ### Other limitations noted
 
