@@ -13,12 +13,12 @@ Status as of 2026-12-16.
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
 | 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request open (2026-12-16) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
-| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fix ready on fricas-dev; pull request after #255 |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
 | 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Cause found, not reported |
-| 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Pull request #255 open (2026-12-18) |
 | 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
 | 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Noted only |
@@ -78,9 +78,9 @@ A second `)lib`, or loading the category's file first, avoids both.
 - **Evidence for Aldor:** runs `20261218-174719-aldor-cosig-compile2`, `20261218-174728-aldor-cosig-effects` and `20261218-174757-aldor-load-order-backtrace2` (dev build).
 - **Fix:** on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev, two commits on `33e2f42`:
   - `7fa6f47`: compute COSIG again after all constructors given to the command are loaded; test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps.
-  - `eb7d0b0` (with two test corrections, tip `3ef347c`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor5.input` (with `lorder.as`, `lcat.as`, `ldom.as`). It uses Aldor categories, so it needs the fix of problem 9. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
+  - `384fa4f`: for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor6.input` (with `lorder.as`, `lcat.as`, `ldom.as`; named so, because problem 10's test is `aldor5.input`). It uses Aldor categories, so it needs the fix of problem 9, and fricas-dev's CI with Aldor fails on this branch alone. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
 - **Not covered:** a category loaded by a later, separate `)lib` command.
-- **Next step:** Bill opens the pull request.
+- **Next step:** after #255 is merged, rebase on the new `master`, check both CI runs, then Bill opens the pull request.
 
 ### 5. `)compile` and `)lib` reset the output format
 
@@ -148,7 +148,8 @@ stops with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined". Aldor itse
 - **Cause:** commit `5b7d3163` (2024-03-02, "Implement part of database handling in Boot") renamed the Lisp functions that set up autoloading of Aldor constructors to `set_asharp_autoload_functor` and `set_asharp_autoload_category`. The second still calls the first by its old name (`src/interp/daase.lisp`). The three Aldor tests define no category, so they did not notice.
 - **Fix:** use the new names, on branch [`claude/upstream-aldor-category`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-category) of fricas-dev (`1943db0`). It also corrects two such calls in `src/interp/lisplib.boot`, which run at startup only for a database that contains Aldor constructors; those two were not tested. A new test, `aldor4.input`, covers categories with and without a parameter, default implementations and `has`. Its 7 tests fail on `master` and pass with the fix; the outputs of the other 73 test inputs are the same on both builds, apart from timings and timestamps.
 - **Together with problem 8:** independent of it. With this fix, operations still need the constructor's name (`f(3)$SquareMap`); with the trial change of problem 8 as well, `f 3` works.
-- **Next step:** Bill opens the pull request.
+- **Pull request:** [fricas/fricas#255](https://github.com/fricas/fricas/pull/255), opened 2026-12-18 and announced on fricas-devel the same day, with problems 2, 4 and 10.
+- **Next step:** wait for review; then rebase the fix of problem 4 on the new `master` and open it.
 
 ### 10. Aldor cannot index a `Matrix`
 
