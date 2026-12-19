@@ -17,7 +17,7 @@ Status as of 2026-12-16.
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
-| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Pull request #258 open (2026-12-19) |
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fixed upstream (`1d313dc`, #255, 2026-12-19) |
 | 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Pull request #256 open (2026-12-19) |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
@@ -133,7 +133,8 @@ An operation of an Aldor *domain* is still found when the domain is known from a
 - **`)show`:** stopped with "key not in table" for the same reason: `BrowserInformation` builds a table of the signatures from the stored category and looks up every signature of the operation list in it.
 - **Fix:** on branch [`claude/upstream-aldor-ops`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ops) of fricas-dev (`062d305`, on `1d313dc`): `asMakeAlist` adds the signatures of the operation list that the category lacks to the stored category, as `SIGNATURE` and `IF` forms, so the modemaps and `)show` both follow from it; and the condition of an export is kept as one element and used in its modemap (`interactiveModemapForm` turns `has` into `ofCategory`, as for Spad). Test `aldor7.input` with `aops.as` (a package, a domain, and a package with a conditional export): all 5 tests fail without the fix and pass with it. A clean trial build with Aldor passes the full `make check`; the generated databases are the same as without the fix, apart from timestamps. Runs `20261219-151425-trial-p8-p12-start` to `…-153052-trial-controls-dbs`.
 - **Not looked at:** the category of `AOpsDom: SetCategory with { … }` is stored without `SetCategory`, and its ancestors are empty.
-- **Next step:** Bill opens the pull request.
+- **Pull request:** [fricas/fricas#258](https://github.com/fricas/fricas/pull/258), opened 2026-12-19.
+- **Next step:** wait for review upstream.
 
 ### 9. Aldor categories cannot be loaded
 
@@ -169,7 +170,7 @@ Other matrix operations, such as `row`, `determinant` and `rank`, work. Worse, t
 - **Evidence:** runs `20261218-120414-aldor-matrix-index` (indexing, dev), `20261218-120243-lsmp-aldor-first` (dev) and `20261218-120258-lsmp-aldor-first-release` (1.4.0): the interpreter's `particularSolution` fails after Aldor called `rank`.
 - **Cause:** the `extend Matrix` in `src/aldor/aldor/axextend.as` still treats a matrix as a vector of row vectors, while FriCAS stores it as a two-dimensional Lisp array. The extension also redefines `qelt` and `qsetelt!`, so a `Matrix` domain passed from Aldor carries these versions, and `LinearSystemMatrixPackage`'s `aSolution` calls them (SBCL backtrace: `LSMP;aSolution` → `C140-axextend-qelt`). The extension dates from before the change of representation; it was last changed in 2016 ("generalize Matrix in Aldor interface").
 - **Fix:** define the extension's `apply` and `set!` by FriCAS's own `qelt` and `qsetelt!`, and drop its copies of those two: branch [`claude/upstream-aldor-matrix`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-matrix) of fricas-dev (`7092d56`). The new test `aldor5.input` (element access, assignment, and the shared package) fails in 5 of its 6 tests on 1.4.0 and passes with the fix; `aldor1`–`aldor3` still pass. fricas-dev's CI with Aldor, which builds the interface in full, passes with no unexpected failures (run 50346584085).
-- **Pull request:** [fricas/fricas#256](https://github.com/fricas/fricas/pull/256), opened 2026-12-19. It touches the same line of `src/input/Makefile.in` as the fix of problem 9 (now merged), so it may need that line adjusted.
+- **Pull request:** [fricas/fricas#256](https://github.com/fricas/fricas/pull/256), opened 2026-12-19. It touches the same line of `src/input/Makefile.in` as the fix of problem 9 (now merged), so it now conflicts there and in `ChangeLog`; rebase only if asked (Bill, 2026-12-19).
 - **Next step:** wait for review upstream.
 
 ### 11. `extend` of a FriCAS domain breaks the session
