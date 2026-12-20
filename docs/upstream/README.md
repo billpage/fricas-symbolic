@@ -4,7 +4,7 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-20.
+Status as of 2026-12-20 (afternoon).
 
 ## Summary
 
@@ -47,6 +47,8 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
 - **Evidence:** runs `20261216-111052-expr-pfe-repro`, `20261216-111124-pfe-missing-survey` and `20261216-111150-pfe-user-visible`; first found in [`docs/runs/exports.out`](../runs/exports.out), section `control`. Ralf Hemmecke reported the missing `squareFreePolynomial` of `Fraction Integer` on fricas-devel ("bugs connected to PolynomialFactorizationExplicit", 2019-12-10); Waldek Hebisch answered that parts of this machinery are still unimplemented.
 - **Fix:** two defaults in the category (`src/algebra/catdef.spad`), `squareFree(p)$P` and `factorPolynomial(p)`, on branch [`claude/upstream-pfe-defaults`](https://github.com/billpage/fricas-dev/tree/claude/upstream-pfe-defaults) of fricas-dev (`6eb8593`), with a test in `bugs2026.input`. The 10 new tests fail on `master` and pass with the fix; the outputs of the test suite and the example inputs (172 files) are otherwise the same on both builds.
+- **Review** (Waldek Hebisch on fricas-devel, 2026-12-20): the defaults call in the wrong direction (the design is for `squareFree` of the polynomial domain to call `squareFreePolynomial`), and such defaults can lead to infinite recursion.
+- **Revision** (2026-12-20, `ab66e24` on the same branch): the category defaults are removed. `squareFreePolynomial` is defined in `Expression` (also used by `AlgebraicNumber`), `SimpleAlgebraicExtension`, `Fraction`, `Complex` and `PolynomialCategory` as a direct call of `UnivariatePolynomialSquareFree`, as `Integer` and the finite fields do; `factorSquareFreePolynomial` in `Expression` and `SimpleAlgebraicExtension` calls the same factorizer as their `factorPolynomial` (`ExpressionFactorPolynomial`, `InnerAlgFactor`), which does not use it. 13 tests: all fail on `master`, all pass with the revision; of 172 test and example outputs only `bugs2026` (the new test) and `i_bugs` (trace line numbers of `expr.spad`) differ. Reply to Waldek sent with the outline.
 - **Next step:** wait for review upstream.
 
 ### 3. Kernels of an alias of `Expression Integer`
@@ -79,7 +81,8 @@ A second `)lib`, or loading the category's file first, avoids both.
 - **Fix:** on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev, two commits, rebased on 2026-12-19 onto `1d313dc` (the merged #255), where both CI runs pass:
   - `14ed8c0` (was `7fa6f47`): compute COSIG again after all constructors given to the command are loaded; test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps.
   - `1f06153` (was `384fa4f`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor6.input` (with `lorder.as`, `lcat.as`, `ldom.as`; named so, because problem 10's test is `aldor5.input`). It uses Aldor categories, so it needed the fix of problem 9, now upstream. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
-- **Not covered:** a category loaded by a later, separate `)lib` command.
+- **Review** (Waldek Hebisch, 2026-12-20): cosig is determined when compiling, so store it in `index.KAF` rather than recompute it; for Aldor, the same if Aldor can be changed, otherwise the workaround.
+- **Revision** (2026-12-20, `a705463` on the same branch): `finalizeLisplib` (`lisplib.boot`) writes `"cosig"` to `index.KAF`, and `set_dbstruct` uses it; only constructors without a stored cosig (Aldor libraries, NRLIBs compiled before the change) are recomputed after the batch. This also covers a category loaded by a later, separate `)lib`: with the revision, `PairDom` loaded alone before `ACat` is known gets `(NIL T T)`, where 1.4.0 gives `(NIL NIL NIL)`; an NRLIB compiled by 1.4.0 still gets the right cosig from the recompute. Trial build with Aldor: full `make check` with no unexpected failures. Runs `20261220-134229-trial-cosig-stored`, `…-135045-trial-cosig-cases`, `…-135054-trial-cosig-cases2`.
 - **Pull request:** [fricas/fricas#257](https://github.com/fricas/fricas/pull/257), opened 2026-12-19.
 - **Next step:** wait for review upstream.
 
