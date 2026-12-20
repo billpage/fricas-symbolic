@@ -4,14 +4,14 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-16.
+Status as of 2026-12-20.
 
 ## Summary
 
 | # | Problem | Kind | Status |
 |---|---|---|---|
-| 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
-| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request open (2026-12-16) |
+| 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
+| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request #254 open (2026-12-16) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Pull request #257 open (2026-12-19) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
@@ -19,7 +19,7 @@ Status as of 2026-12-16.
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
 | 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Pull request #258 open (2026-12-19) |
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fixed upstream (`1d313dc`, #255, 2026-12-19) |
-| 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Pull request #256 open (2026-12-19) |
+| 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fixed upstream (`fc4799d` and `fe54a75`, #256, 2026-12-20) |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
 | 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Fix ready on fricas-dev (after problem 4), pull request not yet opened |
 
@@ -31,7 +31,7 @@ Status as of 2026-12-16.
 
 - **Seen on:** 1.4.0, master.
 - **Evidence:** [fricas/fricas#252](https://github.com/fricas/fricas/pull/252).
-- **Next step:** Wait for the commit upstream.
+- **Merged** by Waldek Hebisch as `d7676f0`, unchanged.
 
 ### 2. Missing factorization exports
 
@@ -171,7 +171,7 @@ Other matrix operations, such as `row`, `determinant` and `rank`, work. Worse, t
 - **Cause:** the `extend Matrix` in `src/aldor/aldor/axextend.as` still treats a matrix as a vector of row vectors, while FriCAS stores it as a two-dimensional Lisp array. The extension also redefines `qelt` and `qsetelt!`, so a `Matrix` domain passed from Aldor carries these versions, and `LinearSystemMatrixPackage`'s `aSolution` calls them (SBCL backtrace: `LSMP;aSolution` → `C140-axextend-qelt`). The extension dates from before the change of representation; it was last changed in 2016 ("generalize Matrix in Aldor interface").
 - **Fix:** define the extension's `apply` and `set!` by FriCAS's own `qelt` and `qsetelt!`, and drop its copies of those two: branch [`claude/upstream-aldor-matrix`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-matrix) of fricas-dev (`7092d56`). The new test `aldor5.input` (element access, assignment, and the shared package) fails in 5 of its 6 tests on 1.4.0 and passes with the fix; `aldor1`–`aldor3` still pass. fricas-dev's CI with Aldor, which builds the interface in full, passes with no unexpected failures (run 50346584085).
 - **Pull request:** [fricas/fricas#256](https://github.com/fricas/fricas/pull/256), opened 2026-12-19. It touches the same line of `src/input/Makefile.in` as the fix of problem 9 (now merged), so it now conflicts there and in `ChangeLog`; rebase only if asked (Bill, 2026-12-19).
-- **Next step:** wait for review upstream.
+- **Merged** by Waldek Hebisch as `fc4799d`, with our files unchanged; he resolved the conflict himself and added the dropped `Makefile.in` lines in `fe54a75` ("Add chunk missed in previous commit").
 
 ### 11. `extend` of a FriCAS domain breaks the session
 
