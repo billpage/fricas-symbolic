@@ -4,14 +4,14 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-20 (afternoon).
+Status as of 2026-12-20 (evening).
 
 ## Summary
 
 | # | Problem | Kind | Status |
 |---|---|---|---|
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
-| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request #254 open (2026-12-16) |
+| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fixed upstream (`2b6ffa6`, #254, 2026-12-20) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Pull request #257 open (2026-12-19) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
@@ -49,7 +49,7 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Fix:** two defaults in the category (`src/algebra/catdef.spad`), `squareFree(p)$P` and `factorPolynomial(p)`, on branch [`claude/upstream-pfe-defaults`](https://github.com/billpage/fricas-dev/tree/claude/upstream-pfe-defaults) of fricas-dev (`6eb8593`), with a test in `bugs2026.input`. The 10 new tests fail on `master` and pass with the fix; the outputs of the test suite and the example inputs (172 files) are otherwise the same on both builds.
 - **Review** (Waldek Hebisch on fricas-devel, 2026-12-20): the defaults call in the wrong direction (the design is for `squareFree` of the polynomial domain to call `squareFreePolynomial`), and such defaults can lead to infinite recursion.
 - **Revision** (2026-12-20, `ab66e24` on the same branch): the category defaults are removed. `squareFreePolynomial` is defined in `Expression` (also used by `AlgebraicNumber`), `SimpleAlgebraicExtension`, `Fraction`, `Complex` and `PolynomialCategory` as a direct call of `UnivariatePolynomialSquareFree`, as `Integer` and the finite fields do; `factorSquareFreePolynomial` in `Expression` and `SimpleAlgebraicExtension` calls the same factorizer as their `factorPolynomial` (`ExpressionFactorPolynomial`, `InnerAlgFactor`), which does not use it. 13 tests: all fail on `master`, all pass with the revision; of 172 test and example outputs only `bugs2026` (the new test) and `i_bugs` (trace line numbers of `expr.spad`) differ. Bill replied on fricas-devel with this outline and code excerpts (2026-12-20), adding for the Aldor part that if Aldor changes upstream to include the cosig, or recommends another way, the fix can be revised.
-- **Next step:** wait for review upstream.
+- **Merged** by Waldek Hebisch as `2b6ffa6` ("Define some missing functions", 2026-12-20), the revised version unchanged.
 
 ### 3. Kernels of an alias of `Expression Integer`
 
