@@ -4,24 +4,24 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-16.
+Status as of 2026-12-20.
 
 ## Summary
 
 | # | Problem | Kind | Status |
 |---|---|---|---|
-| 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Pull request open; Waldek Hebisch: "For me looks OK" (2026-12-14) |
-| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request open (2026-12-16) |
+| 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
+| 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Pull request #254 open (2026-12-16) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
-| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Pull request #257 open (2026-12-19) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
-| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Cause found, not reported |
-| 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
-| 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fix ready on fricas-dev, pull request not yet opened |
+| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Pull request #258 open (2026-12-19) |
+| 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fixed upstream (`1d313dc`, #255, 2026-12-19) |
+| 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fixed upstream (`fc4799d` and `fe54a75`, #256, 2026-12-20) |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
-| 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Noted only |
+| 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Fix ready on fricas-dev (after problem 4), pull request not yet opened |
 
 ## The problems
 
@@ -31,7 +31,7 @@ Status as of 2026-12-16.
 
 - **Seen on:** 1.4.0, master.
 - **Evidence:** [fricas/fricas#252](https://github.com/fricas/fricas/pull/252).
-- **Next step:** Wait for the commit upstream.
+- **Merged** by Waldek Hebisch as `d7676f0`, unchanged.
 
 ### 2. Missing factorization exports
 
@@ -76,11 +76,12 @@ A second `)lib`, or loading the category's file first, avoids both.
 - **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15).
 - **Evidence:** [`lib-order/`](lib-order/repro.input): library and repro; on 1.4.0 runs `20261216-114505-lib-order-compile` and `20261216-114511-lib-order-repro`. Cause in `set_dbstruct` / `compute_cosig` (`src/interp/gdata.boot`).
 - **Evidence for Aldor:** runs `20261218-174719-aldor-cosig-compile2`, `20261218-174728-aldor-cosig-effects` and `20261218-174757-aldor-load-order-backtrace2` (dev build).
-- **Fix:** on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev, two commits on `33e2f42`:
-  - `7fa6f47`: compute COSIG again after all constructors given to the command are loaded; test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps.
-  - `eb7d0b0` (with two test corrections, tip `3ef347c`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor5.input` (with `lorder.as`, `lcat.as`, `ldom.as`). It uses Aldor categories, so it needs the fix of problem 9. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
+- **Fix:** on branch [`claude/upstream-lib-cosig`](https://github.com/billpage/fricas-dev/tree/claude/upstream-lib-cosig) of fricas-dev, two commits, rebased on 2026-12-19 onto `1d313dc` (the merged #255), where both CI runs pass:
+  - `14ed8c0` (was `7fa6f47`): compute COSIG again after all constructors given to the command are loaded; test in `ts_spad.input`. The test fails on `master` and passes with the fix; the outputs of the other test and example inputs (171 files) and the databases are the same on both builds, apart from timestamps.
+  - `1f06153` (was `384fa4f`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor6.input` (with `lorder.as`, `lcat.as`, `ldom.as`; named so, because problem 10's test is `aldor5.input`). It uses Aldor categories, so it needed the fix of problem 9, now upstream. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
 - **Not covered:** a category loaded by a later, separate `)lib` command.
-- **Next step:** Bill opens the pull request.
+- **Pull request:** [fricas/fricas#257](https://github.com/fricas/fricas/pull/257), opened 2026-12-19.
+- **Next step:** wait for review upstream.
 
 ### 5. `)compile` and `)lib` reset the output format
 
@@ -128,8 +129,12 @@ An operation of an Aldor *domain* is still found when the domain is known from a
 - **Seen on:** 1.4.0; `master` at `33e2f42` (2026-12-15); both with Aldor `7814859a`.
 - **Evidence:** run `20261216-224827-aldor-op-lookup` (1.4.0), the example above beside a Spad package; the same result on `master` in Claude's workspace.
 - **Cause:** the database entry `MODEMAPS` of an Aldor constructor is empty (`OPERATIONALIST` is right), so `add_operations` (`src/interp/gdata.boot`) has nothing to index. `asMakeAlist` (`src/interp/as.boot`) builds the modemaps with `asGetExports` from the constructor's category, but in the `.asy` file that Aldor writes, a category given by `with { … }` appears as an empty `(|With|)`. The signatures are in the separate `domExports` property, which FriCAS uses only for the operation list. As a trial, `asGetExports` was made to fall back to that list when it finds nothing: `asq 3`, `)what op asq` and operations of Aldor domains then work on 1.4.0, and `asq 3` on `master`. The trial was not run against the test suite.
-- **Separate symptom:** `)show APk` stops with "key not in table", with the trial too; cause not looked for. `)show` worked for an Aldor domain and for an Aldor package with a parameter.
-- **Next step:** Ask on fricas-devel whether FriCAS should read `domExports` here or Aldor should write the signatures into the type; then a pull request with a test beside `aldor1.input`.
+- **Second cause, conditional exports:** an export under a condition (`if R has Field then ahalf: R -> R`) got no modemap even when the constructor's category is named: `asGetExports` spliced the condition into the entry, and the pattern `[sig0, pred]` in `asGetModemaps` then skipped it (a Boot pattern in a `for` loop skips items of another length).
+- **`)show`:** stopped with "key not in table" for the same reason: `BrowserInformation` builds a table of the signatures from the stored category and looks up every signature of the operation list in it.
+- **Fix:** on branch [`claude/upstream-aldor-ops`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ops) of fricas-dev (`062d305`, on `1d313dc`): `asMakeAlist` adds the signatures of the operation list that the category lacks to the stored category, as `SIGNATURE` and `IF` forms, so the modemaps and `)show` both follow from it; and the condition of an export is kept as one element and used in its modemap (`interactiveModemapForm` turns `has` into `ofCategory`, as for Spad). Test `aldor7.input` with `aops.as` (a package, a domain, and a package with a conditional export): all 5 tests fail without the fix and pass with it. A clean trial build with Aldor passes the full `make check`; the generated databases are the same as without the fix, apart from timestamps. Runs `20261219-151425-trial-p8-p12-start` to `…-153052-trial-controls-dbs`.
+- **Not looked at:** the category of `AOpsDom: SetCategory with { … }` is stored without `SetCategory`, and its ancestors are empty.
+- **Pull request:** [fricas/fricas#258](https://github.com/fricas/fricas/pull/258), opened 2026-12-19.
+- **Next step:** wait for review upstream.
 
 ### 9. Aldor categories cannot be loaded
 
@@ -148,7 +153,8 @@ stops with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined". Aldor itse
 - **Cause:** commit `5b7d3163` (2024-03-02, "Implement part of database handling in Boot") renamed the Lisp functions that set up autoloading of Aldor constructors to `set_asharp_autoload_functor` and `set_asharp_autoload_category`. The second still calls the first by its old name (`src/interp/daase.lisp`). The three Aldor tests define no category, so they did not notice.
 - **Fix:** use the new names, on branch [`claude/upstream-aldor-category`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-category) of fricas-dev (`1943db0`). It also corrects two such calls in `src/interp/lisplib.boot`, which run at startup only for a database that contains Aldor constructors; those two were not tested. A new test, `aldor4.input`, covers categories with and without a parameter, default implementations and `has`. Its 7 tests fail on `master` and pass with the fix; the outputs of the other 73 test inputs are the same on both builds, apart from timings and timestamps.
 - **Together with problem 8:** independent of it. With this fix, operations still need the constructor's name (`f(3)$SquareMap`); with the trial change of problem 8 as well, `f 3` works.
-- **Next step:** Bill opens the pull request.
+- **Pull request:** [fricas/fricas#255](https://github.com/fricas/fricas/pull/255), opened 2026-12-18 and announced on fricas-devel the same day, with problems 2, 4 and 10.
+- **Merged** by Waldek Hebisch as `1d313dc` (2026-12-19), unchanged.
 
 ### 10. Aldor cannot index a `Matrix`
 
@@ -164,7 +170,8 @@ Other matrix operations, such as `row`, `determinant` and `rank`, work. Worse, t
 - **Evidence:** runs `20261218-120414-aldor-matrix-index` (indexing, dev), `20261218-120243-lsmp-aldor-first` (dev) and `20261218-120258-lsmp-aldor-first-release` (1.4.0): the interpreter's `particularSolution` fails after Aldor called `rank`.
 - **Cause:** the `extend Matrix` in `src/aldor/aldor/axextend.as` still treats a matrix as a vector of row vectors, while FriCAS stores it as a two-dimensional Lisp array. The extension also redefines `qelt` and `qsetelt!`, so a `Matrix` domain passed from Aldor carries these versions, and `LinearSystemMatrixPackage`'s `aSolution` calls them (SBCL backtrace: `LSMP;aSolution` → `C140-axextend-qelt`). The extension dates from before the change of representation; it was last changed in 2016 ("generalize Matrix in Aldor interface").
 - **Fix:** define the extension's `apply` and `set!` by FriCAS's own `qelt` and `qsetelt!`, and drop its copies of those two: branch [`claude/upstream-aldor-matrix`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-matrix) of fricas-dev (`7092d56`). The new test `aldor5.input` (element access, assignment, and the shared package) fails in 5 of its 6 tests on 1.4.0 and passes with the fix; `aldor1`–`aldor3` still pass. fricas-dev's CI with Aldor, which builds the interface in full, passes with no unexpected failures (run 50346584085).
-- **Next step:** Bill opens the pull request. It touches the same line of `src/input/Makefile.in` as the fix of problem 9, so whichever is merged second needs that line adjusted.
+- **Pull request:** [fricas/fricas#256](https://github.com/fricas/fricas/pull/256), opened 2026-12-19. It touches the same line of `src/input/Makefile.in` as the fix of problem 9 (now merged), so it now conflicts there and in `ChangeLog`; rebase only if asked (Bill, 2026-12-19).
+- **Merged** by Waldek Hebisch as `fc4799d`, with our files unchanged; he resolved the conflict himself and added the dropped `Makefile.in` lines in `fe54a75` ("Add chunk missed in previous commit").
 
 ### 11. `extend` of a FriCAS domain breaks the session
 
@@ -188,7 +195,8 @@ extend Integer: with { triple: % -> % } == add {
 - **Seen on:** the dev build (2026-12-18), `master` source at `33e2f42`.
 - **Evidence:** run `20261218-174840-aldor-ao-only`. `ASHARP` (`src/interp/daase.lisp`) calls `obey`, which no longer exists, on `$spadroot/compiler/bin/aldor`, an old location of the compiler; the `.ao` branch of `merge_info_from_objects` is in `src/interp/gdata.boot`.
 - **Workaround:** compile with `-Fasy` (as `)compile` does) and load the `.asy`.
-- **Next step:** report, or fix with `run_shell_command` and the configured Aldor compiler (as `)compile` finds it).
+- **Fix:** on branch [`claude/upstream-aldor-ao`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ao) of fricas-dev (`fee5993`): for a `.ao` without `.asy`, `)library` now runs the code of `)compile name.ao` without its `)library` step, then loads the result with the other files; `ASHARP` is removed. The branch is on top of the fix of problem 4, which rewrites the same loop, so it goes upstream after it. Test `aldor8.input` with `aao.as`: fails with "OBEY is undefined" without the fix, passes with it; a trial build with Aldor passes the full `make check`, and so does fricas-dev's CI.
+- **Next step:** after problem 4 is merged, Bill opens the pull request.
 
 ### Other limitations noted
 
