@@ -4,7 +4,7 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-21.
+Status as of 2026-12-21 (afternoon).
 
 ## Summary
 
@@ -22,6 +22,8 @@ Status as of 2026-12-21.
 | 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fixed upstream (`fc4799d` and `fe54a75`, #256, 2026-12-20) |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
 | 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Pull request #259 open (2026-12-21) |
+| 13 | [Spad code cannot use an Aldor category](#13-spad-code-cannot-use-an-aldor-category) (Aldor) | limitation | Noted only |
+| 14 | [`)show` of an Aldor category lists no operations](#14-show-of-an-aldor-category-lists-no-operations) (Aldor) | bug | Noted only, cause known |
 
 ## The problems
 
@@ -205,12 +207,44 @@ extend Integer: with { triple: % -> % } == add {
 - **Pull request:** [fricas/fricas#259](https://github.com/fricas/fricas/pull/259), opened 2026-12-21. It is the last open pull request from this list.
 - **Next step:** wait for review upstream.
 
+### 13. Spad code cannot use an Aldor category
+
+A Spad domain declared in an Aldor category, or a Spad package with a parameter from one, stops in the Spad compiler with a Lisp error. With the Aldor file
+
+```
+#include "fricas"
+MapCategory: Category == with { f: Integer -> Integer };
+SquareMap: MapCategory == add { f(n: Integer): Integer == n*n; }
+```
+
+compiling
+
+```spad
+)abbrev package USECAT UseCat
+UseCat(M : MapCategory) : with
+    g : Integer -> Integer
+  == add
+    g(n) == f(n)$M + 1
+```
+
+stops with "The value #((#<FUNCTION FOAM-USER::|C1-…-MapCategory|> …) …) is not of type LIST". A Spad package that uses an Aldor *domain* works (also in 1.4.0, run `20261216-202216-dual-aldor`), and so does the interpreter with the category (`SquareMap has MapCategory` is `true`).
+
+- **Seen on:** `master` with the fix of problem 9 (2026-12-18), and the dev build of 2026-12-21 (`dev` at `43d0d8e`, upstream `master` with the fixes of problems 4, 8, 9, 10, 12), run `20261221-125330-skill-spad-uses-aldor-cat-dev`.
+- **Cause:** not traced. The value in the message is Aldor's run-time object for the category (a FOAM vector), where the Spad compiler expects a FriCAS category form, a list.
+- **Workaround:** declare the category in Spad and use it from Aldor (`aldor_uses_spad=True` in the `run_fricas` tool), or give the Spad code an Aldor domain instead.
+
+### 14. `)show` of an Aldor category lists no operations
+
+`)show MapCategory`, for the category of problem 13, prints its name and abbreviation but no operations. Its domains are fine: `)show SquareMap` lists `f`, and `f 3` gives 9 (dev build).
+
+- **Seen on:** the dev build of 2026-12-21 (run `20261221-125325-skill-aldor-dev-recheck`); before the fix of problem 8 also with the trial change of that problem (run `20261218-120735-aldor-full-D2-categories`). In 1.4.0 an Aldor category cannot be loaded at all (problem 9).
+- **Cause:** the same as problem 8, for categories. Aldor writes the body of `MapCategory` in the `.asy` as an empty `(|With|)` and its signatures in the property `catExports`. FriCAS stores the empty body as the category, `CONSTRUCTORCATEGORY` = `(CATEGORY |domain|)`, so `MODEMAPS` is empty, while `OPERATIONALIST` has `f` (run `20261221-130201-aldor-cat-asy-look`). The fix of problem 8 (`asAddSignatures` in `src/interp/as.boot`) adds the `domExports` signatures to the category of a domain or package, but is not applied to categories.
+- **Likely fix:** apply the same step to categories, with `catExports`. Not tried.
+
 ### Other limitations noted
 
 Seen while working on problems 8–11, on `master` with the fix of problem 9 except where noted; causes not looked for unless stated.
 
-- **Spad code cannot use an Aldor category.** A Spad domain declared in one, or a Spad package with a parameter from one, stops in the compiler with a Lisp error ("… is not of type LIST"). A Spad package that uses an Aldor *domain* works (1.4.0, run `20261216-202216-dual-aldor`).
-- **`)show` lists no operations for an Aldor category,** with the trial change of problem 8 too, and stops with "key not in table" for an Aldor package or an instantiated Aldor domain such as `)show Wrap(Fraction Integer)` (dev build, run `20261218-120735-aldor-full-D2-categories`).
 - **Aldor code cannot see Spad code compiled in the same session**, only the library built into FriCAS ("No meaning for identifier"). The interface's own generator bridges this (dev build, run `20261218-120957-aldor-full-G3-spad-bridge`, a package and a domain with a parameter): after `)compile` of the Spad file, `)lisp (progn (|setForeignStyle| '|ForeignImport|) (|setConditionalCast| nil) (with-open-file (s "spadlib.ap" :direction :output :if-exists :supersede) (let ((*print-circle* nil)) (pprint (|makeAxExportForm| "x" '(|MySp| |MyCounter|)) s))) (set (foam::axiomxl-file-init-name "spadlib") NOPfuncall))`, then `)system aldor -Y $FRICAS/algebra -L FriCASLib=fricas -fao=spadlib.ao spadlib.ap`, and in the Aldor file `#library SpadLib "spadlib.ao"` and `import from SpadLib`. The no-op initializer is what FriCAS itself gives its library unit `fricas` (`createInitializers` in `src/interp/daase.lisp`). The `run_fricas` tool now does all of this with `aldor_uses_spad=True` ([billpage/fricas-docker](https://github.com/billpage/fricas-docker) branch `claude/aldor-spad-bridge`); it also works for Spad categories.
 - **A conditional default looks unconditional to Aldor.** `AbelianGroup`'s default for `*: (Integer, %) -> %` applies only `if not (% has Ring)`, so every ring must define it. The interface passes the default to Aldor without the condition, so an Aldor ring that leaves it out compiles, and the first polynomial over it stops with "Function: ?*? : (Integer, %) -> % is missing from domain" (dev build, run `20261218-120507-aldor-full-C-field`; with the operation defined, run `20261218-120523-aldor-full-C2-field`).
 - **Automatic abbreviations collide within a file.** FriCAS derives the abbreviation of an Aldor constructor from its name, for a long name the first seven letters. It checks for a clash only with constructors already loaded, so `FirstLongDomainName` and `FirstLongDomainType` in one file both get `FIRSTLO`, which then means the last one (1.4.0; `asyAbbreviation` in `src/interp/as.boot`). A comment line `+++ Abbrev: NAME` before the constructor sets the abbreviation.
