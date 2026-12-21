@@ -1,63 +1,91 @@
-# A domain defined as an alias of `Expression Integer` makes `Expression Integer` return wrong kernels
+# Kernels from two caches compare equal: `AlgebraicNumber`, and domains defined as `Expression Integer`
 
-Draft report for fricas-devel (Bill posts it). It uses only FriCAS library code: nothing from fricas-symbolic is needed.
+Draft report for fricas-devel (Bill posts it). It uses only FriCAS library code; nothing from fricas-symbolic is needed. Rewritten on 2026-12-21 after tracing the cause.
 
 ## Summary
 
-Define a domain whose implementation is another domain and nothing else, here `Expression Integer`:
+`Kernel` compares two kernels by their positions in its cache once both have one, and each `Kernel(F)` has its own cache, numbered from 1024 in steps of 1024. A domain built on another function space, as `D == E add …` or as `D == E`, runs `E`'s own functions with `E` as `%`, so their kernels go into `E`'s cache. But the operations that `D` takes from category defaults are instantiated with `D` as `%`, and their kernels go into `D`'s cache. Kernels from both caches then meet in `E`'s code, and two different kernels with the same position compare equal.
 
-```spad
-AliasA() : Exports == Implementation where
-  Exports ==> Join(AlgebraicallyClosedFunctionSpace Integer, ...)
-  Implementation ==> Expression Integer
+`AlgebraicNumber` is built this way (`Implementation ==> FE add`, with `FE ==> Expression Z`), so the library itself gives wrong results:
+
+```
+w := sqrt(2)$AlgebraicNumber
+op := operator(first kernels(w))
+u := kernel(op, [3::AlgebraicNumber, 2::AlgebraicNumber])$AlgebraicNumber
+v := kernel(op, [5::AlgebraicNumber, 2::AlgebraicNumber])$AlgebraicNumber
+(v = w)@Boolean      -- true
+v - w                -- 0
+v^2                  -- 5
+w^2                  -- 2
 ```
 
-Once a symbol or an elementary function has been built in `AliasA`, the same operation in plain `Expression Integer` can return the kernel built in `AliasA`.
+`w` (from `sqrt`) is at position 2048 in the cache of `Kernel(Expression Integer)`; `v` (from `kernel`) is at position 2048 in the cache of `Kernel(AlgebraicNumber)`.
+
+A user domain defined as `Expression Integer`, with nothing else ([`alias.spad`](alias.spad)), shows the same in calculus:
 
 ```
 a : AliasA := 'a
 e : Expression Integer := 'e
-sin(a)    -- sin(a), correct
-sin(e)    -- prints sin(a); expected sin(e)
+sin(a)
+sin(e)                       -- sin(a)
+atan(a)
+integrate(1/(e^2+1), 'e)     -- 0
 ```
 
-Files in this directory: [`alias.spad`](alias.spad), [`repro.input`](repro.input), [`test.input`](test.input) (unit tests: 2 unexpected failures, 1 expected failure).
+and an `AliasA` symbol can be taken for any `Expression Integer` kernel with its position: in one session `sin(b)` gave `0` and `atan(b)` gave `%pi/3` for the symbol `b`.
 
 ## Results
 
-Same output on FriCAS 1.4.0 and on a build of current upstream master (`FriCAS 2025.12.23git`, built 2026-11-24).
+FriCAS 1.4.0 and current master (`2938ecd7`, 2026-12-21) give the same results.
 
-| Step | Result | Expected |
-|---|---|---|
-| `position(kernels(a).1)` | 1024 | |
-| `position(kernels(e).1)` | 1024 | |
-| `((a pretend Expression Integer) = e)@Boolean` | `true` | `false` |
-| `sin(e)` after `sin(a)` | `sin(a)` | `sin(e)` |
+- [`repro.input`](repro.input): both examples above.
+- [`test.input`](test.input): unit tests. Each test builds ten kernels in the second cache, so that one of them has the position of the kernel it is compared with, whatever the caches held before; results are compared by their written form (`unparse`), not by `=`. On both builds: 3 unexpected failures (the three marked "expected" in the file), 1 expected failure (the control), the other 3 tests pass.
 
-Isolation (release, one fresh session each):
+## Cause
 
-| Session | `kernels(atan(...))` |
-|---|---|
-| `Expression Integer` only | correct |
-| one alias only | correct |
-| alias first, then `Expression Integer` | `kernels(atan(e))` is `[atan(a)]` |
-| `Expression Integer` first, then the alias | `kernels(atan(a))` is `[atan(e)]` |
+1. **`Kernel` compares positions** (`src/algebra/kl.spad`): `k1 = k2` and `k1 < k2` return `p1 = p2` and `p1 < p2` as soon as both positions are non-zero, and the search in the cache (`triage`) compares arguments with `=` of the argument domain. A position is meaningful only in the cache that assigned it.
+2. **Two caches for one set of values.** Where each operation of the domain comes from, found with `compiledLookup` (dev build of 2026-12-21):
 
-The second domain's kernel with the same operator collapses onto the first one's. A user-defined `BasicOperator` `f` is not affected, only `sin`, `atan` and similar. With the order `sin(a)`, `sin(e)`, `atan(a)`, `atan(e)`, then `integrate(1/(e^2+1), 'e)` returns `0` and `D(atan(e), 'e)` returns `0` (release and dev); in another order the same integral is correct.
+   | Domain | Operation | Comes from | Kernels go to the cache of |
+   |---|---|---|---|
+   | `AlgebraicNumber` | `=`, `kernels` | `Expression(Integer)` | `Kernel(Expression Integer)` |
+   | `AlgebraicNumber` | `sqrt` | `RadicalCategory&(AlgebraicNumber)` | `Kernel(Expression Integer)` (the first kernel built by `kernel` afterwards still gets 1024) |
+   | `AlgebraicNumber` | `kernel(op, x)` | `ExpressionSpace2&(AlgebraicNumber, Kernel(AlgebraicNumber))` | `Kernel(AlgebraicNumber)` |
+   | `AliasA` | `sin`, `atan` | `Expression(Integer)` | `Kernel(Expression Integer)` |
+   | `AliasA` | `coerce : Symbol -> %`, `kernels` | `FunctionSpace2&(AliasA, Integer, Kernel(AliasA))` | `Kernel(AliasA)` |
 
-## Likely cause (reading `kl.spad`, not yet traced further)
+   For `AlgebraicNumber`, 42 of its 168 operations come from `ExpressionSpace2&(AlgebraicNumber, Kernel(AlgebraicNumber))` or `InnerEvalable&(AlgebraicNumber, …)`, among them `kernel`, `elt(op, …)`, `eval`, `subst`, `map`, `paren` and `box`. The other 126 were not classified.
+3. **Where they meet.** `v = w` runs `Expression Integer`'s `=`, which compares the kernels `sqrt(5)` (position 2048 in `AlgebraicNumber`'s cache) and `sqrt(2)` (position 2048 in `Expression Integer`'s cache) by position. For the alias, `sin(a)` enters its kernel in `Expression Integer`'s cache, with the argument `a` from `AliasA`'s cache; `sin(e)` then finds it there, because `triage` compares `e` and `a` by position.
 
-In `Kernel`, `k1 = k2` and `k1 < k2` compare `position` as soon as both positions are non-zero, and `position` is a slot of the kernel object that is meaningful only for the cache that numbered it. `Kernel(AliasA)` and `Kernel(Expression Integer)` have separate `SortedCache`s, both numbered from 1024, and the kernels of the two meet inside code that was compiled for `Expression Integer`. The two symbol kernels above have equal positions in different caches and compare equal. This is the same kind of failure as PR #243 (kernels compared by position across two caches, merged 2026-10-30) and fits Waldek's remarks on the global kernel cache.
+This is the same kind of failure as PR #243 (kernels compared by position across two caches, merged 2026-10-30).
+
+## Possible directions
+
+For discussion; nothing is implemented.
+
+1. **Local, in `AlgebraicNumber`:** define there the operations that build kernels, by those of `Rep`, so that all of its kernels go into `Kernel(Expression Integer)`'s cache. This fixes `AlgebraicNumber`, but not other domains built the same way.
+2. **In `Kernel`:** do not trust positions from another cache. A kernel would have to record which cache numbered it; that costs a slot in every kernel.
+3. **One cache for both:** let `Kernel(D)` use the cache of `Kernel(E)` when `D`'s representation is `E`. It is not clear how `Kernel` would know.
+4. **For `D == E` without `add`:** make `D` the same domain as `E`, or reject a function space defined so. The library defines `FlexibleArray` and `DifferentialPolynomial` this way, so the form itself is in use.
 
 ## Questions for the list
 
-1. Is a domain defined as `Implementation ==> OtherDomain` (no `add`) supported when the domain is a function space? If not, should the compiler or `)abbrev` refuse it?
-2. If it is supported, should `Kernel(AliasA)` share the cache of the domain it aliases?
+1. Is `AlgebraicNumber` worth fixing on its own (direction 1), or should the fix be in `Kernel` (direction 2 or 3)?
+2. Should a function space defined as `D == E` with no `add` be supported?
 
 ## Status inside fricas-symbolic (not for the post)
 
-*Update 2026-12-11: fricas-symbolic no longer has the alias (decision 0016), and the wrong integrals and sums are gone with it; the report on aliases of `Expression Integer` itself is unaffected.* Until then `SymbolicExpression R` was such an alias of `GeneralSymbolicExpression(R, A)` (now `SymbolicExpression(R, A)`), and it returned wrong integrals and sums (`integrate(1/(x^2+1),'x)` is `0`). The explicit `GeneralSymbolicExpression` is right. **This report does not explain that failure yet**: kernels of `SymbolicExpression` and of the domain behind it appear to share one cache (positions 1024 and 2048, a fresh `Kernel(SymbolicExpression)` kernel is the same object), so the position collision above does not occur there. Do not claim a link in the post.
+fricas-symbolic is not affected now: `SymbolicExpression(R, A)` and `Symbolic(R, A)` have representations of their own (a `Record`, and `G`), not `Expression R add`, and convert to and from `Expression R` explicitly. Until decision 0016 (2026-12-11), `SymbolicExpression R` was an alias of `GeneralSymbolicExpression(R, A)` and gave wrong integrals and sums (`integrate(1/(x^2+1),'x)` was `0`). That alias was of a domain with its own representation, not of `Expression R`, and its kernels appeared to share one cache, so whether the same mechanism caused it was never shown; the alias is gone. Any future domain built as `Expression R add …` would be affected.
 
 ## Records
 
-Runs (FriCAS tool, on ASUS): `kc-K-two-aliases-release`, `kc-K-two-aliases-dev`, `kc-T1` to `kc-T4` (isolation), `kc-P-visible-release`, `kc-P-visible-dev`, `kc-Q-positions-release`, `kc-Q-positions-dev`, `kc-final-release`, `kc-final-dev`, `kc-repo-file-release`, `kc-repo-file-dev`, `kc-unittest-release`. The `kc-J`, `kc-R` runs are the fricas-symbolic side.
+Runs (FriCAS tool, on ASUS), 2026-12-21:
+
+- `20261221-130245-kc-recheck-dev`, `-130247-kc-recheck-release`: the alias repro on both builds.
+- `-130331-kc-trace-1`, `-130336-kc-trace-2`, `-130339-kc-trace-3`: `AliasA` is its own domain with its own `Kernel` and `SortedCache`; its generated code.
+- `-130359-kc-trace-4`, `-130441-kc-trace-5`: where `coerce`, `sin` and `kernels` come from; `sin(b)` = 0 next to `%pi` at the same position.
+- `-130536-kc-an-probe` to `-130601-kc-an-probe4`: `AlgebraicNumber`; `-130616-kc-release-both`: the same on 1.4.0.
+- `-130803-kc-an-default-ops2`: the 42 operations of `AlgebraicNumber` from defaults.
+- `-130714-kc-unittest-dev`, `-130725-kc-unittest-release`: [`test.input`](test.input), both 3 unexpected failures, 1 expected failure, 7 tests.
+
+Earlier runs of the first version (November 2026): `kc-K-two-aliases-release`, `kc-K-two-aliases-dev`, `kc-T1` to `kc-T4`, `kc-P-visible-*`, `kc-Q-positions-*`, `kc-final-*`, `kc-repo-file-*`, `kc-unittest-release`.

@@ -1,15 +1,27 @@
--- Reproduction: a domain defined as an alias of Expression Integer gives
--- wrong kernels in Expression Integer itself.
+-- Reproduction: kernels from two caches compare equal.
 -- Run in the directory of alias.spad:   fricas -nosman < repro.input
--- Same output on FriCAS 1.4.0 and on a build of current master.
+-- Same results on FriCAS 1.4.0 and on master 2938ecd7 (2026-12-21),
+-- except where noted.
+
+-- 1. AlgebraicNumber alone: sqrt(5) equals sqrt(2).
+w := sqrt(2)$AlgebraicNumber
+op := operator(first kernels(w))
+u := kernel(op, [3::AlgebraicNumber, 2::AlgebraicNumber])$AlgebraicNumber
+v := kernel(op, [5::AlgebraicNumber, 2::AlgebraicNumber])$AlgebraicNumber
+-- both 2048, in two different caches
+[position(k) for k in kernels(w)]
+[position(k) for k in kernels(v)]
+-- expected false and sqrt(5)-sqrt(2); prints true and 0
+(v = w)@Boolean
+v - w
+
+-- 2. A domain defined as Expression Integer.
 )compile alias.spad
 a : AliasA := 'a
 e : Expression Integer := 'e
--- the two symbol kernels are in two different caches, both at position 1024
-position(kernels(a).1)
-position(kernels(e).1)
--- expected false (different symbols), prints true
-((a pretend Expression Integer) = e)@Boolean
 sin(a)
 -- expected sin(e), prints sin(a)
 sin(e)
+atan(a)
+-- expected atan(e), prints 0
+integrate(1/(e^2+1), 'e)
