@@ -73,6 +73,31 @@ For discussion; nothing is implemented.
 1. Is `AlgebraicNumber` worth fixing on its own (direction 1), or should the fix be in `Kernel` (direction 2 or 3)?
 2. Should a function space defined as `D == E` with no `add` be supported?
 
+## Answer on fricas-devel and a prototype
+
+**Waldek Hebisch, 2026-12-21:** aliases of `Expression Integer` should not be written ("do not do this"); the right approach is delegation, with `Expression(Integer)` as `Rep`, and best not to export `ExpressionSpace` or its descendants. `AlgebraicNumber` is unsound as it is, but works when used as intended: currently one should not create kernels in it. In the future it should either not export `ExpressionSpace`, or use a kernel domain of its own, such as `AlgebraicNumberKernel : KernelCategory(AlgebraicNumber)` with `Rep := Kernel(Expression(Integer))`; he tried patches in that spirit, but each failed to compile or led to regressions. Direction 4 "does not help". He did not comment on direction 2.
+
+**Prototype of direction 2** (2026-12-21; fricas-dev branch [`claude/kernel-cache-tag`](https://github.com/billpage/fricas-dev/compare/master...claude/kernel-cache-tag), commits `8ad1895`, `740658b`, on upstream `50fcb9c`):
+
+- `src/lisp/primitives.lisp`: a fifth slot `CACHE` in `SPAD_KERNEL`, and a setter macro.
+- `src/algebra/kl.spad`, `Kernel`: each instance has a tag (an uninterned symbol made by `MAKE-SYMBOL` when the domain is instantiated); `setPosition` stores it in the kernel; `=` and `<` compare positions only when both kernels carry this instance's tag. A kernel of another cache is not changed: it is compared through an equal kernel of this cache (a copy entered with `kernelEnterInCache`).
+- Tests: testcase "kernels from two caches" in `bugs2026.input` (the `AlgebraicNumber` example, ten kernels); testcase "anonymous function after )killcaches" in `killcaches.input` (the case that #243 left open).
+
+Results:
+
+| Check | Result |
+|---|---|
+| `AlgebraicNumber`: `v = w`, `v - w` | `false`, `sqrt(5) - sqrt(2)` (master: `true`, `0`) |
+| alias: `sin(b)`, `sin(e)`, integral of `1/(e^2+1)` | `sin(b)`, `sin(e)`, `atan(e)` (master: `0`, `sin(a)`, `0`) |
+| anonymous function after `)killcaches` | `4` (master: `x1`) |
+| memory | none: a kernel takes 48 bytes with 4 or 5 slots (SBCL 2.6.10 rounds to an even number of words) |
+| full `make check` with Aldor, STRIX | no unexpected failures; 46 s, the same as master |
+| `integ.input` (1300 tests), 3 alternating runs on STRIX | 61.0, 58.3, 58.3 s against 60.0, 57.7, 57.7 s for master: about 1 % slower |
+| all 70 test outputs, local builds (SBCL 2.2.9) against master `50fcb9c` | identical apart from the new tests (and line breaks of file paths) |
+| fricas-dev CI on `8ad1895` | both Linux runs pass |
+
+The first version used `GENSYM` for the tag, which advanced the counter that the interpreter also uses to name anonymous functions ("Compiling function G122" instead of "G120"); `MAKE-SYMBOL` does not.
+
 ## Status inside fricas-symbolic (not for the post)
 
 fricas-symbolic is not affected now: `SymbolicExpression(R, A)` and `Symbolic(R, A)` have representations of their own (a `Record`, and `G`), not `Expression R add`, and convert to and from `Expression R` explicitly. Until decision 0016 (2026-12-11), `SymbolicExpression R` was an alias of `GeneralSymbolicExpression(R, A)` and gave wrong integrals and sums (`integrate(1/(x^2+1),'x)` was `0`). That alias was of a domain with its own representation, not of `Expression R`, and its kernels appeared to share one cache, so whether the same mechanism caused it was never shown; the alias is gone. Any future domain built as `Expression R add …` would be affected.
@@ -87,5 +112,7 @@ Runs (FriCAS tool, on ASUS), 2026-12-21:
 - `-130536-kc-an-probe` to `-130601-kc-an-probe4`: `AlgebraicNumber`; `-130616-kc-release-both`: the same on 1.4.0.
 - `-130803-kc-an-default-ops2`: the 42 operations of `AlgebraicNumber` from defaults.
 - `-130714-kc-unittest-dev`, `-130725-kc-unittest-release`: [`test.input`](test.input), both 3 unexpected failures, 1 expected failure, 7 tests.
+- `-154017-kernel-size-count`, `-154030-kernel-count-2`, `-154052-kernel-count-3`: kernel size (48 bytes with 4 or 5 slots) and live kernel counts (111–455).
+- `-155755-trial-kernel-cache-tag`: trial builds with Aldor of the prototype (`8ad1895`) and master (`50fcb9c`), `make check` and `integ.input` timings; `-161553-trial-kc-diff-outputs3`, `-161600-trial-kc-diff-show`: output comparison (differences then only from `GENSYM`, fixed in `740658b`).
 
 Earlier runs of the first version (November 2026): `kc-K-two-aliases-release`, `kc-K-two-aliases-dev`, `kc-T1` to `kc-T4`, `kc-P-visible-*`, `kc-Q-positions-*`, `kc-final-*`, `kc-repo-file-*`, `kc-unittest-release`.

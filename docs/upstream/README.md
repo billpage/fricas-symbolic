@@ -12,7 +12,7 @@ Status as of 2026-12-21 (afternoon).
 |---|---|---|---|
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
 | 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fixed upstream (`2b6ffa6`, #254, 2026-12-20) |
-| 3 | [Kernels from two caches compare equal](#3-kernels-from-two-caches-compare-equal) | bug | Cause traced; report ready for fricas-devel |
+| 3 | [Kernels from two caches compare equal](#3-kernels-from-two-caches-compare-equal) | bug | Reported; prototype fix in `Kernel` on fricas-dev |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fixed upstream (`9ae954ab`, #257, 2026-12-21) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
@@ -60,7 +60,8 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Seen on:** 1.4.0; `master` at `2938ecd7` (2026-12-21).
 - **Evidence:** [`alias-kernel-cache/`](alias-kernel-cache/README.md): report with the traced cause, `.spad`, repro and unit test (3 unexpected failures on both builds).
 - **History:** first noted (2026-11-29) for a user alias of `Expression Integer` only; traced on 2026-12-21, which found `AlgebraicNumber`.
-- **Next step:** Bill posts the report; the list decides between a local fix in `AlgebraicNumber` and a fix in `Kernel`.
+- **Posted** 2026-12-21. Waldek: do not write such aliases (delegate to `Rep` instead); `AlgebraicNumber` is unsound but works as intended; a kernel domain of its own for it later.
+- **Prototype** of a fix in `Kernel` (each kernel records its cache): fricas-dev branch `claude/kernel-cache-tag`; fixes both examples and the case left open by #243, no memory cost, about 1 % slower on `integ.input`, other test outputs unchanged. Results offered on the list.
 
 ### 4. Constructor signatures depend on `)lib` order
 
