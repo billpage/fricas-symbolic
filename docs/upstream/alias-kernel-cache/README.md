@@ -4,7 +4,7 @@ Draft report for fricas-devel (Bill posts it). It uses only FriCAS library code;
 
 ## Summary
 
-`Kernel` compares two kernels by their positions in its cache once both have one, and each `Kernel(F)` has its own cache, numbered from 1024 in steps of 1024. A domain built on another function space, as `D == E add …` or as `D == E`, runs `E`'s own functions with `E` as `%`, so their kernels go into `E`'s cache. But the operations that `D` takes from category defaults are instantiated with `D` as `%`, and their kernels go into `D`'s cache. Kernels from both caches then meet in `E`'s code, and two different kernels with the same position compare equal.
+`Kernel` compares two kernels by their positions in its cache once both have one, and each `Kernel(F)` has its own cache, so two different kernels can have the same position. A domain built on another function space, as `D == E add …` or as `D == E`, runs `E`'s own functions with `E` as `%`, so their kernels go into `E`'s cache. But the operations that `D` takes from category defaults are instantiated with `D` as `%`, and their kernels go into `D`'s cache. Kernels from both caches then meet in `E`'s code, and two different kernels with the same position compare equal (and kernels from the two caches can also be ordered wrongly).
 
 `AlgebraicNumber` is built this way (`Implementation ==> FE add`, with `FE ==> Expression Z`), so the library itself gives wrong results:
 
@@ -43,7 +43,7 @@ FriCAS 1.4.0 and current master (`2938ecd7`, 2026-12-21) give the same results.
 
 ## Cause
 
-1. **`Kernel` compares positions** (`src/algebra/kl.spad`): `k1 = k2` and `k1 < k2` return `p1 = p2` and `p1 < p2` as soon as both positions are non-zero, and the search in the cache (`triage`) compares arguments with `=` of the argument domain. A position is meaningful only in the cache that assigned it.
+1. **`Kernel` compares positions** (`src/algebra/kl.spad`): `k1 = k2` and `k1 < k2` return `p1 = p2` and `p1 < p2` as soon as both positions are non-zero, and the search in the cache (`triage`) compares arguments with `=` of the argument domain. `SortedCache` keeps each cache sorted in the order of `triage`, and the positions follow that order: the first kernel gets 1024, a kernel that sorts after all others gets the last position plus 1024, one that sorts between two others gets the midpoint of their positions, and when there is no gap left the positions from there on are shifted up by 1024. In the examples here every new kernel sorted last in its cache, so all positions are multiples of 1024. A position is meaningful only in the cache that assigned it.
 2. **Two caches for one set of values.** Where each operation of the domain comes from, found with `compiledLookup` (dev build of 2026-12-21):
 
    | Domain | Operation | Comes from | Kernels go to the cache of |
