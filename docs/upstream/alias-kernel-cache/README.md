@@ -57,7 +57,7 @@ FriCAS 1.4.0 and current master (`2938ecd7`, 2026-12-21) give the same results.
    For `AlgebraicNumber`, 42 of its 168 operations come from `ExpressionSpace2&(AlgebraicNumber, Kernel(AlgebraicNumber))` or `InnerEvalable&(AlgebraicNumber, …)`, among them `kernel`, `elt(op, …)`, `eval`, `subst`, `map`, `paren` and `box`. The other 126 were not classified.
 3. **Where they meet.** `v = w` runs `Expression Integer`'s `=`, which compares the kernels `sqrt(5)` (position 2048 in `AlgebraicNumber`'s cache) and `sqrt(2)` (position 2048 in `Expression Integer`'s cache) by position. For the alias, `sin(a)` enters its kernel in `Expression Integer`'s cache, with the argument `a` from `AliasA`'s cache; `sin(e)` then finds it there, because `triage` compares `e` and `a` by position.
 
-This is the same kind of failure as PR #243 (kernels compared by position across two caches, merged 2026-10-30).
+This is the same kind of failure as fricas/fricas #243 (Fabian Hassler, merged as `1411865` on 2026-10-30), where compiled user functions kept using the old kernel cache after `)killcaches`, and kernels from the old and the new cache were compared by position.
 
 ## Possible directions
 
