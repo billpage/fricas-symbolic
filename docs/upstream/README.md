@@ -12,7 +12,7 @@ Status as of 2026-12-21 (afternoon).
 |---|---|---|---|
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
 | 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fixed upstream (`2b6ffa6`, #254, 2026-12-20) |
-| 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
+| 3 | [Kernels from two caches compare equal](#3-kernels-from-two-caches-compare-equal) | bug | Cause traced; report ready for fricas-devel |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fixed upstream (`9ae954ab`, #257, 2026-12-21) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
@@ -53,13 +53,14 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Revision** (2026-12-20, `ab66e24` on the same branch): the category defaults are removed. `squareFreePolynomial` is defined in `Expression` (also used by `AlgebraicNumber`), `SimpleAlgebraicExtension`, `Fraction`, `Complex` and `PolynomialCategory` as a direct call of `UnivariatePolynomialSquareFree`, as `Integer` and the finite fields do; `factorSquareFreePolynomial` in `Expression` and `SimpleAlgebraicExtension` calls the same factorizer as their `factorPolynomial` (`ExpressionFactorPolynomial`, `InnerAlgFactor`), which does not use it. 13 tests: all fail on `master`, all pass with the revision; of 172 test and example outputs only `bugs2026` (the new test) and `i_bugs` (trace line numbers of `expr.spad`) differ. Bill replied on fricas-devel with this outline and code excerpts (2026-12-20), adding for the Aldor part that if Aldor changes upstream to include the cosig, or recommends another way, the fix can be revised.
 - **Merged** by Waldek Hebisch as `2b6ffa6` ("Define some missing functions", 2026-12-20), the revised version unchanged.
 
-### 3. Kernels of an alias of `Expression Integer`
+### 3. Kernels from two caches compare equal
 
-A domain defined as an alias of `Expression Integer` (`Implementation ==> Expression Integer`) makes `Expression Integer` return the alias's kernels, and wrong integrals.
+`Kernel` compares kernels by their positions in its cache, and each `Kernel(F)` has its own cache. A domain built on another function space, `D == E add …` or `D == E`, runs `E`'s own functions with `E`'s cache, but takes its category defaults with `D`'s, so kernels from both caches meet and two different ones with the same position compare equal. `AlgebraicNumber` is built so (`Expression Integer add`): with `w := sqrt(2)` and `v := kernel(op, [5, 2])`, `v = w` is `true` and `v - w` is `0`. A user domain defined as `Expression Integer` makes `sin(e)` return `sin(a)` and `integrate(1/(e^2+1), 'e)` return `0` in `Expression Integer`.
 
-- **Seen on:** 1.4.0, master build of 2026-11-24.
-- **Evidence:** [`alias-kernel-cache/`](alias-kernel-cache/README.md): report, `.spad`, repro and unit test.
-- **Next step:** Bill posts it; the questions in the report decide whether a fix is wanted.
+- **Seen on:** 1.4.0; `master` at `2938ecd7` (2026-12-21).
+- **Evidence:** [`alias-kernel-cache/`](alias-kernel-cache/README.md): report with the traced cause, `.spad`, repro and unit test (3 unexpected failures on both builds).
+- **History:** first noted (2026-11-29) for a user alias of `Expression Integer` only; traced on 2026-12-21, which found `AlgebraicNumber`.
+- **Next step:** Bill posts the report; the list decides between a local fix in `AlgebraicNumber` and a fix in `Kernel`.
 
 ### 4. Constructor signatures depend on `)lib` order
 
