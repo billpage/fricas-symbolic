@@ -4,7 +4,7 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-20 (evening).
+Status as of 2026-12-21.
 
 ## Summary
 
@@ -13,15 +13,15 @@ Status as of 2026-12-20 (evening).
 | 1 | [TeX output of special characters in symbols](#1-tex-output-of-special-characters-in-symbols) | bug | Fixed upstream (`d7676f0`, #252, 2026-12-19) |
 | 2 | [Missing factorization exports](#2-missing-factorization-exports) | bug | Fixed upstream (`2b6ffa6`, #254, 2026-12-20) |
 | 3 | [Kernels of an alias of `Expression Integer`](#3-kernels-of-an-alias-of-expression-integer) | bug | Draft report for fricas-devel |
-| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Pull request #257 open (2026-12-19) |
+| 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fixed upstream (`9ae954ab`, #257, 2026-12-21) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
 | 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
-| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Pull request #258 open (2026-12-19) |
+| 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Fixed upstream (`2938ecd7`, #258, 2026-12-21) |
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fixed upstream (`1d313dc`, #255, 2026-12-19) |
 | 10 | [Aldor cannot index a `Matrix`](#10-aldor-cannot-index-a-matrix) (Aldor) | bug | Fixed upstream (`fc4799d` and `fe54a75`, #256, 2026-12-20) |
 | 11 | [`extend` of a FriCAS domain breaks the session](#11-extend-of-a-fricas-domain-breaks-the-session) (Aldor) | bug | Noted only |
-| 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Fix ready on fricas-dev (after problem 4), pull request not yet opened |
+| 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Pull request #259 open (2026-12-21) |
 
 ## The problems
 
@@ -83,8 +83,10 @@ A second `)lib`, or loading the category's file first, avoids both.
   - `1f06153` (was `384fa4f`): for Aldor, collect the constructors declared in all `.asy` files of the command before translating any of them, and set up the autoload functions only after COSIG is computed again. Test `aldor6.input` (with `lorder.as`, `lcat.as`, `ldom.as`; named so, because problem 10's test is `aldor5.input`). It uses Aldor categories, so it needed the fix of problem 9, now upstream. On the dev build all 4 of its tests fail; a trial build of the branch merged with problem 9's branch, with Aldor, passes the full `make check` (3682 tests, 0 unexpected failures, the Aldor tests included). Runs `20261218-175059-aldor5-on-devel`, `…-175124-trial-aldor-lib-order` to `…-180124-trial-original-cases`.
 - **Review** (Waldek Hebisch, 2026-12-20): cosig is determined when compiling, so store it in `index.KAF` rather than recompute it; for Aldor, the same if Aldor can be changed, otherwise the workaround.
 - **Revision** (2026-12-20, `a705463` on the same branch): `finalizeLisplib` (`lisplib.boot`) writes `"cosig"` to `index.KAF`, and `set_dbstruct` uses it; only constructors without a stored cosig (Aldor libraries, NRLIBs compiled before the change) are recomputed after the batch. This also covers a category loaded by a later, separate `)lib`: with the revision, `PairDom` loaded alone before `ACat` is known gets `(NIL T T)`, where 1.4.0 gives `(NIL NIL NIL)`; an NRLIB compiled by 1.4.0 still gets the right cosig from the recompute. Trial build with Aldor: full `make check` with no unexpected failures. Runs `20261220-134229-trial-cosig-stored`, `…-135045-trial-cosig-cases`, `…-135054-trial-cosig-cases2`.
+- **Second review** (Waldek Hebisch, 2026-12-20): recomputing the cosig for NRLIBs compiled before the change is not needed, because loading libraries compiled by a different FriCAS version is not supported.
+- **Second revision** (2026-12-20, `4bf6314`): the recompute after the batch is kept only for Aldor constructors; the loading of NRLIBs is the same as on `master` again. So the Spad part of the fix is only the write in `finalizeLisplib` and the read in `set_dbstruct`. An NRLIB compiled by 1.4.0 and loaded in a newer FriCAS keeps the old behaviour. Trial build with Aldor: full `make check` with no unexpected failures (run `20261220-155310-trial-cosig-aldor-only`); both CI runs pass.
 - **Pull request:** [fricas/fricas#257](https://github.com/fricas/fricas/pull/257), opened 2026-12-19.
-- **Next step:** wait for review upstream.
+- **Merged** by Waldek Hebisch as `9ae954ab` ("Fix handling of cosig when compiling and loading", 2026-12-21), with our code and tests unchanged.
 
 ### 5. `)compile` and `)lib` reset the output format
 
@@ -137,7 +139,7 @@ An operation of an Aldor *domain* is still found when the domain is known from a
 - **Fix:** on branch [`claude/upstream-aldor-ops`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ops) of fricas-dev (`062d305`, on `1d313dc`): `asMakeAlist` adds the signatures of the operation list that the category lacks to the stored category, as `SIGNATURE` and `IF` forms, so the modemaps and `)show` both follow from it; and the condition of an export is kept as one element and used in its modemap (`interactiveModemapForm` turns `has` into `ofCategory`, as for Spad). Test `aldor7.input` with `aops.as` (a package, a domain, and a package with a conditional export): all 5 tests fail without the fix and pass with it. A clean trial build with Aldor passes the full `make check`; the generated databases are the same as without the fix, apart from timestamps. Runs `20261219-151425-trial-p8-p12-start` to `…-153052-trial-controls-dbs`.
 - **Not looked at:** the category of `AOpsDom: SetCategory with { … }` is stored without `SetCategory`, and its ancestors are empty.
 - **Pull request:** [fricas/fricas#258](https://github.com/fricas/fricas/pull/258), opened 2026-12-19.
-- **Next step:** wait for review upstream.
+- **Merged** by Waldek Hebisch as `2938ecd7` ("Add signatures given by 'with' to category of Aldor constructors", 2026-12-21), with our code and tests unchanged.
 
 ### 9. Aldor categories cannot be loaded
 
@@ -198,8 +200,10 @@ extend Integer: with { triple: % -> % } == add {
 - **Seen on:** the dev build (2026-12-18), `master` source at `33e2f42`.
 - **Evidence:** run `20261218-174840-aldor-ao-only`. `ASHARP` (`src/interp/daase.lisp`) calls `obey`, which no longer exists, on `$spadroot/compiler/bin/aldor`, an old location of the compiler; the `.ao` branch of `merge_info_from_objects` is in `src/interp/gdata.boot`.
 - **Workaround:** compile with `-Fasy` (as `)compile` does) and load the `.asy`.
-- **Fix:** on branch [`claude/upstream-aldor-ao`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ao) of fricas-dev (`fee5993`): for a `.ao` without `.asy`, `)library` now runs the code of `)compile name.ao` without its `)library` step, then loads the result with the other files; `ASHARP` is removed. The branch is on top of the fix of problem 4, which rewrites the same loop, so it goes upstream after it. Test `aldor8.input` with `aao.as`: fails with "OBEY is undefined" without the fix, passes with it; a trial build with Aldor passes the full `make check`, and so does fricas-dev's CI.
-- **Next step:** after problem 4 is merged, Bill opens the pull request.
+- **Fix:** on branch [`claude/upstream-aldor-ao`](https://github.com/billpage/fricas-dev/tree/claude/upstream-aldor-ao) of fricas-dev (first `fee5993`): for a `.ao` without `.asy`, `)library` now runs the code of `)compile name.ao` without its `)library` step, then loads the result with the other files; `ASHARP` is removed. The branch is on top of the fix of problem 4, which rewrites the same loop, so it goes upstream after it. Test `aldor8.input` with `aao.as`: fails with "OBEY is undefined" without the fix, passes with it; a trial build with Aldor passes the full `make check`, and so does fricas-dev's CI.
+- **Rebased** (2026-12-21) onto upstream `master` `2938ecd7`, which has the fixes of problems 4 and 8: one commit, `c2aadc0`. Its code equals fricas-dev's `dev` at `43d0d8e`, whose trial build with Aldor passes the full `make check` (run `20261220-193904-trial-dev-merge-3`); both CI runs pass.
+- **Pull request:** [fricas/fricas#259](https://github.com/fricas/fricas/pull/259), opened 2026-12-21. It is the last open pull request from this list.
+- **Next step:** wait for review upstream.
 
 ### Other limitations noted
 
