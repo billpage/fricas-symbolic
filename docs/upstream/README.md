@@ -62,6 +62,7 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **History:** first noted (2026-11-29) for a user alias of `Expression Integer` only; traced on 2026-12-21, which found `AlgebraicNumber`.
 - **Posted** 2026-12-21. Waldek: do not write such aliases (delegate to `Rep` instead); `AlgebraicNumber` is unsound but works as intended; a kernel domain of its own for it later.
 - **Prototype** of a fix in `Kernel` (each kernel records its cache): fricas-dev branch `claude/kernel-cache-tag`; fixes both examples and the case left open by #243, no memory cost, about 1 % slower on `integ.input`, other test outputs unchanged. Results offered on the list.
+- **Background:** [`inheritance/`](inheritance/README.md): what `D == E add …` means, the two meanings of `%`, when inheriting an operation on `T(%)` is right, the same examples without kernels, and a comparison with Aldor.
 
 ### 4. Constructor signatures depend on `)lib` order
 
@@ -106,6 +107,7 @@ The Spad compiler accepts a domain that leaves an export of its categories witho
 
 - **Seen on:** 1.4.0.
 - **Evidence:** Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards.
+- **A parent without the promised category** (2026-12-21, 1.4.0 and dev build): `NotAField() : Field == Integer` also compiles without an error, and then `NotAField has Field` is `true` ([`inheritance/notafield.spad`](inheritance/notafield.spad)). Aldor alone rejects a parent that lacks an export ([`inheritance/aldor-notafield.as`](inheritance/aldor-notafield.as)). Cause not traced.
 - **Next step:** Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them.
 
 ### 7. Categories that depend on a parameter's value
