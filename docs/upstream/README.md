@@ -147,7 +147,7 @@ Reported by Ralf Hemmecke as [#261](https://github.com/fricas/fricas/issues/261)
 
 If a constructor has a parameter with the name of one of its operations, neither the interpreter nor other Spad code can find that operation. The same holds for a category, and for the domains that belong to it. In the library, `JetLazyFunction(JB, D)` and `JetBundleLinearFunction(JB, D)` export `D : (%, Symbol) -> %`, but `D(f, 'x)` stops with "The function D is not implemented"; `differentiate(f, 'x)` works.
 
-- **Seen on:** `master` at `50fcb9c9`.
+- **Seen on:** 1.4.0 (run `20261222-151609-p17-release`); `master` at `50fcb9c9`.
 - **Evidence:** [`parameter-name.spad`](parameter-name.spad): the same domain with a parameter `D` and with a parameter `R`.
 - **Cause:** `sub_in_oplist` (`src/interp/nruncomp.boot`) replaces parameters by `#1`, `#2` … in the list of exports, and replaces the name of the operation too. The database then has an operation `#2` in place of `D`.
   The same happens to the signatures in a `with` and in a category (`define.boot`).
