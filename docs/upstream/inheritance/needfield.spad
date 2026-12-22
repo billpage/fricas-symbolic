@@ -1,0 +1,22 @@
+-- The compiler accepts Integer where a Field is required.  Compiles with
+-- the warning "not known that (Field) is of mode ...";  then
+-- h(1)$UseField stops with "inv : % -> % is missing from domain: Integer".
+-- The interpreter refuses the same type: NeedField(Integer).
+
+)abbrev package NEEDF NeedField
+++ Description:
+++ A package that needs a field.
+NeedField(F : Field) : with
+    g : F -> F
+      ++ g(x) is the inverse of x.
+  == add
+    g x == inv x
+
+)abbrev package USEF UseField
+++ Description:
+++ Uses NeedField with Integer, which is not a field.
+UseField() : with
+    h : Integer -> Integer
+      ++ h(x) should not compile.
+  == add
+    h x == g(x)$NeedField(Integer)
