@@ -82,8 +82,11 @@ DRev2: HasBox == EBase add {
 -- the short form, with a declared type
 EAlias: HasBox == EBase;
 
+-- without a declared type: a synonym
+ESame == EBase;
+
 check(D: HasBox)(name: String): () == {
-	import from MachineInteger, List D, SortedBox D, TaggedBox D, Boolean;
+	import from MachineInteger, D, List D, SortedBox D, TaggedBox D, Boolean;
 	l: List D := [num i for i in 1..5];
 	b := toBox l;
 	stdout << name << ": inherited toBox:";
@@ -99,5 +102,6 @@ check(D: HasBox)(name: String): () == {
 import from String;
 check(EBase)("EBase ");
 check(EAlias)("EAlias");
+check(ESame)("ESame ");
 check(DRev)("DRev  ");
 check(DRev2)("DRev2 ");
