@@ -25,7 +25,7 @@ Status as of 2026-12-22.
 | 13 | [Spad code cannot use an Aldor category](#13-spad-code-cannot-use-an-aldor-category) (Aldor) | limitation | Noted only |
 | 14 | [`)show` of an Aldor category lists no operations](#14-show-of-an-aldor-category-lists-no-operations) (Aldor) | bug | Noted only, cause known |
 | 15 | [Spad accepts an argument that lacks the required category](#15-spad-accepts-an-argument-that-lacks-the-required-category) | bug | Noted only, cause known |
-| 16 | [A type without its arguments is accepted](#16-a-type-without-its-arguments-is-accepted) | bug | Reported by Ralf Hemmecke (#261); fix on fricas-dev `claude/upstream-bare-type-name` |
+| 16 | [A type without its arguments is accepted](#16-a-type-without-its-arguments-is-accepted) | bug | Reported by Ralf Hemmecke (#261); [#262](https://github.com/fricas/fricas/pull/262) open |
 | 17 | [A parameter hides an operation of the same name](#17-a-parameter-hides-an-operation-of-the-same-name) | bug | Noted only, cause known |
 
 ## The problems
@@ -140,8 +140,8 @@ Reported by Ralf Hemmecke as [#261](https://github.com/fricas/fricas/issues/261)
 
 - **Seen on:** 1.4.0; `master` at `50fcb9c9`.
 - **Cause:** `compColon` (`src/interp/compiler.boot`) looks the bare name up among the domains in scope and takes the first entry with that name, the one added last. So the meaning depends on the order of the text: with `Polynomial(Integer)` and `Polynomial(Fraction Integer)` both in use, `p` has the type mentioned last. With none in scope, the compiler stops with a Lisp error, "The value Polynomial is not of type LIST".
-- **Fix:** branch `claude/upstream-bare-type-name` (`b471bb2`): an error, "Polynomial needs arguments, it is not a type", in both cases. Two places in the library used the shorthand, `normalDeriv` in `facutil.spad` and `weightedDistanceMatrix` in `graph.spad`. Test in `ts_spad.input` with `ts2.spad`.
-- **Not covered:** `List Polynomial`, `x :: Polynomial` and `0$Polynomial` are refused before and after, with the Lisp error.
+- **Fix:** branch `claude/upstream-bare-type-name` (`b471bb2`, pull request [#262](https://github.com/fricas/fricas/pull/262)): an error in both cases, after a suggestion by Ralf Hemmecke with the text "Polynomial needs arguments, Polynomial(R) expected". Two places in the library used the shorthand, `normalDeriv` in `facutil.spad` and `weightedDistanceMatrix` in `graph.spad`. Test in `ts_spad.input` with `ts2.spad`.
+- **Not covered:** `List Polynomial`, `x :: Polynomial` and `0$Polynomial` are refused before and after, with the Lisp error. A bare type in the signature of an exported function is refused with "is an unknown mode", except for an argument that the function does not use.
 
 ### 17. A parameter hides an operation of the same name
 
