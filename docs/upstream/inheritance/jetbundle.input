@@ -1,0 +1,13 @@
+-- JetBundleExpression has the defect of problem 3 (two kernel caches).
+-- Expected if right: all false, and no 0 among the differences.
+-- FriCAS master 50fcb9c, and with the patch for AlgebraicNumber:
+--   [false, true, false], second difference 0, squares [3, 4, 5, 2].
+-- With the change to Kernel (fricas-dev claude/kernel-cache-tag): right.
+J := JetBundleExpression(IndexedJetBundle('x, 'u, 'p, 1, 1))
+w := sqrt(2::J)
+op := operator(first kernels(w))
+v := [kernel(op, [n::J, 2::J])$J for n in 3..5]
+[(k = w)@Boolean for k in v]
+[k - w for k in v]
+[k^2 for k in v]
+w^2
