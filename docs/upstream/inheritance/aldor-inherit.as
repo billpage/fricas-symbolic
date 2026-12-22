@@ -85,6 +85,15 @@ EAlias: HasBox == EBase;
 -- without a declared type: a synonym
 ESame == EBase;
 
+-- For the mixed comparison the numbers must start afresh, so it has a
+-- function of its own, called first: one element boxed each way.
+mixed(D: HasBox)(name: String): () == {
+	import from MachineInteger, D, TaggedBox D, Boolean;
+	u := tag(num(1)$D)$D;
+	v := tbox(num(2)$D)$TaggedBox(D);
+	stdout << name << ": 1 by tag = 2 by tbox: " << same?(u, v) << newline;
+}
+
 check(D: HasBox)(name: String): () == {
 	import from MachineInteger, D, List D, SortedBox D, TaggedBox D, Boolean;
 	l: List D := [num i for i in 1..5];
@@ -94,12 +103,19 @@ check(D: HasBox)(name: String): () == {
 	c := box(l)$SortedBox(D);
 	stdout << "; box in SortedBox(D):";
 	for x in l repeat stdout << " " << member?(x, c);
-	u := tag(num(1)$D)$D;
-	v := tbox(num(2)$D)$TaggedBox(D);
-	stdout << "; tag 1 = tbox 2: " << same?(u, v) << newline;
+	stdout << newline << "        1 = 2 in TaggedBox(D):";
+	d1 := num(1)$D; d2 := num(2)$D;
+	stdout << " both by tag " << same?(tag(d1)$D, tag(d2)$D);
+	stdout << ", both by tbox "
+	       << same?(tbox(d1)$TaggedBox(D), tbox(d2)$TaggedBox(D))
+	       << newline;
 }
 
 import from String;
+mixed(EBase)("EBase ");
+mixed(EAlias)("EAlias");
+mixed(ESame)("ESame ");
+mixed(DRev)("DRev  ");
 check(EBase)("EBase ");
 check(EAlias)("EAlias");
 check(ESame)("ESame ");
