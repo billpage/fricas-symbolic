@@ -26,7 +26,7 @@ Status as of 2026-12-22.
 | 14 | [`)show` of an Aldor category lists no operations](#14-show-of-an-aldor-category-lists-no-operations) (Aldor) | bug | Noted only, cause known |
 | 15 | [Spad accepts an argument that lacks the required category](#15-spad-accepts-an-argument-that-lacks-the-required-category) | bug | Noted only, cause known |
 | 16 | [A type without its arguments is accepted](#16-a-type-without-its-arguments-is-accepted) | bug | Reported by Ralf Hemmecke (#261); [#262](https://github.com/fricas/fricas/pull/262) open |
-| 17 | [A parameter hides an operation of the same name](#17-a-parameter-hides-an-operation-of-the-same-name) | bug | Noted only, cause known |
+| 17 | [A parameter hides an operation of the same name](#17-a-parameter-hides-an-operation-of-the-same-name) | bug | Fix on fricas-dev `claude/upstream-parameter-name` |
 
 ## The problems
 
@@ -145,12 +145,13 @@ Reported by Ralf Hemmecke as [#261](https://github.com/fricas/fricas/issues/261)
 
 ### 17. A parameter hides an operation of the same name
 
-If a constructor has a parameter with the name of one of its operations, the interpreter cannot find that operation. In the library, `JetLazyFunction(JB, D)` and `JetBundleLinearFunction(JB, D)` export `D : (%, Symbol) -> %`, but `D(f, 'x)` stops with "The function D is not implemented"; `differentiate(f, 'x)` works.
+If a constructor has a parameter with the name of one of its operations, neither the interpreter nor other Spad code can find that operation. The same holds for a category, and for the domains that belong to it. In the library, `JetLazyFunction(JB, D)` and `JetBundleLinearFunction(JB, D)` export `D : (%, Symbol) -> %`, but `D(f, 'x)` stops with "The function D is not implemented"; `differentiate(f, 'x)` works.
 
 - **Seen on:** `master` at `50fcb9c9`.
 - **Evidence:** [`parameter-name.spad`](parameter-name.spad): the same domain with a parameter `D` and with a parameter `R`.
 - **Cause:** `sub_in_oplist` (`src/interp/nruncomp.boot`) replaces parameters by `#1`, `#2` … in the list of exports, and replaces the name of the operation too. The database then has an operation `#2` in place of `D`.
-- **Next step:** replace in the signature only. Not tried yet.
+  The same happens to the signatures in a `with` and in a category (`define.boot`).
+- **Fix:** branch `claude/upstream-parameter-name` (`a71e867`): only the types in a signature are changed. After a full build, 2 of 10,003 database entries differ from `master`, the operation lists of the two jet domains. Test in `ts_spad.input`.
 
 ## Aldor
 
