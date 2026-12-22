@@ -1,0 +1,25 @@
+)abbrev domain DPAR1 ParameterD
+++ The parameter has the name of the exported operation D.
+ParameterD(D : Ring) : Exports == Implementation where
+  Exports ==> with
+    D : % -> Integer
+    first : % -> Integer
+    make : D -> %
+  Implementation ==> add
+    Rep := D
+    make(x) == x pretend %
+    D(x : %) : Integer == 1
+    first(x : %) : Integer == 2
+
+)abbrev domain DPAR2 ParameterR
+++ The same with another name for the parameter.
+ParameterR(R : Ring) : Exports == Implementation where
+  Exports ==> with
+    D : % -> Integer
+    first : % -> Integer
+    make : R -> %
+  Implementation ==> add
+    Rep := R
+    make(x) == x pretend %
+    D(x : %) : Integer == 1
+    first(x : %) : Integer == 2
