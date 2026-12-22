@@ -107,7 +107,7 @@ The Spad compiler accepts a domain that leaves an export of its categories witho
 
 - **Seen on:** 1.4.0.
 - **Evidence:** Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards.
-- **A parent without the promised category** (2026-12-21, 1.4.0 and dev build): `NotAField() : Field == Integer` also compiles without an error, and then `NotAField has Field` is `true` ([`inheritance/notafield.spad`](inheritance/notafield.spad)). Aldor alone rejects a parent that lacks an export ([`inheritance/aldor-notafield.as`](inheritance/aldor-notafield.as)). Cause not traced.
+- **A parent without the promised category** (2026-12-21, 1.4.0 and dev build): `NotAField() : Field == Integer` also compiles without an error, and then `NotAField has Field` is `true` ([`inheritance/notafield.spad`](inheritance/notafield.spad)). The Aldor compiler rejects a parent that lacks an export ([`inheritance/aldor-notafield.as`](inheritance/aldor-notafield.as)). Cause: `compAdd` in `define.boot` never compares the parent's category with the declared one ([details](inheritance/README.md#4-what-is-checked)).
 - **Next step:** Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them.
 
 ### 7. Categories that depend on a parameter's value

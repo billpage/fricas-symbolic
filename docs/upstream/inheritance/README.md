@@ -95,7 +95,12 @@ x = dollarName and arg = domainName => true
 
 which accepts `T(E)` where `T(D)` is requested, for every constructor `T`. Without some such rule no operation on `List %` could be inherited, so the rule is needed. What is missing is the question whether it is right for the `T` at hand.
 
-**The compiler does not reliably check the parent.** [`notafield.spad`](notafield.spad) declares `NotAField() : Field == Integer`. It compiles without an error, and `NotAField has Field` is then `true`; `inv(2::NotAField)` stops with "not invertible". The same definition with a capsule is accepted too, and so is a short form with an export `foo` that nobody defines (problem 6 of the list). We have not traced the reason. `coerceHard` in `compiler.boot` does call `extendsCategoryForm`, which is written to answer whether `E` has the category with `E` put for `%`.
+**The compiler does not check the parent's category.** [`notafield.spad`](notafield.spad) declares `NotAField() : Field == Integer`. It compiles without an error, and `NotAField has Field` is then `true`; `inv(2::NotAField)` stops with "not invertible". The same definition with a capsule is accepted too, and so is a short form with an export `foo` that nobody defines (problem 6 of the list). The reason is in [`define.boot`](https://github.com/fricas/fricas/blob/50fcb9c9b8f54e25e7da96bcaa9be09981016541/src/interp/define.boot#L99):
+
+- `addEmptyCapsuleIfNecessary` turns the short form `E` into `E add` with an empty capsule, so both forms take the same path;
+- `compAdd` (line 834) compiles `E` with `$EmptyMode`, which accepts any type, checks only that the result is a domain, and goes on to the capsule. The category of `E` is not compared with the declared one.
+
+The compiler does print "non extending category" for `NotAField`, but that is another matter. The message comes from `NRTgetLookupFunction` (`nrunopt.boot`, line 655), which asks the converse, whether `D` exports everything that `E` does, to choose between two ways of lookup. It appears for sound definitions too, such as `ETag`, and is not an error.
 
 **The representation is not checked either.** [`repcheck.spad`](repcheck.spad) defines `Integer add` with `Rep := String`. It compiles and can be used; the inherited `=` then stops with a Lisp error, because it is applied to strings.
 
@@ -217,7 +222,7 @@ The check of 1984 is no longer there: `repcheck.spad` compiles and can be instan
 These are questions for fricas-devel, not proposals with code.
 
 1. State the two conditions in the book, in the sections *Add Domain* and *Short Forms*.
-2. Should the compiler report a parent that lacks an export of the target category, as Aldor does (§4)?
+2. Should `compAdd` report exports of the declared category that neither the parent, nor the capsule, nor a default provides, as Aldor does (§4, §8)?
 3. Could the compiler report inherited exports that mention `T(%)` when the capsule defines an operation from the category that `T` requires of its argument? That is condition (2), which can be tested roughly from signatures.
 4. Is there a use for an exported synonym, like Aldor's `A == Base`? It would make `D` the same domain as `E`, with one cache and nothing to convert. The short form *with* a category could not be given this meaning, since that category can be smaller than the one of `E`. The form without one, `D() == E`, could, but that would change what existing code means.
 5. `Kernel` can be made extensional in its comparisons at little cost (§7). `MakeCachableSet` uses the same `SortedCache` and compares positions too; whether it is ever reached by inheritance we have not examined.
@@ -226,7 +231,7 @@ These are questions for fricas-devel, not proposals with code.
 
 - The library was not searched for other constructors that break condition (1), nor for domains that break condition (2). The counts in §2 show only how common inheritance is.
 - The claim in §5 is argued, not proved, and rests on our reading of the lookup code.
-- The reason why an unsuitable parent is accepted (§4), and why Aldor has two instances of `TaggedBox(EBase)` (§8), were not traced.
+- Why Aldor has two instances of `TaggedBox(EBase)` (§8) was not traced.
 - The same difficulty is known from object-oriented languages. Cook, Hill and Canning (1990) show that a class which inherits a method with an argument of the type of `self`, such as `eq`, need not be a subtype of its parent. Their inherited code is typed with the type of `self` as a parameter, supplied by the inheritor. In Spad the default packages work that way, and inheritance from a domain does not. We have not worked out the comparison further.
 
 ## 11. Runs
@@ -240,9 +245,9 @@ All on 2026-12-21, with the `run_fricas` tool on the server; the example files w
 | `20261221-220333-inh-aldor-standalone2` | commit `247ed7d`. The synonym imported from a compiled library |
 | `20261221-125330-skill-spad-uses-aldor-cat-dev`, `20261221-130201-aldor-cat-asy-look` | `%%` in a `.asy` file |
 
-The table in §7 was made with local builds of `50fcb9c9` (SBCL 2.2.9) with and without the two changes, using the [tests of the kernel report](../alias-kernel-cache/test.input), five tests of `AlgebraicNumber`, and `killcaches.input` of the prototype. The numbers in §2 are from the unchanged build.
+The table in §7 was made with local builds of `50fcb9c9` (SBCL 2.2.9) with and without the two changes, using the [tests of the kernel report](../alias-kernel-cache/test.input), five tests of `AlgebraicNumber`, and `killcaches.input` of the prototype. The numbers in §2 are from the unchanged build. The cause in §4 was read in the source and confirmed there by tracing the compiler on `NotAField`: the declared category reaches `compFunctorBody` with the body `Integer add` and an empty capsule, and no call of `coerceHard` or `extendsCategoryForm` compares the category of `Integer` with `Field`.
 
-| RUNPLACE | commit CPLACE. `convert-untyped.spad` refused |
+| `20261221-220928-inh-untyped-release`, `20261221-220929-inh-untyped-dev` | commit `17317f4`. `convert-untyped.spad` refused on both builds |
 
 To repeat the examples: `fricas -nosman < examples.input`, and `aldor -grun -laldor aldor-inherit.as`; the other Aldor files say in their first lines how they are compiled. CI does not run them.
 
