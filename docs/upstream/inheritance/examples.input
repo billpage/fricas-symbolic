@@ -2,12 +2,13 @@
 -- xftestEquals marks a result that ought to hold and does not: these
 -- are the examples of wrong inheritance.  All other tests pass.
 -- Expected: 0 unexpected failures, 0 unexpected passes,
--- 4 expected failures, 14 tests.
+-- 5 expected failures, 19 tests.
 -- Run in this directory:  fricas -nosman < examples.input
 -- Needs fricas on the PATH; CI does not run it.
 )compile sortedbox.spad
 )compile taggedbox.spad
 )compile repcheck.spad
+)compile notafield.spad
 )expose UnittestCount UnittestAux Unittest
 testsuite "inheritance"
 
@@ -36,6 +37,10 @@ testEquals("(d1 = d2)@Boolean", "false")
 xftestEquals("(u = v)@Boolean", "false")
 testEquals("(tag(d1)$DTag = tag(d2)$DTag)@Boolean", "false")
 testEquals("(tbox(d1)$TaggedBox(DTag) = v)@Boolean", "false")
+-- the same comparison in the parent: there is one instance
+e1 := mkn(3)$ETag
+e2 := mkn(4)$ETag
+testEquals("(tag(e1)$ETag = tbox(e2)$TaggedBox(ETag))@Boolean", "false")
 
 testcase "macro: the same domain"
 EI ==> Expression Integer
@@ -49,5 +54,12 @@ s := str("abc")$BadRep
 testEquals("(s = s)@Boolean", "true")
 -- wrong: Integer's = is applied to two Strings
 xftestEquals("(s = str(concat(_"ab_", _"c_"))$BadRep)@Boolean", "true")
+
+testcase "no check of the target category"
+testEquals("(NotAField has Field)@Boolean", "true")
+testEquals("(NotAField2 has Field)@Boolean", "true")
+testEquals("(Integer has Field)@Boolean", "false")
+-- wrong: stops, Integer has no inv
+xftestEquals("inv(2::NotAField)*2", "1")
 
 statistics()

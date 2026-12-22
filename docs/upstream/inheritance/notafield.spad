@@ -1,0 +1,24 @@
+-- What does FriCAS check about the parent?  Integer is not a Field and
+-- has no operation foo.  Both definitions compile without an error.
+
+)abbrev domain NOTFLD NotAField
+++ Description:
+++ Short form with a target category that the parent does not have.
+NotAField() : Field == Integer
+
+)abbrev domain NOFOO NoFoo
+++ Description:
+++ Short form with an export that the parent does not have.
+NoFoo() : SetCategory with
+    foo : % -> %
+      ++ foo(x) is not defined anywhere.
+  == Integer
+
+)abbrev domain NOTFLD2 NotAField2
+++ Description:
+++ As NotAField, with a capsule.
+NotAField2() : Field with
+    one2 : () -> Integer
+      ++ one2() is 1.
+  == Integer add
+    one2() == 1
