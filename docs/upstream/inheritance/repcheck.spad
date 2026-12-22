@@ -1,0 +1,13 @@
+-- Two representations that are not isomorphic: the elements of the
+-- parent are Integers, those of the new domain Strings.  FriCAS
+-- compiles and instantiates it without any message about Rep.
+
+)abbrev domain BADREP BadRep
+++ Description:
+++ Integer with a representation by String.
+BadRep() : Join(SetCategory, AbelianMonoid) with
+    str : String -> %
+      ++ str(s) is s.
+  == Integer add
+    Rep := String
+    str s == s pretend %

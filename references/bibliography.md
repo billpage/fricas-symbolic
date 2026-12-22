@@ -31,6 +31,16 @@ Works cited in the specification and notes. Links and DOIs have not yet been che
 - E. Schrüfer, *EXCALC: A Differential Geometry Package*, REDUCE User's Manual §20.21, https://reduce-algebra.sourceforge.io/manual/manualse147.html. Forms of symbolic degree and an unspecified dimension; future work §5, FW19, FW20.
 - FriCAS sources, release 1.4.0: `rule.spad`, `expr.spad`, `fspace.spad`, `integrat.spad`, `combfunc.spad`, `unittest.spad`. https://github.com/fricas/fricas
 
+## Spad, Aldor and type systems
+
+Links in this section were checked on 2026-12-21. All are cited in [`docs/upstream/inheritance/`](../docs/upstream/inheritance/README.md).
+
+- S. R. Balzac, J. H. Davenport, P. Gianni, R. D. Jenks, V. S. Miller, S. C. Morrison, M. Rothstein, C. J. Sundaresan, R. S. Sutor, B. M. Trager, *Scratchpad II Abbreviated Primer and Examples*, IBM Thomas J. Watson Research Center (edition of 28 June 1984). Scan: https://github.com/daly/axiom, `books/Newsletter.June84.pdf`. Domains, `add` and the condition on representations: "11 Keys to Scratchpad II", keys 10 and 11.
+- *Aldor User Guide*, LaTeX sources in https://github.com/aldorlang/aldor, `aldor/aldorug`. `%`, `%%`, `add` and domain inheritance.
+- E. Poll, S. Thompson, "The Type System of Aldor", Technical Report 11-99, Computing Laboratory, University of Kent at Canterbury (1999), https://kar.kent.ac.uk/21800/. Transparent and opaque definitions, equality of types.
+- W. R. Cook, W. L. Hill, P. S. Canning, "Inheritance is not subtyping", *POPL* (1990) 125–135, https://www.cs.utexas.edu/~wcook/papers/InheritanceSubtyping90/CookPOPL90.pdf. The type of `self` under inheritance.
+- axiom-developer, "Aldor %% bindings", 2006-03-14 and 15, https://lists.nongnu.org/archive/html/axiom-developer/2006-03/msg00143.html and msg00160.html.
+
 ## Category theory and logic
 
 - S. Mac Lane, I. Moerdijk, *Sheaves in Geometry and Logic: A First Introduction to Topos Theory*, Springer Universitext (1992). Subobjects, images and pullbacks (ch. IV); assumptions as subobjects, FW27.

@@ -1,0 +1,19 @@
+-- Must NOT compile, as convert.spad, but for the short form without a
+-- declared category.  Shows that `UTag() == ETag` is a new domain in
+-- FriCAS (in Aldor, `A == Base` is a synonym: aldor-alias.as).
+-- Needs taggedbox.spad.  Expected message: "Cannot coerce x of mode
+-- (TaggedBox (UTag)) to mode (TaggedBox (ETag))".
+
+)abbrev domain UTAG UTag
+++ Description:
+++ Short form of ETag without a declared category.
+UTag() == ETag
+
+)abbrev package UTCONV UntypedConversion
+++ Description:
+++ The identity as a map between two instances of TaggedBox.
+UntypedConversion() : with
+    g : TaggedBox UTag -> TaggedBox ETag
+      ++ g(x) is x.
+  == add
+    g x == x

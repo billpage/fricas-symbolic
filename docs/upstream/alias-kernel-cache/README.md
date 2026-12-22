@@ -68,6 +68,8 @@ For discussion; nothing is implemented.
 3. **One cache for both:** let `Kernel(D)` use the cache of `Kernel(E)` when `D`'s representation is `E`. It is not clear how `Kernel` would know.
 4. **For `D == E` without `add`:** make `D` the same domain as `E`, or reject a function space defined so. The library defines `FlexibleArray` and `DifferentialPolynomial` this way, so the form itself is in use.
 
+Why the language lets kernels of two domains meet, and when `D == E add …` is right, is the subject of a separate document, [Domain inheritance and the two meanings of `%`](../inheritance/README.md).
+
 ## Questions for the list
 
 1. Is `AlgebraicNumber` worth fixing on its own (direction 1), or should the fix be in `Kernel` (direction 2 or 3)?

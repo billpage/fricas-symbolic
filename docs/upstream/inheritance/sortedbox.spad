@@ -1,0 +1,56 @@
+-- Examples for README.md: inheriting an operation that mentions T(%),
+-- where T = SortedBox uses the order of its argument.  No kernels.
+
+)abbrev domain SBOX SortedBox
+++ Description:
+++ A sorted list; member? relies on the order of S.
+SortedBox(S : Comparable) : with
+    box : List S -> %
+      ++ box(l) sorts l.
+    member? : (S, %) -> Boolean
+      ++ member?(s, b) tests if s is in b, using that b is sorted.
+    elements : % -> List S
+      ++ elements(b) returns the elements in the order of the box.
+  == add
+    Rep := List S
+    elements b == b pretend List S
+    box l == sort((x : S, y : S) : Boolean +-> smaller?(x, y), l)$List(S) pretend %
+    member?(s, b) ==
+        for x in elements b repeat
+            not smaller?(x, s) => return not smaller?(s, x)
+        false
+
+)abbrev category HASBOX HasBox
+++ Description:
+++ Domains with an operation whose type mentions SortedBox(%).
+HasBox() : Category == Join(Comparable, CoercibleTo OutputForm) with
+    num : Integer -> %
+      ++ num(n) is the element n.
+    toBox : List % -> SortedBox %
+      ++ toBox(l) is the box of l.
+
+)abbrev domain EBASE EBase
+++ Description:
+++ The parent domain.
+EBase() : HasBox == Integer add
+    Rep := Integer
+    num n == n pretend %
+    toBox l == box(l)$SortedBox(%)
+
+)abbrev domain EALIAS EAlias
+++ Description:
+++ Short form: EBase under another name.
+EAlias() : HasBox == EBase
+
+)abbrev domain DREV DRev
+++ Description:
+++ EBase with the order reversed and toBox inherited.
+DRev() : HasBox == EBase add
+    smaller?(x, y) == smaller?(y pretend EBase, x pretend EBase)$EBase
+
+)abbrev domain DREV2 DRev2
+++ Description:
+++ As DRev, with toBox defined again.
+DRev2() : HasBox == EBase add
+    smaller?(x, y) == smaller?(y pretend EBase, x pretend EBase)$EBase
+    toBox l == box(l)$SortedBox(%)
