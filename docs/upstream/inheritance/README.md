@@ -100,6 +100,8 @@ which accepts `T(E)` where `T(D)` is requested, for every constructor `T`. Witho
 - `addEmptyCapsuleIfNecessary` turns the short form `E` into `E add` with an empty capsule, so both forms take the same path;
 - `compAdd` (line 834) compiles `E` with `$EmptyMode`, which accepts any type, checks only that the result is a domain, and goes on to the capsule. The category of `E` is not compared with the declared one.
 
+A prototype that does compare them is described in [checks.md](checks.md).
+
 The compiler does print "non extending category" for `NotAField`, but that is another matter. The message comes from `NRTgetLookupFunction` (`nrunopt.boot`, line 655), which asks the converse, whether `D` exports everything that `E` does, to choose between two ways of lookup. It appears for sound definitions too, such as `ETag`, and is not an error.
 
 **The representation is not checked either.** [`repcheck.spad`](repcheck.spad) defines `Integer add` with `Rep := String`. It compiles and can be used; the inherited `=` then stops with a Lisp error, because it is applied to strings.
@@ -229,7 +231,7 @@ These are questions for fricas-devel, not proposals with code.
 
 ### Limits of this analysis
 
-- The library was not searched for other constructors that break condition (1), nor for domains that break condition (2). The counts in §2 show only how common inheritance is.
+- A search of the library for both conditions, and a compiler change that checks the parent, are in a follow-up, [Can the compiler check inheritance?](checks.md)
 - The claim in §5 is argued, not proved, and rests on our reading of the lookup code.
 - Why Aldor has two instances of `TaggedBox(EBase)` (§8) was not traced.
 - The same difficulty is known from object-oriented languages. Cook, Hill and Canning (1990) show that a class which inherits a method with an argument of the type of `self`, such as `eq`, need not be a subtype of its parent. Their inherited code is typed with the type of `self` as a parameter, supplied by the inheritor. In Spad the default packages work that way, and inheritance from a domain does not. We have not worked out the comparison further.

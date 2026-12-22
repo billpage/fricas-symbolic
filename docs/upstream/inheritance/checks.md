@@ -42,7 +42,7 @@ What the rule cannot do is check axioms. `NotAField() : Field == Integer add …
 
 ## 2. What it costs
 
-All 357 `.spad` files of the library were compiled with the check. Errors: 2. Warnings of the second kind: 2.
+All 357 `.spad` files of the library were compiled with the check. Errors: 2. Warnings of the second kind: 2. One more error is in FriCAS's test suite.
 
 | Definition | Finding |
 |---|---|
@@ -50,8 +50,10 @@ All 357 `.spad` files of the library were compiled with the check. Errors: 2. Wa
 | `ModularField : Field with … == ModularRing` | a claim about the arguments: a field only if the modulus is irreducible. Needs `add` |
 | `MachineComplex : FortranMachineTypeCategory … == Complex MachineFloat add` | **wrong:** the category includes an order, and complex numbers have none here. `<` is missing, `min` fails |
 | `ThreeDimensionalMatrix : HomogeneousAggregate R == PrimitiveArray … add` | `map` is missing; the source says "Currently unused" |
+| `CompilerTestsInteger : CompilerTestsCategory == Integer`, in `src/input/ts1.spad` | sound, and our own (#257). It puts `Integer` into a new category that adds no operation |
 
-BUILDRESULT
+The last one is an idiom that users may have in their code: a short form as the way to declare that an existing domain belongs to a new category. The rule refuses it, as Aldor does. It is the main cost of the rule, and an argument for a warning in place of the error.
+With `add` in these three places, FriCAS builds from scratch with the check active, and `make check` gives the same results as `master` (70 test files; the one failure, `files.input`, comes from running as root and is there on `master` too). While the library is being built, the warning for missing exports also reports operations whose default package is not yet known; on a finished build it does not.
 
 One practical point: Spad has no way to write an empty capsule. `E add` with nothing after it, `add ()` and `add {}` gave syntax errors in our tests, and so did a capsule of one line. The prototype uses two harmless lines, `Rep := …` and an `import`.
 
@@ -88,7 +90,7 @@ So this is not a one-line fix. The test would first have to evaluate conditions,
 | missing exports | 374, of which 220 are unconditional, in 83 constructors |
 | provided only under conditions that we could not derive from those of the export | 39, in 16 constructors (not examined further) |
 
-*Control:* for the 240 constructors without parameters, `compiledLookup` was asked for every export at run time. All 132 that the static check calls missing are missing there. Run time finds 19 more, most of them because an export is missing in the parent, where the static check reports it once.
+*Control:* for the 240 constructors without parameters, `compiledLookup` was asked for every export at run time. All 132 that the static check calls missing are missing there. Run time finds 19 more, about half of them because an export is missing in the parent, where the static check reports it once. The others were not traced.
 
 Examples, called from the interpreter: `convert(a)@Float` for a `MachineFloat`; `z < z` in `MachineComplex`; `characteristic()` in `DirichletRing(Integer)`. The longest list is that of `DoubleFloat`, 45 operations, nearly all special functions.
 
@@ -132,6 +134,12 @@ A check for the two conditions themselves belongs outside the compiler, as a lib
 
 ## 7. Runs
 
-Local builds of `50fcb9c9` (SBCL 2.2.9), 2026-12-22, with and without the changes named; `library-checks.lisp` on the unchanged build. On the server: STRIXRUNS
+Local builds of `50fcb9c9` (SBCL 2.2.9), 2026-12-22, with and without the changes named; `library-checks.lisp` on the unchanged build. On the server, with the files at commit `78d53ab`:
+
+| Run | Result |
+|---|---|
+| `20261222-103036-inh-checks-dev` (dev build `43d0d8e`) | `jetbundle.input` gives false, true, false; the counts of §4 and §5, identical; `needfield.spad` compiles and the call fails |
+| `20261222-103030-inh-checks-release` (1.4.0) | the same results; 388 missing exports in 117 of 1009 constructors |
+| `20261222-101259-strict-aldor-default` | the two Aldor definitions of §1 |
 
 The prototype itself has not been built on the server.

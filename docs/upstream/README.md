@@ -4,7 +4,7 @@ Defects and limitations of FriCAS itself, found while building fricas-symbolic. 
 
 How such work goes (project rules): one problem per branch and pull request, based on current upstream `master`, in upstream's style, with a test in `src/input/` where upstream would expect one and a `ChangeLog` entry. A change to core algebra or to the language goes to fricas-devel for discussion before any code. Bill opens the pull requests and posts to the list.
 
-Status as of 2026-12-21 (afternoon).
+Status as of 2026-12-22.
 
 ## Summary
 
@@ -24,6 +24,7 @@ Status as of 2026-12-21 (afternoon).
 | 12 | [`)lib` of an Aldor `.ao` file without `.asy`](#12-lib-of-an-aldor-ao-file-without-asy) (Aldor) | bug | Pull request #259 open (2026-12-21) |
 | 13 | [Spad code cannot use an Aldor category](#13-spad-code-cannot-use-an-aldor-category) (Aldor) | limitation | Noted only |
 | 14 | [`)show` of an Aldor category lists no operations](#14-show-of-an-aldor-category-lists-no-operations) (Aldor) | bug | Noted only, cause known |
+| 15 | [Spad accepts an argument that lacks the required category](#15-spad-accepts-an-argument-that-lacks-the-required-category) | bug | Noted only, cause known |
 
 ## The problems
 
@@ -63,6 +64,7 @@ This is visible without calling them directly: `factor(y^2 - x^2)` in `UP('y, UP
 - **Posted** 2026-12-21. Waldek: do not write such aliases (delegate to `Rep` instead); `AlgebraicNumber` is unsound but works as intended; a kernel domain of its own for it later.
 - **Prototype** of a fix in `Kernel` (each kernel records its cache): fricas-dev branch `claude/kernel-cache-tag`; fixes both examples and the case left open by #243, no memory cost, about 1 % slower on `integ.input`, other test outputs unchanged. Results offered on the list.
 - **Background:** [`inheritance/`](inheritance/README.md): what `D == E add …` means, the two meanings of `%`, when inheriting an operation on `T(%)` is right, the same examples without kernels, and a comparison with Aldor.
+- **Not only `AlgebraicNumber`** (2026-12-22): `JetBundleExpression`, also `Expression Integer add`, has the same defect; with `w := sqrt(2)`, a kernel for `sqrt(4)` compares equal to `w`. Waldek's patch for `AlgebraicNumber` does not change that, the prototype in `Kernel` does ([`inheritance/checks.md`](inheritance/checks.md), section 5).
 
 ### 4. Constructor signatures depend on `)lib` order
 
@@ -108,6 +110,8 @@ The Spad compiler accepts a domain that leaves an export of its categories witho
 - **Seen on:** 1.4.0.
 - **Evidence:** Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards.
 - **A parent without the promised category** (2026-12-21, 1.4.0 and dev build): `NotAField() : Field == Integer` also compiles without an error, and then `NotAField has Field` is `true` ([`inheritance/notafield.spad`](inheritance/notafield.spad)). The Aldor compiler rejects a parent that lacks an export ([`inheritance/aldor-notafield.as`](inheritance/aldor-notafield.as)). Cause: `compAdd` in `define.boot` never compares the parent's category with the declared one ([details](inheritance/README.md#4-what-is-checked)).
+- **In the library** (2026-12-22): 374 exports without an implementation, in 109 of 1012 constructors, such as `convert : % -> Float` of `MachineFloat` and `<` of `MachineComplex`. List and method: [`inheritance/checks.md`](inheritance/checks.md).
+- **Prototype:** fricas-dev branch `claude/strict-short-form`. Error for a short form whose parent lacks a declared category, warnings for missing exports. For discussion.
 - **Next step:** Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them.
 
 ### 7. Categories that depend on a parameter's value
@@ -117,6 +121,15 @@ A category that depends on the value of a domain parameter, such as `if member?(
 - **Seen on:** 1.4.0.
 - **Evidence:** [Decision 0011](../decisions/0011-bridge-by-evaluation.md).
 - **Next step:** Minimal repro; ask on fricas-devel whether it is meant to work.
+
+### 15. Spad accepts an argument that lacks the required category
+
+With `NeedField(F : Field)`, a Spad package that calls `g(x)$NeedField(Integer)` compiles. There is a warning, "not known that (Field) is of mode (CATEGORY …)", and the call stops at run time with "inv : % -> % is missing from domain: Integer". The interpreter refuses the type `NeedField(Integer)`.
+
+- **Seen on:** 1.4.0; `master` at `50fcb9c9`; the code is the same in the sources of 2007.
+- **Evidence:** [`inheritance/needfield.spad`](inheritance/needfield.spad), runs `20261222-103030-inh-checks-release` and `20261222-103036-inh-checks-dev`.
+- **Cause:** `extendsCategoryForm` (`src/interp/c-util.boot`) answers *true* to every question about a category as soon as the domain's own category has a `with` part.
+- **Next step:** not a one-line fix. Answering *false* stops 46 of 357 library files, mostly where the claim is true but the compiler cannot derive it ([`inheritance/checks.md`](inheritance/checks.md), section 3). For fricas-devel.
 
 ## Aldor
 
