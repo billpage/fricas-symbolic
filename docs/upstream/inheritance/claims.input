@@ -1,0 +1,38 @@
+-- Runs claims.spad; see claims.md, section 3.  In FriCAS: )compile claims.spad
+-- first, then )read claims.input.  CI does not run FriCAS.
+)expose UnittestCount UnittestAux Unittest
+testsuite "category claims"
+
+testcase "a condition is ignored"
+testTrue("Complex(Polynomial Integer) has IntegralDomain")
+testEquals("Complex(Polynomial Integer) has GcdDomain", "false")
+-- testLibraryError also passes when the package is unknown, so each one stands
+-- beside a test that shows that the package is there
+testEquals("h(6, 4)$NeedGcd(Integer)", "2")
+testEquals("one()$UseGcd", "1")
+testLibraryError("k(complex(x, y), complex(x, y))$UseGcd")
+
+testcase "ComplexTrigonometricManipulations"
+testEquals("#[norm()$TestComplexTrig(Integer)]", "1")
+testTrue("Interval(Float) has RetractableTo Integer")
+testEquals("Interval(Float) has LinearlyExplicitOver Integer", "false")
+testLibraryError("norm()$TestComplexTrig(Interval Float)")
+
+testcase "SystemSolvePackage"
+testEquals("tri()$TestTriangular(Integer)", "3")
+testEquals("sol()$TestTriangular(Integer)", "6")
+testLibraryError("tri()$TestTriangular(Complex Polynomial Integer)")
+-- "solve" knows the case and answers [[]] without a message
+testEquals("sol()$TestTriangular(Complex Polynomial Integer)", "0")
+
+testcase "CoerceVectorMatrixPackage"
+v : Vector Matrix IntegerMod 4 := vector [matrix [[2::IntegerMod 4]]]
+a := (coerce(v)$CoerceVectorMatrixPackage(IntegerMod 4))(1)(1, 1)
+testTrue("zero?(a*a)")
+testTrue("not zero?(inv(a))")
+
+testcase "SimpleAlgebraicExtension in characteristic 3"
+testEquals("f2()$TestSaeChar3", "2")
+testLibraryError("f3()$TestSaeChar3")
+
+statistics()
