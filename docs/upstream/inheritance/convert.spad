@@ -1,0 +1,12 @@
+-- Must NOT compile: the conversion which inheritance makes silently.
+-- Needs taggedbox.spad.  Expected message: "Cannot coerce x of mode
+-- (TaggedBox (DTag)) to mode (TaggedBox (ETag))".
+
+)abbrev package TBCONV TaggedBoxConversion
+++ Description:
+++ The identity as a map between two instances of TaggedBox.
+TaggedBoxConversion() : with
+    f : TaggedBox DTag -> TaggedBox ETag
+      ++ f(x) is x.
+  == add
+    f x == x

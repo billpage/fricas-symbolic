@@ -1,0 +1,42 @@
+-- Examples for README.md: inheriting an operation that mentions T(%),
+-- where each instance of T = TaggedBox has a state of its own.
+
+)abbrev domain TBOX TaggedBox
+++ Description:
+++ Elements of S, numbered by this instance and compared by number.
+++ This is the kernel cache reduced to its essentials.
+TaggedBox(S : SetCategory) : SetCategory with
+    tbox : S -> %
+      ++ tbox(s) is s with its number.
+  == add
+    Rep := Record(val : S, id : Integer)
+    seen : Reference List S := ref []
+    tbox s ==
+        p := position(s, deref seen)$List(S)
+        p >= minIndex(deref seen) => [s, p]
+        setref(seen, concat(deref seen, s))
+        [s, #(deref seen)]
+    x = y == x.id = y.id
+    coerce(x : %) : OutputForm == x.val :: OutputForm
+
+)abbrev category HASTAG HasTag
+++ Description:
+++ Domains with an operation whose type mentions TaggedBox(%).
+HasTag() : Category == SetCategory with
+    mkn : Integer -> %
+      ++ mkn(n) is the element n.
+    tag : % -> TaggedBox %
+      ++ tag(x) is x in a box.
+
+)abbrev domain ETAG ETag
+++ Description:
+++ The parent domain.
+ETag() : HasTag == Integer add
+    Rep := Integer
+    mkn n == n pretend %
+    tag x == tbox(x)$TaggedBox(%)
+
+)abbrev domain DTAG DTag
+++ Description:
+++ Short form: ETag under another name.
+DTag() : HasTag == ETag

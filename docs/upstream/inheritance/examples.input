@@ -1,0 +1,53 @@
+-- Unit tests (FriCAS's unittest package) for the examples in README.md.
+-- xftestEquals marks a result that ought to hold and does not: these
+-- are the examples of wrong inheritance.  All other tests pass.
+-- Expected: 0 unexpected failures, 0 unexpected passes,
+-- 4 expected failures, 14 tests.
+-- Run in this directory:  fricas -nosman < examples.input
+-- Needs fricas on the PATH; CI does not run it.
+)compile sortedbox.spad
+)compile taggedbox.spad
+)compile repcheck.spad
+)expose UnittestCount UnittestAux Unittest
+testsuite "inheritance"
+
+testcase "inherited SortedBox, condition (2)"
+le := [num(i)$EBase for i in 1..5]
+la := [num(i)$EAlias for i in 1..5]
+lr := [num(i)$DRev for i in 1..5]
+l2 := [num(i)$DRev2 for i in 1..5]
+all5 := [true, true, true, true, true]
+testEquals("[member?(x, toBox(le)$EBase) for x in le]", "all5")
+testEquals("[member?(x, toBox(la)$EAlias) for x in la]", "all5")
+-- wrong: gives [true, false, false, false, false]
+xftestEquals("[member?(x, toBox(lr)$DRev) for x in lr]", "all5")
+testEquals("[member?(x, box(lr)$SortedBox(DRev)) for x in lr]", "all5")
+testEquals("[member?(x, toBox(l2)$DRev2) for x in l2]", "all5")
+-- wrong: two values of type SortedBox(DRev), same elements, two orders
+xftestEquals("elements(toBox(lr)$DRev)", "elements(box(lr)$SortedBox(DRev))")
+
+testcase "inherited TaggedBox, condition (1)"
+d1 := mkn(1)$DTag
+d2 := mkn(2)$DTag
+u := tag(d1)$DTag
+v := tbox(d2)$TaggedBox(DTag)
+testEquals("(d1 = d2)@Boolean", "false")
+-- wrong: 1 and 2 are boxed by two instances, both as number 1
+xftestEquals("(u = v)@Boolean", "false")
+testEquals("(tag(d1)$DTag = tag(d2)$DTag)@Boolean", "false")
+testEquals("(tbox(d1)$TaggedBox(DTag) = v)@Boolean", "false")
+
+testcase "macro: the same domain"
+EI ==> Expression Integer
+a : EI := 'a
+e : Expression Integer := 'e
+testEquals("(sin(a) = sin(e))@Boolean", "false")
+testEquals("(sin(a) - sin('a::Expression(Integer)))", "0")
+
+testcase "no check of Rep"
+s := str("abc")$BadRep
+testEquals("(s = s)@Boolean", "true")
+-- wrong: Integer's = is applied to two Strings
+xftestEquals("(s = str(concat(_"ab_", _"c_"))$BadRep)@Boolean", "true")
+
+statistics()
