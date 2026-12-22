@@ -15,7 +15,7 @@ Status as of 2026-12-22.
 | 3 | [Kernels from two caches compare equal](#3-kernels-from-two-caches-compare-equal) | bug | Reported; prototype fix in `Kernel` on fricas-dev |
 | 4 | [Constructor signatures depend on `)lib` order](#4-constructor-signatures-depend-on-lib-order) | bug | Fixed upstream (`9ae954ab`, #257, 2026-12-21) |
 | 5 | [`)compile` and `)lib` reset the output format](#5-compile-and-lib-reset-the-output-format) | bug | Noted only |
-| 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Noted only |
+| 6 | [No compiler warning for a missing export](#6-no-compiler-warning-for-a-missing-export) | missing warning | Fix on fricas-dev `claude/upstream-missing-exports`, not yet proposed |
 | 7 | [Categories that depend on a parameter's value](#7-categories-that-depend-on-a-parameters-value) | language limitation | Worked around (free algebra plus `eval`) |
 | 8 | [Operations of Aldor constructors are not indexed](#8-operations-of-aldor-constructors-are-not-indexed) (Aldor) | bug | Fixed upstream (`2938ecd7`, #258, 2026-12-21) |
 | 9 | [Aldor categories cannot be loaded](#9-aldor-categories-cannot-be-loaded) (Aldor) | bug | Fixed upstream (`1d313dc`, #255, 2026-12-19) |
@@ -26,6 +26,7 @@ Status as of 2026-12-22.
 | 14 | [`)show` of an Aldor category lists no operations](#14-show-of-an-aldor-category-lists-no-operations) (Aldor) | bug | Noted only, cause known |
 | 15 | [Spad accepts an argument that lacks the required category](#15-spad-accepts-an-argument-that-lacks-the-required-category) | bug | Noted only, cause known |
 | 16 | [A type without its arguments is accepted](#16-a-type-without-its-arguments-is-accepted) | bug | Reported by Ralf Hemmecke (#261); fix on fricas-dev `claude/upstream-bare-type-name` |
+| 17 | [A parameter hides an operation of the same name](#17-a-parameter-hides-an-operation-of-the-same-name) | bug | Noted only, cause known |
 
 ## The problems
 
@@ -112,6 +113,7 @@ The Spad compiler accepts a domain that leaves an export of its categories witho
 - **Evidence:** Pull request #59 of this repo: nine such exports of `SymbolicExpression` compiled without a warning; [`docs/runs/exports.input`](../runs/exports.input) finds them afterwards.
 - **A parent without the promised category** (2026-12-21, 1.4.0 and dev build): `NotAField() : Field == Integer` also compiles without an error, and then `NotAField has Field` is `true` ([`inheritance/notafield.spad`](inheritance/notafield.spad)). The Aldor compiler rejects a parent that lacks an export ([`inheritance/aldor-notafield.as`](inheritance/aldor-notafield.as)). Cause: `compAdd` in `define.boot` never compares the parent's category with the declared one ([details](inheritance/README.md#4-what-is-checked)).
 - **In the library** (2026-12-22): 374 exports without an implementation, in 109 of 1012 constructors, such as `convert : % -> Float` of `MachineFloat` and `<` of `MachineComplex`. List and method: [`inheritance/checks.md`](inheritance/checks.md).
+- **Fix:** branch `claude/upstream-missing-exports` (`a5be480`), a warning. 208 unconditional exports in 80 constructors; [the list](missing-exports/README.md).
 - **Prototype:** fricas-dev branch `claude/strict-short-form`. Error for a short form whose parent lacks a declared category, warnings for missing exports. For discussion.
 - **Next step:** Ask on fricas-devel whether the compiler, or a library check like `exports.input`, should report them.
 
@@ -140,6 +142,15 @@ Reported by Ralf Hemmecke as [#261](https://github.com/fricas/fricas/issues/261)
 - **Cause:** `compColon` (`src/interp/compiler.boot`) looks the bare name up among the domains in scope and takes the first entry with that name, the one added last. So the meaning depends on the order of the text: with `Polynomial(Integer)` and `Polynomial(Fraction Integer)` both in use, `p` has the type mentioned last. With none in scope, the compiler stops with a Lisp error, "The value Polynomial is not of type LIST".
 - **Fix:** branch `claude/upstream-bare-type-name` (`b471bb2`): an error, "Polynomial needs arguments, it is not a type", in both cases. Two places in the library used the shorthand, `normalDeriv` in `facutil.spad` and `weightedDistanceMatrix` in `graph.spad`. Test in `ts_spad.input` with `ts2.spad`.
 - **Not covered:** `List Polynomial`, `x :: Polynomial` and `0$Polynomial` are refused before and after, with the Lisp error.
+
+### 17. A parameter hides an operation of the same name
+
+If a constructor has a parameter with the name of one of its operations, the interpreter cannot find that operation. In the library, `JetLazyFunction(JB, D)` and `JetBundleLinearFunction(JB, D)` export `D : (%, Symbol) -> %`, but `D(f, 'x)` stops with "The function D is not implemented"; `differentiate(f, 'x)` works.
+
+- **Seen on:** `master` at `50fcb9c9`.
+- **Evidence:** [`parameter-name.spad`](parameter-name.spad): the same domain with a parameter `D` and with a parameter `R`.
+- **Cause:** `sub_in_oplist` (`src/interp/nruncomp.boot`) replaces parameters by `#1`, `#2` … in the list of exports, and replaces the name of the operation too. The database then has an operation `#2` in place of `D`.
+- **Next step:** replace in the signature only. Not tried yet.
 
 ## Aldor
 
