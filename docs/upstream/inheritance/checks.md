@@ -77,7 +77,9 @@ Answering *false* there, when a category is asked for, refuses `NeedField(Intege
 - a type is known only by its value: `Matrix FSUP` against `MatrixCategory(FSUP, VFSUP, VFSUP)`, with `VFSUP` a name for `Vector FSUP`;
 - in a default package, `S` is known only by the operations listed for it, not as a member of its own category.
 
-So this is not a one-line fix. The test would first have to evaluate conditions, substitute known values, and know the category of `S` in default packages. The 46 places are a test set for that. We did not check whether some of them are real errors.
+So this is not a one-line fix. The test would first have to evaluate conditions, substitute known values, and know the category of `S` in default packages.
+
+The claims in the 46 files are examined one by one in [`claims.md`](claims.md): 99 of 100 are not errors. The same function also ignores the condition of a conditional category, without a warning, and that hides real errors in 15 library constructors.
 
 ## 4. Exports without an implementation
 

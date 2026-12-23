@@ -1,0 +1,61 @@
+-- Category claims that the Spad compiler accepts without a warning although
+-- they hold only under a condition that is not met; see claims.md, section 3.
+
+)abbrev package NEEDGCD NeedGcd
+NeedGcd(R : GcdDomain) : with
+    h : (R, R) -> R
+  == add
+    h(x, y) == gcd(x, y)
+
+-- Complex(Polynomial Integer) is not a GcdDomain.
+)abbrev package USEGCD UseGcd
+UseGcd() : with
+    k : (Complex Polynomial Integer, Complex Polynomial Integer) -> Complex Polynomial Integer
+    one : () -> Integer
+  == add
+    one() == h(2, 1)$NeedGcd(Integer)
+    k(x, y) == h(x, y)$NeedGcd(Complex Polynomial Integer)
+
+-- Library packages called with a parameter that their declaration allows.
+)abbrev package TCTRIGM TestComplexTrig
+TestComplexTrig(R : Join(IntegralDomain, ComparableRepresentation, RetractableTo Integer)) : with
+    norm : () -> OutputForm
+  == add
+    F ==> Expression Complex R
+    norm() ==
+        x : F := coerce('x)
+        complexNormalize(exp(x)*exp(2*x))$ComplexTrigonometricManipulations(R, F) :: OutputForm
+
+)abbrev package TTRISYS TestTriangular
+TestTriangular(R : IntegralDomain) : with
+    tri : () -> NonNegativeInteger
+    sol : () -> NonNegativeInteger
+      ++ number of equations in all solutions together
+  == add
+    F ==> Fraction Polynomial R
+    S ==> SystemSolvePackage(R)
+    x : F := coerce('x)
+    y : F := coerce('y)
+    sys : List F := [x^2 - y, y^2 - x]
+    tri() == #triangularSystems(sys, ['x, 'y])$S
+    sol() ==
+        n : NonNegativeInteger := 0
+        for s in solve(sys, ['x, 'y])$S repeat n := n + #s
+        n
+
+-- Factorization over GF(3)(w)[z]/(z^2 - w), an infinite field of characteristic 3
+)abbrev package TSAECH TestSaeChar3
+TestSaeChar3() : with
+    f2 : () -> NonNegativeInteger
+    f3 : () -> NonNegativeInteger
+  == add
+    K ==> PrimeField 3
+    F ==> Fraction UnivariatePolynomial('w, K)
+    U ==> UnivariatePolynomial('z, F)
+    w : F := (monomial(1, 1)$UnivariatePolynomial('w, K))::F
+    m : U := monomial(1, 2)$U - w::U
+    S := SimpleAlgebraicExtension(F, U, m)
+    V ==> SparseUnivariatePolynomial S
+    t : V := monomial(1, 1)$V
+    f2() == #factorList(factorPolynomial(t^2 - (w::S)::V)$S)
+    f3() == #factorList(factorPolynomial(t^3 - (generator()$S)::V)$S)

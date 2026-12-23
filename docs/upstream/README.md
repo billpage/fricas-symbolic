@@ -132,7 +132,9 @@ With `NeedField(F : Field)`, a Spad package that calls `g(x)$NeedField(Integer)`
 - **Seen on:** 1.4.0; `master` at `50fcb9c9`; the code is the same in the sources of 2007.
 - **Evidence:** [`inheritance/needfield.spad`](inheritance/needfield.spad), runs `20261222-103030-inh-checks-release` and `20261222-103036-inh-checks-dev`.
 - **Cause:** `extendsCategoryForm` (`src/interp/c-util.boot`) answers *true* to every question about a category as soon as the domain's own category has a `with` part.
-- **Next step:** not a one-line fix. Answering *false* stops 46 of 357 library files, mostly where the claim is true but the compiler cannot derive it ([`inheritance/checks.md`](inheritance/checks.md), section 3). For fricas-devel.
+- **A second gap in the same function:** the condition of a conditional category is ignored, without a warning. `NeedGcd(Complex Polynomial Integer)` compiles, and the call stops with a missing `gcd` ([`claims.spad`](inheritance/claims.spad), runs `20261222-165754-category-claims-release` and `20261222-165756-category-claims-dev`).
+- **In the library** ([`inheritance/claims.md`](inheritance/claims.md)): answering *false* stops 46 of 357 files. Of the 100 claims in them, 99 are not errors and one is a missing `CharacteristicZero`. The second gap hides 15 constructors whose declaration promises too much; three of them fail in our tests.
+- **Next step:** not a one-line fix; the test must first evaluate conditions. For fricas-devel, after the missing exports and the short forms.
 
 ### 16. A type without its arguments is accepted
 
